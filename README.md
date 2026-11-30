@@ -251,13 +251,28 @@ Telefon ile bilgisayar aynı Wi-Fi'da değilse `npx expo start --tunnel` kullan.
 
 ## App Store'a gönderme
 
-Uygulama tarafı hazır: gizlilik politikası, yasal uyarı, veri kaynakları, Apple'ın istediği gizlilik bildirimi (privacy manifest) ve EAS derleme ayarları projede. Kalan adımlar Apple hesabı gerektirdiği için senin:
+Uygulama tarafı hazır: gizlilik politikası, yasal uyarı, veri kaynakları, Apple'ın istediği gizlilik bildirimi (privacy manifest) ve EAS derleme ayarları projede. Derleme, imzalama ve TestFlight'a gönderme GitHub'dan tek düğmeyle Expo'nun bulut sunucularında yapılır (`.github/workflows/ios-build.yml`); Mac gerekmez, hepsi telefondan tarayıcıyla yapılabilir.
 
-1. [Apple Developer Program](https://developer.apple.com/programs/)'a kaydol (yıllık 99 $) ve [expo.dev](https://expo.dev)'de ücretsiz hesap aç.
-2. `app.json` içindeki `ios.bundleIdentifier` (şu an `com.portfoytakip.app`) ve widget eklentisindeki `bundleIdentifier` / `groupIdentifier` değerlerini kendine özel yap (ör. `com.adin.genius`, `com.adin.genius.widgets`, `group.com.adin.genius`). Üçü aynı kökten olmalı.
-3. Telefonda deneme derlemesi (widget, arka plan alarmı ve bildirimler dahil her şey çalışır): `npx eas-cli@latest build --platform ios --profile development`. Çıkan bağlantıdan iPhone'a kurulur; geliştirme sunucusu `npx expo start` ile açılır.
-4. App Store derlemesi: `npx eas-cli@latest build --platform ios --profile production` (sürüm numarası EAS'ta kendiliğinden artar; sertifikaları ve App Group'u EAS ayarlar).
-5. Gönder: `npx eas-cli@latest submit --platform ios`. Önce TestFlight'ta dene, sonra incelemeye gönder.
+**Bir kez yapılacaklar (hesaplar senin):**
+
+1. [Apple Developer Program](https://developer.apple.com/programs/enroll/)'a kaydol (yıllık 99 $; onay 1–2 gün sürebilir). Onaylanınca developer.apple.com → Membership details'teki **Team ID**'yi not al.
+2. [expo.dev](https://expo.dev)'de ücretsiz hesap aç. Kullanıcı adını not al. Account settings → **Access tokens** → yeni token oluştur, kopyala.
+3. [App Store Connect](https://appstoreconnect.apple.com) → Users and Access → **Integrations** → App Store Connect API → Team Keys → "+" → ad: GENIUS, erişim: **Admin**. Oluşan **Key ID**'yi ve sayfanın üstündeki **Issuer ID**'yi not al, **.p8 dosyasını indir** (yalnız bir kez indirilebilir).
+4. GitHub'da bu repo → Settings → Secrets and variables → Actions → "New repository secret" ile şunları ekle:
+   - `EXPO_TOKEN`: 2. adımdaki token
+   - `EXPO_ACCOUNT`: expo.dev kullanıcı adın
+   - `ASC_API_KEY_P8`: .p8 dosyasının içeriğinin tamamı (`-----BEGIN PRIVATE KEY-----` satırları dahil)
+   - `EXPO_ASC_KEY_ID`: Key ID
+   - `EXPO_ASC_ISSUER_ID`: Issuer ID
+   - `EXPO_APPLE_TEAM_ID`: Team ID
+5. (İsteğe bağlı) `app.json`'daki `ios.bundleIdentifier` (`com.portfoytakip.app`) ve widget eklentisindeki `bundleIdentifier` / `groupIdentifier`'ı kendine özel yap; üçü aynı kökten olmalı. Değiştirmezsen bunlarla devam edilir.
+
+**Derleme:**
+
+6. GitHub → Actions → **iPhone derlemesi** → Run workflow. İlk seferde "TestFlight'a gönder" işaretini kaldır: EAS uygulama kimliğini, sertifikaları, App Group'u ve widget uzantısını Apple'da kendisi oluşturur; derleme ~20–30 dakika sürer.
+7. App Store Connect → Apps → "+" → New App: ad **GENIUS**, dil Türkçe, Bundle ID listeden `com.portfoytakip.app`, SKU: `genius`.
+8. Workflow'u bu kez "TestFlight'a gönder" işaretli çalıştır. Bitince iPhone'a **TestFlight** uygulamasını kur; GENIUS orada çıkar, telefona kurup dene (widget, bildirimler ve arka plan alarmı bu derlemede çalışır).
+9. Her şey yolundaysa App Store Connect'te aşağıdaki alanları doldurup "Add for Review" ile incelemeye gönder. Sonraki sürümlerde yalnız 8. adım yeterli; sürüm numarası kendiliğinden artar.
 
 **App Store Connect'te doldurulacaklar:**
 
