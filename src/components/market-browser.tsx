@@ -625,9 +625,7 @@ function PortfolioCompareRow() {
   return (
     <Pressable
       onPress={async () => {
-        const set = catalog ?? (await fetchGrafikCatalog().catch(() => null));
-        const target = portfolioCompareLink(holdings, set);
-        if (target) openGrafik(target.url, 'Portföy karşılaştırması', true);
+        router.replace('/compare');
       }}
       disabled={!link}
       accessibilityRole="link"

@@ -35,7 +35,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
     - Kripto: piyasa değerine göre ilk 491 coin
     - Nakit: Türk Lirası (fiyatı hep 1 ₺), Dolar (USD/TRY) ve Euro (EUR/TRY); dokununca portföye nakit olarak eklenir.
     - Karşılaştır: [Grafik](https://2n86njp68z-sketch.github.io/Grafik/) sitesi (temettü dahil getiri grafikleri, TL/USD, karşılaştırma); uygulama içi tarayıcıda (iOS'ta Safari penceresi) açılır
-      - "Portföyümü karşılaştır": portföyün TL değeri en büyük 4 varlığı (Grafik'in listesinde olanlar) Grafik'te aynı grafikte, temettü dahil açılır; dönem en eski alışı kapsar
+      - "Portföyümü karşılaştır" (burada ve ana sayfada Dağılım'ın altında): uygulamanın kendi karşılaştırma ekranı. Portföyün bugünkü hali tek çizgi: bugünkü ağırlıklar geçmişte her gün korunmuş (günlük yeniden dengelenmiş) gibi, hisse ve ETF'lerde temettüler dahil, fonlarda TEFAS fiyatı, nakit TL sabit. Karşısında S&P 500 Total Return, BIST 100 getiri endeksi, altın ve TÜFE (dokunarak açılıp kapanır). Dönem 1A–10Y ve Tümü, TL ya da USD; grafiğe dokunup kaydırınca o günün değerleri yazar. Fiyat geçmişleri Grafik sitesinin saatlik hazırladığı veri dosyalarından (Yahoo + İş Yatırım'ın resmi BIST temettü/sermaye artırımı kayıtları + TEFAS) okunur; eurobond ve elle girilenler hesaba girmez
     - ABD ETF: ABD borsalarındaki 5.830 ETF; en bilinenler (SPY, VOO, IVV, QQQ…) en üstte, logolar çıkaran şirketin sitesinden
   - Her satırda logo, kod, şirket adı, fiyat ve günlük değişim yazar.
   - Arama tüm bölümlerde birden yapılır.
@@ -162,6 +162,8 @@ src/
     markets.ts          Piyasalar, hisse arama ve logo adresleri
     portfolio.ts        Hesaplamalar (ortalama maliyet, K/Z, TL/USD/EUR toplamlar)
     benchmarks.ts       BIST 100, S&P 500, altın ve enflasyon karşılaştırması
+    basket.ts           Portföy karşılaştırması: Grafik veri dosyaları, kur çevirme, günlük dengelenen sepet
+    grafik-data.ts      Grafik sitesinin veri dosyalarını okur
     xirr.ts             Yıllık getiri (XIRR)
     rebalance.ts        Dengeleme hesapları
     value-chart.ts, history.ts  Portföy değeri serisi ve geçmiş fiyatlar

@@ -32,8 +32,8 @@ export function TrendUpIcon({ size = 20, color }: { size?: number; color: string
 }
 
 /**
- * Dağılım'ın altındaki "Portföyümü karşılaştır" düğmesi: portföyün bugünkü hali tek bir sepet olarak Grafik'te
- * (uygulamanın içinde) açılır; temettü dahil, S&P 500 ve gram altınla (dönem orada seçilir).
+ * Dağılım'ın altındaki "Portföyümü karşılaştır" düğmesi: uygulamanın karşılaştırma ekranını açar (portföyün bugünkü
+ * hali tek çizgi, temettü dahil; S&P 500, BIST 100, altın ve enflasyonla; dönem orada seçilir).
  */
 export function CompareButton() {
   const c = useColors();
@@ -53,11 +53,7 @@ export function CompareButton() {
   const share = link.coverage < 0.995 ? ` · portföyün %${Math.round(link.coverage * 100)}'i` : '';
   return (
     <Pressable
-      onPress={async () => {
-        const set = catalog ?? (await fetchGrafikCatalog().catch(() => null));
-        const target = portfolioCompareLink(holdings, set);
-        if (target) openGrafik(target.url, 'Portföy karşılaştırması');
-      }}
+      onPress={() => router.push('/compare')}
       accessibilityRole="button"
       accessibilityLabel="Portföyümü karşılaştır"
       style={({ pressed }) => [
@@ -70,7 +66,7 @@ export function CompareButton() {
       <View style={styles.text}>
         <Text style={[Type.bodyStrong, { color: c.text }]}>Portföyümü karşılaştır</Text>
         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
-          Bugünkü ağırlıklarla, temettü dahil · S&P 500 ve altınla{share}
+          Bugünkü ağırlıklarla, temettü dahil · S&P 500, BIST 100 ve altınla{share}
         </Text>
       </View>
       <Svg width={14} height={14} viewBox="0 0 24 24">
