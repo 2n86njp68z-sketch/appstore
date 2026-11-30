@@ -73,7 +73,7 @@ test('portföy karşılaştırma linki: bugünkü ağırlıklarla tek sepet, kat
   // 80.000 + 30.000 + 10.000 = 120.000 TL sepette
   assert.equal(
     link.url,
-    'https://2n86njp68z-sketch.github.io/Grafik/#p=AAPL:66.67,THYAO.IS:25,CASH:8.33&c=%5ESP500TR,GRAMALTIN&r=5Y',
+    'https://2n86njp68z-sketch.github.io/Grafik/#p=AAPL:66.67,THYAO.IS:25,CASH:8.33&c=%5ESP500TR,GRAMALTIN&r=5Y&embed=1',
   );
   assert.deepEqual(
     link.holdings.map((h) => h.symbol),
@@ -90,7 +90,7 @@ test('portföy karşılaştırma linki: bugünkü ağırlıklarla tek sepet, kat
 
   // Fon katalogdaysa sepete girer
   const funds = computeHoldings([tx('fund', 'AFT', 10)], raw, { 'fund:AFT': 1 });
-  assert.match(portfolioCompareLink(funds, new Set(['AFT.TEFAS']))!.url, /#p=AFT\.TEFAS:100&r=5Y$/);
+  assert.match(portfolioCompareLink(funds, new Set(['AFT.TEFAS']))!.url, /#p=AFT\.TEFAS:100&r=5Y&embed=1$/);
   // Uygun varlık yoksa (ya da yalnız nakit) null
   assert.equal(portfolioCompareLink(funds, catalog), null);
   assert.equal(portfolioCompareLink(computeHoldings([tx('fx', 'TRY', 5)], raw, {}), catalog), null);

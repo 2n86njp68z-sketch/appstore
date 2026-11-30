@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { AssetIcon, CategoryIcon, CompareMark, FlagIcon, PairIcon } from '@/components/asset-icon';
+import { openGrafik } from '@/components/compare-button';
 import { CompanyLogo } from '@/components/company-logo';
 import { pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
@@ -320,7 +321,9 @@ export function MarketBrowser() {
       data = itemsFor(m).list;
       // Eurobondlar getiriye göre (en yüksekten en düşüğe); getirisi bilinmeyenler sonda
       if (m === 'eurobond') {
-        const y = (it: StockItem) => quotes[MARKETS.eurobond.quoteKeys(it.stock.code)[0]]?.yieldPct ?? -Infinity;
+        // Satırda gösterilen getiriyle aynı kaynak (portföydeki eurobondların fiyatı dahil)
+        const y = (it: StockItem) =>
+          resolveAssetQuote('eurobond', it.stock.code, allQuotes, manualPrices)?.yieldPct ?? -Infinity;
         data = [...data].sort((a, b) => y(b) - y(a));
       }
     }
@@ -624,7 +627,7 @@ function PortfolioCompareRow() {
       onPress={async () => {
         const set = catalog ?? (await fetchGrafikCatalog().catch(() => null));
         const target = portfolioCompareLink(holdings, set);
-        if (target) openGrafik(target.url, 'Portföyümü karşılaştır');
+        if (target) openGrafik(target.url, 'Portföy karşılaştırması', true);
       }}
       disabled={!link}
       accessibilityRole="link"
@@ -642,12 +645,6 @@ function PortfolioCompareRow() {
       <ExternalIcon color={c.textTertiary} />
     </Pressable>
   );
-}
-
-/** Grafik'i uygulama içinde kendi başlığıyla açar (web sürümünde yeni sekmede). */
-function openGrafik(url: string, title: string) {
-  if (Platform.OS === 'web') void WebBrowser.openBrowserAsync(url);
-  else router.replace({ pathname: '/grafik', params: { url, title } });
 }
 
 function ExternalIcon({ color }: { color: string }) {
@@ -671,7 +668,7 @@ const LinkRow = memo(function LinkRow({ item }: { item: LinkItem }) {
   return (
     <Pressable
       onPress={() => {
-        if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code);
+        if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code, true);
         else void WebBrowser.openBrowserAsync(item.url);
       }}
       accessibilityRole="link"

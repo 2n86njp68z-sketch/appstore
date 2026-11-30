@@ -70,7 +70,7 @@ export const GRAFIK_CASH = 'CASH';
  * "Portföyümü karşılaştır": portföyün bugünkü hali tek bir sepet olarak Grafik'te açılır. Her varlığın ağırlığı
  * bugünkü TL değerinin payıdır; Grafik geçmiş 5 yılda her gün bu ağırlıkları korumuş (yeniden dengelenmiş) bir
  * portföyün temettü dahil getirisini çizer ve S&P 500 (TR) ile gram altınla karşılaştırır.
- * Link: #p=THYAO.IS:30,VOO:50,CASH:20&c=^SP500TR,GRAMALTIN&r=5Y
+ * Link: #p=THYAO.IS:30,VOO:50,CASH:20&c=^SP500TR,GRAMALTIN&r=5Y&embed=1
  * catalog verilirse yalnız Grafik'te bulunan semboller alınır. Uygun varlık yoksa null.
  */
 export function portfolioCompareLink(holdings: Holding[], catalog: Set<string> | null): GrafikCompare | null {
@@ -98,6 +98,8 @@ export function portfolioCompareLink(holdings: Holding[], catalog: Set<string> |
   const params = [`p=${weights}`];
   if (compare.length) params.push(`c=${compare.map(encodeURIComponent).join(',')}`);
   params.push('r=5Y');
+  // Grafik GENIUS'un içinde, uygulamanın renkleriyle ve yan menüsüz açılır
+  params.push('embed=1');
   return {
     url: `${GRAFIK_URL}#${params.join('&')}`,
     holdings: parts.flatMap(([, e]) => e.holdings),
