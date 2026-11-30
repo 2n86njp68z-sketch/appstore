@@ -234,15 +234,14 @@ function BridgeSection() {
       <BridgeNote text={"2) Bağlantıyı kaydet: Scriptable bir an açılır, GENIUS'un adresini saklar ve geri döner."} />
       <BridgeButton label="Bağlantıyı Scriptable'a kaydet" onPress={saveLink} />
       <BridgeNote
-        text={`3) Ne Alayım ekini kopyala ve Ne Alayım scriptinin en altına yapıştır. Sonra scriptte "log.push(entry);" satırını bul (Scriptable'da büyüteçle aranır) ve hemen altına şu satırı ekle:  geniusGonder(last, entry);`}
+        text={
+          '3) "Ne Alayım ekini kopyala"ya bas. Scriptable\'da Ne Alayım scriptini (Portföy Dengeleme) düzenlemek için aç, kodun en altına in, son satırın altına yapıştır ve kaydet. Başka hiçbir yere dokunmana gerek yok.'
+        }
       />
       <BridgeButton
         label="Ne Alayım ekini kopyala"
         onPress={() =>
-          copy(
-            NE_ALAYIM_SNIPPET,
-            'Ne Alayım\'ın en altına yapıştır; "log.push(entry);" satırının altına "geniusGonder(last, entry);" ekle.',
-          )
+          copy(NE_ALAYIM_SNIPPET, 'Ne Alayım scriptinin en altına, son satırın altına yapıştır ve kaydet.')
         }
       />
 

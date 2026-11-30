@@ -188,14 +188,46 @@ Script.complete();
 `;
 
 /**
- * Ne Alayım'a eklenecek kod: lotlar değişince (Aldım / lotları güncelle) farkı GENIUS'a gönderir. Ne Alayım'daki
- * logLots fonksiyonunda "log.push(entry);" satırının hemen altına "geniusGonder(last, entry);" eklenir, bu fonksiyon
- * da scriptin en altına yapıştırılır. GENIUS'un bağlantısı köprü scriptinin sakladığı genius_link.txt'ten okunur.
+ * Ne Alayım'a eklenecek kod: scriptin en altına yapıştırılır, başka bir değişiklik gerekmez. Ne Alayım'daki logLots
+ * fonksiyonunun aynısını (aynı adla; sonraki tanım geçerli olur) lot kaydından sonra farkı GENIUS'a da gönderecek
+ * şekilde yeniden tanımlar. GENIUS'un bağlantısı köprü scriptinin sakladığı genius_link.txt'ten okunur.
  */
 export const NE_ALAYIM_SNIPPET = `// ===== GENIUS: lot değişikliklerini GENIUS'a da işler =====
-// Kurulum: logLots fonksiyonunda "log.push(entry);" satırının hemen altına şunu ekle:
-//   geniusGonder(last, entry);
-// Bağlantıyı GENIUS kaydeder (Ayarlar → Scriptable'dan aktar → "Bağlantıyı Scriptable'a kaydet").
+// Bu bölüm Ne Alayım'ın en altında durur; başka bir yere dokunmana gerek yok.
+// Lotlar değişince (Aldım / lotları güncelle) USD Getiri'nin okuduğu kayıt eskisi gibi düşer,
+// ardından değişiklik GENIUS'a gönderilir. Bağlantıyı GENIUS kaydeder
+// (GENIUS → Ayarlar → Scriptable'dan aktar → "Bağlantıyı Scriptable'a kaydet").
+
+// Ne Alayım'ın lot kaydı (aynısı) + GENIUS'a gönderme
+function logLots(d) {
+  try {
+    const clean = (o) => {
+      const r = {};
+      for (const t of Object.keys(o || {}).sort()) if (o[t] > 0) r[t] = o[t];
+      return r;
+    };
+    const lots = clean(d.lots);
+    const usLots = clean(d.us && d.us.lots);
+    const besLots = clean(d.bes && d.bes.lots);
+    const altinAdet = (d.altin && d.altin.adet) || 0;
+    let log = [];
+    if (fm.fileExists(logPath)) log = JSON.parse(fm.readString(logPath));
+    const last = log[log.length - 1];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const lastUs = last && last.us ? last.us.lots : {};
+    const lastBes = last && last.bes ? last.bes.lots : {};
+    const lastAltin = last && last.altin ? last.altin.adet : 0;
+    if (last && same(last.lots, lots) && same(lastUs, usLots) && same(lastBes, besLots) && lastAltin === altinAdet) return;
+    const entry = { ms: Date.now(), lots, prices: { ...(d.lastPrices || {}) } };
+    if (d.us) entry.us = { lots: usLots, prices: { ...(d.us.lastPrices || {}) } };
+    if (d.bes) entry.bes = { lots: besLots, prices: { ...(d.bes.lastPrices || {}) } };
+    if (altinAdet > 0 || lastAltin > 0) entry.altin = { adet: altinAdet, fiyat: (d.altin && d.altin.sonFiyat) || null, birim: "XAUT" };
+    log.push(entry);
+    fm.writeString(logPath, JSON.stringify(log.slice(-300)));
+    geniusGonder(last, entry);
+  } catch (e) {}
+}
+
 function geniusGonder(onceki, yeni) {
   try {
     if (!onceki || !yeni) return; // ilk kayıtta tüm lotlar alış sayılmasın
