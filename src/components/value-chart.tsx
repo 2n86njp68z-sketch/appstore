@@ -337,8 +337,8 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
       </View>
       <Text style={[styles.note, { color: c.textTertiary }]}>
         {L(
-          "Ölçütler: aynı paralar aynı günlerde BIST 100'e, S&P 500'e, altına yatırılsaydı ya da enflasyon kadar artsaydı. Alınan temettüler çizgiye dahil değil.",
-          'Benchmarks: had the same amounts been invested in BIST 100, the S&P 500 or gold on the same days. Dividends received are not in the line.',
+          "Alınan temettüler çizgiye dahil (ödendiği gün nakit olarak eklenir). Ölçütler: aynı paralar aynı günlerde BIST 100'e, S&P 500'e (ikisi de temettüler dahil toplam getiri), altına yatırılsaydı ya da enflasyon kadar artsaydı.",
+          'Dividends received are included in the line (added as cash on the payment day). Benchmarks: had the same amounts been invested in BIST 100 or the S&P 500 (both total return, dividends included) or gold on the same days.',
         )}
         {chart.approximated.length
           ? L(

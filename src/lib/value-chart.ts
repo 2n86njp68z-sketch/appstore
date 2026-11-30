@@ -1,6 +1,6 @@
 import { assetCurrency, assetKey, commodityInfo, isTryCash, priceFactor, TROY_OUNCE_GRAMS } from './assets';
 import { BENCH_SYMBOLS, type BenchKey, type BenchSeries, txAmountTry } from './benchmarks';
-import { applySplits } from './corporate';
+import { applySplits, corporateEvents } from './corporate';
 import { historySymbolFor, type PriceHistory } from './history';
 import { FxRates, rateOn, resolveAssetQuote, sortTransactions } from './portfolio';
 import type { CorporateAction, DisplayCurrency, FxHistory, FxSeries, RawQuote, Transaction } from './types';
@@ -12,7 +12,8 @@ import type { CorporateAction, DisplayCurrency, FxHistory, FxSeries, RawQuote, T
  *
  * Geçmiş fiyatı olmayan günlerde (eurobond, elle fiyatlananlar, CoinGecko'nun 365 günü öncesi…) son
  * işlem fiyatı kullanılır; son nokta her zaman güncel fiyattır (ana sayfadaki toplamla aynı).
- * Alınan nakit temettüler değer çizgisine dahil değildir.
+ * Alınan nakit temettüler ödendikleri gün nakit olarak değere eklenir (o günün kuruyla; ana sayfadaki kâr/zarar
+ * gibi). Ölçütlerden BIST 100 ve S&P 500 temettüler dahil getiri endeksleridir.
  */
 
 export interface ValueChart {
@@ -146,7 +147,14 @@ export function buildValueChart(input: {
     const { kind, symbol } = list[0];
     const native = assetCurrency(kind, symbol);
     const factor = priceFactor(kind);
-    const txs = applySplits(sortTransactions(list), actionsByKey[key] ?? []);
+    const actions = actionsByKey[key] ?? [];
+    const txs = applySplits(sortTransactions(list), actions);
+    // Alınan temettüler: ödendiği gün seçili para birimine çevrilip o günden sonra değere eklenir
+    const dividends = corporateEvents(sortTransactions(list), actions)
+      .dividends.map((dv) => ({ date: dv.date, amount: toCur(dv.amount, native, dv.date) ?? 0 }))
+      .filter((dv) => dv.amount > 0);
+    let dq = 0;
+    let received = 0;
     const hs = historySymbolFor(kind, symbol);
     const series = hs ? priceHistory[hs] : undefined;
     const metal = kind === 'metal' ? commodityInfo(symbol) : undefined;
@@ -157,6 +165,8 @@ export function buildValueChart(input: {
     let p = 0;
     for (let i = 0; i < n; i++) {
       const d = dates[i];
+      while (dq < dividends.length && dividends[dq].date <= d) received += dividends[dq++].amount;
+      value[i] += received;
       while (p < txs.length && txs[p].date <= d) {
         const t = txs[p];
         qty = t.side === 'buy' ? qty + t.quantity : Math.max(0, qty - t.quantity);

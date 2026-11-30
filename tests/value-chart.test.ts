@@ -149,6 +149,26 @@ test('ölçütler: aynı paralar aynı gün endekse; enflasyon aylık', () => {
   assert.equal(c.bench.sp500tr, undefined);
 });
 
+test('alınan temettü ödendiği günden sonra değere nakit olarak eklenir', () => {
+  const hist = series([
+    ['2026-01-05', 100],
+    ['2026-01-09', 100],
+    ['2026-01-14', 100],
+  ]);
+  const c = buildValueChart({
+    ...base,
+    raw: { ...raw, 'THYAO.IS': { price: 100, fetchedAt: 1 } },
+    transactions: [tx({})],
+    priceHistory: { 'THYAO.IS': hist },
+    actionsByKey: { 'bist:THYAO': [{ date: '2026-01-09', dividend: 2.5 }] },
+  })!;
+  const at = (d: string) => c.value[c.dates.indexOf(d)];
+  close(at('2026-01-08'), 1000);
+  close(at('2026-01-09'), 1025);
+  close(at('2026-01-15'), 1025);
+  close(c.invested[c.invested.length - 1], 1000);
+});
+
 test('sliceFrom: son N günün ilk noktası', () => {
   const c = buildValueChart({ ...base, transactions: [tx({ date: '2025-01-01' })], priceHistory: {} })!;
   const i = sliceFrom(c, 30);
