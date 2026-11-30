@@ -1,15 +1,13 @@
-import { commodityInfo } from './assets';
+import { commodityInfo, isTryCash } from './assets';
 import type { AssetKind, Holding } from './types';
 
 /**
- * Grafik sitesi (temettü dahil getiri grafikleri) ile portföy karşılaştırması. Site linkte bir ana
- * enstrüman ve en fazla 3 karşılaştırma kabul eder: #s=THYAO.IS&c=ASELS.IS,VOO&r=1Y
- * Site yalnız kendi listesindeki (~2.700) enstrümanların verisini gösterdiği için liste sitenin
- * kataloğundan okunur.
+ * Grafik sitesi (temettü dahil getiri grafikleri) ile portföy karşılaştırması. Portföy linkte sepet olarak
+ * verilir (#p=SEMBOL:AĞIRLIK,…); site yalnız kendi listesindeki (~2.700) enstrümanların verisini gösterdiği
+ * için liste sitenin kataloğundan okunur.
  */
 export const GRAFIK_URL = 'https://2n86njp68z-sketch.github.io/Grafik/';
 export const GRAFIK_CATALOG_URL = `${GRAFIK_URL}data/catalog.json`;
-export const GRAFIK_MAX_COMPARE = 3;
 
 const COMMODITY_SYMBOLS: Record<string, string> = {
   ONS_ALTIN: 'GC=F',
@@ -49,59 +47,56 @@ export function parseGrafikCatalog(json: unknown): Set<string> {
   return new Set((items as { s?: unknown }[]).flatMap((i) => (typeof i?.s === 'string' && i.s ? [i.s] : [])));
 }
 
-/** En eski alışı kapsayan en kısa Grafik dönemi. */
-export function grafikRange(earliest: string, today: string): string {
-  const days = (Date.parse(today) - Date.parse(earliest)) / 86_400_000;
-  if (days <= 31) return '1M';
-  if (days <= 92) return '3M';
-  if (days <= 183) return '6M';
-  if (days <= 366) return '1Y';
-  if (days <= 5 * 366) return '5Y';
-  if (days <= 10 * 366) return '10Y';
-  return 'MAX';
-}
-
 export interface GrafikCompare {
   url: string;
-  /** Linkteki varlıklar (ana enstrüman önce), portföydeki değerine göre büyükten küçüğe. */
+  /** Sepete giren varlıklar, portföydeki değerine göre büyükten küçüğe. */
   holdings: Holding[];
+  /** Sepete girenlerin portföyün TL değerindeki payı (0–1); Grafik'te verisi olmayanlar (fon, eurobond…) dışarıda. */
+  coverage: number;
 }
 
+/** Sepetin karşılaştırıldığı ölçütler (Grafik'te temettü dahil S&P 500 ve gram altın). */
+export const GRAFIK_BASKET_COMPARE = ['^SP500TR', 'GRAMALTIN'];
+/** Grafik'te Türk lirası nakit (getirisi 0). */
+export const GRAFIK_CASH = 'CASH';
+
 /**
- * Portföyün en büyük (TL değeri) 4 varlığını Grafik'te aynı grafikte karşılaştıran link.
+ * "Portföyümü karşılaştır": portföyün bugünkü hali tek bir sepet olarak Grafik'te açılır. Her varlığın ağırlığı
+ * bugünkü TL değerinin payıdır; Grafik geçmiş 5 yılda her gün bu ağırlıkları korumuş (yeniden dengelenmiş) bir
+ * portföyün temettü dahil getirisini çizer ve S&P 500 (TR) ile gram altınla karşılaştırır.
+ * Link: #p=THYAO.IS:30,VOO:50,CASH:20&c=^SP500TR,GRAMALTIN&r=5Y
  * catalog verilirse yalnız Grafik'te bulunan semboller alınır. Uygun varlık yoksa null.
  */
-export function portfolioCompareLink(
-  holdings: Holding[],
-  catalog: Set<string> | null,
-  today: string = new Date().toISOString().slice(0, 10),
-): GrafikCompare | null {
-  const seen = new Set<string>();
-  const picked: { holding: Holding; symbol: string }[] = [];
-  const sorted = [...holdings]
-    .filter((h) => h.quantity > 0)
-    .sort((a, b) => (b.views.TRY?.value ?? 0) - (a.views.TRY?.value ?? 0));
-  for (const h of sorted) {
-    const symbol = grafikSymbol(h.kind, h.symbol);
-    if (!symbol || seen.has(symbol) || (catalog && !catalog.has(symbol))) continue;
-    seen.add(symbol);
-    picked.push({ holding: h, symbol });
-    if (picked.length === GRAFIK_MAX_COMPARE + 1) break;
+export function portfolioCompareLink(holdings: Holding[], catalog: Set<string> | null): GrafikCompare | null {
+  const bySymbol = new Map<string, { value: number; holdings: Holding[] }>();
+  let total = 0;
+  for (const h of holdings) {
+    const value = h.views.TRY?.value ?? 0;
+    if (!(h.quantity > 0) || !(value > 0)) continue;
+    total += value;
+    const symbol = isTryCash(h.kind, h.symbol) ? GRAFIK_CASH : grafikSymbol(h.kind, h.symbol);
+    if (!symbol || (symbol !== GRAFIK_CASH && catalog && !catalog.has(symbol))) continue;
+    const e = bySymbol.get(symbol);
+    if (e) {
+      e.value += value;
+      e.holdings.push(h);
+    } else bySymbol.set(symbol, { value, holdings: [h] });
   }
-  if (picked.length === 0) return null;
-  const earliest = picked
-    .flatMap((p) => p.holding.transactions.map((t) => t.date))
-    .reduce((m, d) => (d < m ? d : m), today);
-  const params = [`s=${encodeURIComponent(picked[0].symbol)}`];
-  if (picked.length > 1)
-    params.push(
-      `c=${picked
-        .slice(1)
-        .map((p) => encodeURIComponent(p.symbol))
-        .join(',')}`,
-    );
-  params.push(`r=${grafikRange(earliest, today)}`);
-  return { url: `${GRAFIK_URL}#${params.join('&')}`, holdings: picked.map((p) => p.holding) };
+  const parts = [...bySymbol.entries()].sort((a, b) => b[1].value - a[1].value);
+  const inBasket = parts.reduce((a, [, e]) => a + e.value, 0);
+  if (parts.length === 0 || !(inBasket > 0) || parts.every(([s]) => s === GRAFIK_CASH)) return null;
+  const weights = parts
+    .map(([s, e]) => `${encodeURIComponent(s)}:${Math.round((e.value / inBasket) * 10000) / 100}`)
+    .join(',');
+  const compare = GRAFIK_BASKET_COMPARE.filter((s) => !catalog || catalog.has(s));
+  const params = [`p=${weights}`];
+  if (compare.length) params.push(`c=${compare.map(encodeURIComponent).join(',')}`);
+  params.push('r=5Y');
+  return {
+    url: `${GRAFIK_URL}#${params.join('&')}`,
+    holdings: parts.flatMap(([, e]) => e.holdings),
+    coverage: total > 0 ? inBasket / total : 0,
+  };
 }
 
 let catalogCache: Promise<Set<string>> | null = null;

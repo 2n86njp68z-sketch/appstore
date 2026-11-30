@@ -586,8 +586,8 @@ function PriceCell({ value, change, note }: { value?: string; change?: number; n
 }
 
 /**
- * Portföyün en büyük 4 varlığını (Grafik'te bulunanlar) Grafik'te aynı grafikte açar. Grafik'in listesi
- * satır görününce indirilir; liste gelmeden dokunulursa eşleşen tüm semboller kullanılır.
+ * Portföyün bugünkü hali Grafik'te tek bir sepet olarak açılır (ağırlıklar geçmişte her gün korunmuş gibi).
+ * Grafik'in listesi satır görününce indirilir; liste gelmeden dokunulursa eşleşen tüm semboller kullanılır.
  */
 function PortfolioCompareRow() {
   const c = useColors();
@@ -604,7 +604,9 @@ function PortfolioCompareRow() {
   }, []);
   const link = portfolioCompareLink(holdings, catalog);
   const subtitle = link
-    ? `${link.holdings.map((h) => displaySymbol(h.kind, h.symbol)).join(', ')} · temettü dahil, aynı grafikte`
+    ? `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · 5 yıl, temettü dahil, S&P 500 ve altınla${
+        link.coverage < 0.995 ? ` · portföyün %${Math.round(link.coverage * 100)}'i` : ''
+      }`
     : holdings.length === 0
       ? 'Önce portföye varlık ekle'
       : 'Portföyündeki varlıklar Grafik listesinde yok';
