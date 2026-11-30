@@ -12,9 +12,19 @@ import type { FxSeries, Transaction } from './types';
  *   günler eklenir.
  * - Eurobond ve elle fiyatlananlar: geçmiş yok, grafik işlem fiyatlarıyla doldurulur.
  *
- * Web sürümünde tarayıcı Yahoo ve TEFAS'a erişemediği için yalnız kripto geçmişi çekilir.
+ * Web sürümünde (GitHub Pages) tarayıcı Yahoo ve TEFAS'a erişemediği için BIST hisseleri ve fonların
+ * geçmişi sitenin yanındaki hazır dosyalardan okunur (scripts/web-history.ts); kripto yine canlı.
  */
 export type PriceHistory = Record<string, FxSeries & { from?: string }>;
+
+/**
+ * Geçmişin kaynağı: "live" doğrudan kaynaklar (telefon), "snapshot" web verisi dosyaları (GitHub Pages),
+ * "crypto" yalnız kripto (web verisi olmayan tarayıcı).
+ */
+export type HistorySource = 'live' | 'snapshot' | 'crypto';
+
+/** Web verisinde dosyası olmayan semboller (oturum boyunca yeniden sorulmaz; ör. ABD hisseleri). */
+const missingInSnapshot = new Set<string>();
 
 export const PRICE_HISTORY_TTL_MS = 12 * 60 * 60 * 1000;
 const DAY = 86_400_000;
@@ -129,8 +139,7 @@ export async function refreshPriceHistory(
   current: PriceHistory,
   fetchFn: FetchLike = fetch as unknown as FetchLike,
   now: Date = new Date(),
-  /** Tarayıcıda çalışıyor mu (Yahoo ve TEFAS'a erişilemez). */
-  web: boolean = !!WEB_DATA_BASE,
+  source: HistorySource = WEB_DATA_BASE ? 'snapshot' : 'live',
 ): Promise<PriceHistory | null> {
   if (transactions.length === 0) return null;
   const needs = historyNeeds(transactions);
@@ -140,20 +149,23 @@ export async function refreshPriceHistory(
   for (const [sym, from] of needs) {
     const isCg = sym.startsWith('CG:');
     const isTefas = sym.startsWith('TEFAS:');
-    if (web && !isCg) continue;
-    if (isTefas && ++funds > TEFAS_MAX_FUNDS) continue;
+    if (source === 'crypto' && !isCg) continue;
+    if (source === 'snapshot' && missingInSnapshot.has(sym)) continue;
+    if (source === 'live' && isTefas && ++funds > TEFAS_MAX_FUNDS) continue;
     const have = current[sym];
     const fresh = have && now.getTime() - have.fetchedAt < PRICE_HISTORY_TTL_MS && (have.from ?? '9999') <= from;
     if (fresh) continue;
     try {
       let series: FxSeries;
       if (isCg) series = await fetchCoinGeckoHistory(sym.slice(3), from, fetchFn);
-      else if (isTefas) series = await fetchTefasHistory(sym, from, have, fetchFn, now);
+      // Web verisinde fonlar da tek dosya (fetchHistory web verisi dosyasını okur)
+      else if (isTefas && source === 'live') series = await fetchTefasHistory(sym, from, have, fetchFn, now);
       else series = await fetchHistory(sym, historyRange(from, now), fetchFn);
       next[sym] = { ...series, from };
       changed = true;
     } catch {
       // bu varlık işlem fiyatlarıyla çizilir
+      if (source === 'snapshot' && !isCg) missingInSnapshot.add(sym);
     }
   }
   // Artık portföyde olmayanları at

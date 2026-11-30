@@ -6,12 +6,16 @@
  *   data/quotes.json        Tüm listelerin (BIST, ABD, ETF, emtia, eurobond, TEFAS, BES, endeks, kur) son fiyatları
  *   data/history/*.json     Kur ve endeks geçmişleri (USD/TRY, EUR/TRY, BIST 100, S&P 500 TR)
  *   data/bench.json         BIST 100 getiri endeksi ve TÜFE endeksi
+ *   data/history/<KOD>.IS.json, TEFAS_*.json, actions/bist.json
+ *                           Portföy grafiği ve temettüler için BIST/fon geçmişleri ve BIST bedelsiz/temettü
+ *                           kayıtları (scripts/web-history.ts; günde bir yenilenir)
  *   data/meta.json          Üretim zamanı ve özet
  *
- * Kullanım: npx tsx scripts/build-web-data.ts <çıktı klasörü> [önceki quotes.json adresi]
- * Önceki adres verilirse bu turda alınamayan sembollerin son bilinen fiyatı korunur.
+ * Kullanım: npx tsx scripts/build-web-data.ts <çıktı klasörü> [önceki quotes.json adresi] [önceki data klasörü]
+ * Önceki adres verilirse bu turda alınamayan sembollerin son bilinen fiyatı korunur; önceki klasör
+ * (gh-pages'ten) verilirse geçmiş dosyaları oradan devralınır.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { EURTRY_SYMBOL, USDTRY_SYMBOL } from '../src/lib/assets';
@@ -31,9 +35,11 @@ import {
   type WebQuotesFile,
 } from '../src/lib/prices';
 import type { FxSeries, RawQuote } from '../src/lib/types';
+import { buildBistActions, buildBistHistory, buildTefasHistory, readJson } from './web-history';
 
 const outDir = process.argv[2] ?? 'dist/data';
 const previousUrl = process.argv[3];
+const previousDir = process.argv[4] && existsSync(process.argv[4]) ? process.argv[4] : undefined;
 
 const PRICED_MARKETS: MarketKey[] = ['bist', 'us', 'etf', 'metal', 'eurobond', 'fund', 'bes'];
 const HISTORY_SYMBOLS = [USDTRY_SYMBOL, EURTRY_SYMBOL, ...Object.values(BENCH_SYMBOLS)];
@@ -77,6 +83,8 @@ async function fetchAll(symbols: string[]): Promise<Record<string, RawQuote>> {
 }
 
 async function previousQuotes(): Promise<Record<string, RawQuote>> {
+  const local = readJson<WebQuotesFile>(previousDir && join(previousDir, 'quotes.json'));
+  if (local?.quotes) return local.quotes;
   if (!previousUrl) return {};
   try {
     const res = await fetch(previousUrl);
@@ -142,8 +150,33 @@ async function main() {
   }
   write('bench.json', { generatedAt: started, series } satisfies WebBenchFile);
 
+  // Portföy grafiği ve temettüler: BIST ve fon geçmişleri, BIST bedelsiz/temettü kayıtları
+  const bist = await buildBistHistory(outDir, previousDir, started).catch((e) => {
+    console.warn('BIST geçmişi hazırlanamadı', e);
+    return null;
+  });
+  const tefas = await buildTefasHistory(outDir, previousDir, started).catch((e) => {
+    console.warn('Fon geçmişi hazırlanamadı', e);
+    return null;
+  });
+  const actions = await buildBistActions(outDir, previousDir, started).catch((e) => {
+    console.warn('BIST bedelsiz/temettü kayıtları hazırlanamadı', e);
+    return null;
+  });
+  console.log(
+    'BIST geçmişi:',
+    JSON.stringify(bist),
+    '| fonlar:',
+    JSON.stringify(tefas),
+    '| kayıtlar:',
+    JSON.stringify(actions),
+  );
+
   write('meta.json', {
     generatedAt: started,
+    bistHistory: bist,
+    fundHistory: tefas,
+    bistActions: actions,
     symbols: symbols.length,
     fresh: freshCount,
     keptFromPrevious: kept,

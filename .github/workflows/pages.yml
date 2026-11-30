@@ -49,8 +49,16 @@ jobs:
       - run: npm ci
       - name: Testler
         run: npm test
+      - name: Önceki yayını al (geçmiş dosyaları devralınır)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: prev-site
+          sparse-checkout: data
+          fetch-depth: 1
       - name: Fiyat ve endeks verilerini çek
-        run: npx tsx scripts/build-web-data.ts data "$SITE_URL/data/quotes.json"
+        run: npx tsx scripts/build-web-data.ts data "$SITE_URL/data/quotes.json" prev-site/data
       - name: Web sürümünü derle
         env:
           CI: 1

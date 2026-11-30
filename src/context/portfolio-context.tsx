@@ -30,6 +30,7 @@ import {
   fetchBistIndex,
   fetchHistory,
   fetchTurkeyCpi,
+  fetchWebBistActions,
   fetchYahooActions,
   historyRange,
   WEB_DATA_BASE,
@@ -105,7 +106,6 @@ async function refreshCorporateActions(
   transactions: Transaction[],
   current: StoredActions,
 ): Promise<StoredActions | null> {
-  if (Platform.OS === 'web') return null;
   const assets = new Map<string, { kind: AssetKind; symbol: string; from: string }>();
   for (const t of transactions) {
     if (t.kind !== 'bist' && t.kind !== 'us' && t.kind !== 'etf') continue;
@@ -121,6 +121,17 @@ async function refreshCorporateActions(
   if (stale.length === 0) return null;
   const next: StoredActions = { ...current };
   let changed = false;
+  // Web sürümü: BIST kayıtları sitenin yanındaki hazır dosyadan (ABD için kaynak yok)
+  if (Platform.OS === 'web') {
+    if (!WEB_DATA_BASE) return null;
+    const all = await fetchWebBistActions();
+    for (const [key, a] of stale) {
+      if (a.kind !== 'bist') continue;
+      next[key] = { fetchedAt: Date.now(), actions: all[a.symbol] ?? [] };
+      changed = true;
+    }
+    return changed ? next : null;
+  }
   for (let i = 0; i < stale.length; i += 4) {
     const part = stale.slice(i, i + 4);
     const settled = await Promise.allSettled(
@@ -364,7 +375,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
           priceHistoryRef.current,
           undefined,
           undefined,
-          Platform.OS === 'web' || !!WEB_DATA_BASE,
+          Platform.OS === 'web' ? (WEB_DATA_BASE ? 'snapshot' : 'crypto') : 'live',
         ).catch(() => null);
         if (ph) {
           priceHistoryRef.current = ph;

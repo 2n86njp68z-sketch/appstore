@@ -48,7 +48,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Geçmiş fiyatlar: hisse, ETF, döviz ve emtia Yahoo'dan; kripto CoinGecko'dan (son 365 gün); TEFAS ve BES fonları TEFAS'tan (site bir istekte en çok 1 ay verdiği için aylık parçalarla, sonra yalnız yeni günler; en çok 8 fon). Yarım günde bir yenilenir, telefonda saklanır.
   - Geçmişi olmayanlar (eurobond, elle fiyatlananlar, CoinGecko'nun 365 günü öncesi) son işlem fiyatıyla çizilir; kartın altında hangileri olduğu yazar. Alınan nakit temettüler çizgiye dahil değildir.
   - Renkler renk körlüğü denetiminden geçmiş kategorik paletten; her çizginin değeri lejantta yazılı olduğu için renge bağlı kalmaz.
-  - Web sürümünde tarayıcı Yahoo ve TEFAS'a erişemediği için hisse ve fonlar işlem fiyatlarıyla çizilir (kripto ve ölçütler tam); grafik telefonda tam görünür.
+  - Web sürümünde tarayıcı Yahoo ve TEFAS'a erişemediği için geçmişler sitenin yanındaki hazır dosyalardan okunur: BIST hisseleri 2 yıllık günlük, TEFAS ve BES fonları geçen yılın her haftası ve her gün yeni gün, kripto ve ölçütler tam. ABD hisse ve ETF'leri, emtia ve dövizde web'de geçmiş yok (işlem fiyatlarıyla çizilir); telefonda hepsi tam.
 - **Fiyat alarmları:** Varlık sayfasındaki "Fiyat alarmı" bölümünden ("+ Alarm kur") ya da Ayarlar → Araçlar → Fiyat alarmları'ndan.
   - "Üstüne çıkınca" ya da "Altına inince" ve seviye (varlığın kendi para biriminde; eurobondda 100 nominal başına). Öneri olarak şu anki fiyatın %5 üstü gelir; fiyat zaten seviyenin ötesindeyse uyarır.
   - Fiyat seviyeye gelince bir kez bildirim gelir ve alarm kapanır ("Çaldı: tarih · fiyat"); anahtarla yeniden açılabilir, çöp kutusuyla silinir. Listede şu anki fiyat ve seviyeye uzaklık yazar.
@@ -123,6 +123,7 @@ Uygulamanın web sürümü GitHub Pages'te: **https://2n86njp68z-sketch.github.i
   `.github/workflows/pages.yml` hafta içi saatte bir, hafta sonu günde bir `scripts/build-web-data.ts` ile tüm listelerin
   (~12.300 sembol) fiyatlarını, kur/endeks geçmişlerini, BIST 100 getiri endeksini ve TÜFE'yi çekip sitenin yanına koyar
   (`gh-pages` branch'i). Web sürümündeki fiyatlar bu yüzden en fazla bir saatlik olabilir; kripto canlıdır.
+- Aynı iş akışı portföy grafiği ve temettüler için BIST hisselerinin 2 yıllık günlük fiyatlarını (Yahoo), fonların haftalık geçmişini (TEFAS; her gün yeni gün eklenir) ve BIST bedelsiz/temettü kayıtlarını (İş Yatırım) da hazırlar (`scripts/web-history.ts`). Her çalışmada önceki yayının dosyaları devralınır, kaynaklara günde bir gidilir.
 - Veriler (işlemler) tarayıcıda, o cihazda saklanır.
 - Telefondaki uygulama bu dosyaları kullanmaz, verileri doğrudan kaynaklarından çeker.
 
@@ -284,5 +285,5 @@ Uygulama tarafı hazır: gizlilik politikası, yasal uyarı, veri kaynakları, A
 - TEFAS fon servisi resmi olarak belgelenmemiştir; değişirse fon fiyatları gelmez (o zaman fiyat elle girilebilir).
 - Türkiye CDS'i yok: güncel CDS yayımlayan siteler (investing.com, Bloomberg HT, doviz.com) ya ücretli ya da otomatik veri çekmeye izin vermiyor; ücretsiz `fveri.com` verisi Haziran 2026'da kalmış. Lisanslı bir kaynak bulununca Nakit bölümünün yanına eklenebilir.
 - TÜFE, TCMB sayfasındaki tablodan okunuyor; sayfanın düzeni değişirse okuma bozulabilir (o zaman OECD'ye düşer). Daha sağlam yol TCMB EVDS servisi (`evds3.tcmb.gov.tr`, ücretsiz ama kişisel API anahtarı ister).
-- Bedelsiz ve temettü kayıtları web sürümünde alınamıyor (kaynaklar tarayıcıdan erişime izin vermiyor); telefondaki uygulamada çalışır.
+- Web sürümünde BIST hisselerinin bedelsiz ve temettü kayıtları sitenin yanındaki hazır dosyadan gelir (GitHub Actions günde bir İş Yatırım'dan toplar). ABD hisse ve ETF temettüleri web'de yok; telefondaki uygulamada çalışır.
 - Veriler yalnızca telefonda duruyor; uygulama silinirse gider. Ayarlar'dan düzenli yedek alınmalı.

@@ -718,6 +718,16 @@ async function tefasPost(
   }
 }
 
+/** Bir günde bir türdeki bütün fonların fiyatları (web verisi için geçmiş toplarken). */
+export function fetchTefasDay(
+  type: TefasType,
+  date: string,
+  fetchFn: FetchLike = fetch as unknown as FetchLike,
+): Promise<{ code: string; date: string; price: number }[]> {
+  const d = new Date(`${date}T12:00:00Z`);
+  return tefasPost(fetchFn, type, null, d, d);
+}
+
 const tefasBulkCache = new Map<TefasType, { at: number; data: Promise<Record<string, RawQuote>> }>();
 /** Son işlem günlerini bulmak için sorulan, uzun süredir işlem gören büyük fonlar. */
 const TEFAS_PROBES: Record<TefasType, string[]> = { YAT: ['TTE', 'AFT', 'AAL'], EMK: ['AE1', 'ABE', 'AH1'] };
@@ -875,6 +885,19 @@ export async function fetchBistActions(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Web verisindeki BIST bedelsiz/temettü kayıtları (GitHub Actions günde bir İş Yatırım'dan toplar). */
+export interface WebActionsFile {
+  generatedAt: number;
+  actions: Record<string, CorporateAction[]>;
+}
+
+export async function fetchWebBistActions(
+  fetchFn: FetchLike = fetch as unknown as FetchLike,
+): Promise<Record<string, CorporateAction[]>> {
+  if (!WEB_DATA_BASE) throw new Error('Web verisi yok');
+  return (await webJson<WebActionsFile>('actions/bist.json', fetchFn)).actions ?? {};
 }
 
 /**
