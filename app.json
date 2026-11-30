@@ -90,6 +90,9 @@
         }
       ]
     ],
-    "scheme": "portfoytakip"
+    "scheme": "portfoytakip",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

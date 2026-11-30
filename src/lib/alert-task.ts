@@ -1,6 +1,5 @@
-import * as BackgroundTask from 'expo-background-task';
+import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
-import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { alertMessage, alertQuoteSymbols, checkAlerts, markFired, type FiredAlert, type PriceAlert } from './alerts';
@@ -19,6 +18,26 @@ import { loadAlertData, saveAlerts } from './storage';
 export const ALERT_TASK = 'genius-price-alerts';
 const IS_WEB = Platform.OS === 'web';
 
+/**
+ * Arka plan modülleri yalnız varsa yüklenir: içermeyen bir kurulumda (ör. Expo Go) uygulama açılışta
+ * çökmesin; alarmlar o zaman uygulama açıkken kontrol edilir.
+ */
+type BackgroundTaskModule = typeof import('expo-background-task');
+type TaskManagerModule = typeof import('expo-task-manager');
+function loadBackground(): { BackgroundTask: BackgroundTaskModule; TaskManager: TaskManagerModule } | null {
+  if (IS_WEB || !requireOptionalNativeModule('ExpoBackgroundTask') || !requireOptionalNativeModule('ExpoTaskManager')) {
+    return null;
+  }
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    return { BackgroundTask: require('expo-background-task'), TaskManager: require('expo-task-manager') };
+    /* eslint-enable @typescript-eslint/no-require-imports */
+  } catch {
+    return null;
+  }
+}
+const background = loadBackground();
+
 if (!IS_WEB) {
   // Uygulama öndeyken de bildirim görünsün
   Notifications.setNotificationHandler({
@@ -31,7 +50,8 @@ if (!IS_WEB) {
   });
 
   // Görev uygulama yüklenirken (arka planda uyandırıldığında da) tanımlanmalı
-  if (!TaskManager.isTaskDefined(ALERT_TASK)) {
+  if (background && !background.TaskManager.isTaskDefined(ALERT_TASK)) {
+    const { BackgroundTask, TaskManager } = background;
     TaskManager.defineTask(ALERT_TASK, async () => {
       try {
         const { alerts, manualPrices } = await loadAlertData();
@@ -93,7 +113,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 /** Arka plan kontrolü kullanılabiliyor mu? */
 export async function backgroundAvailable(): Promise<boolean> {
-  if (IS_WEB) return false;
+  if (!background) return false;
+  const { BackgroundTask, TaskManager } = background;
   try {
     return (
       (await TaskManager.isAvailableAsync()) &&
@@ -106,7 +127,8 @@ export async function backgroundAvailable(): Promise<boolean> {
 
 /** Etkin alarm varsa arka plan görevini kaydeder, yoksa kaldırır. */
 export async function syncAlertTask(alerts: PriceAlert[]): Promise<void> {
-  if (IS_WEB) return;
+  if (!background) return;
+  const { BackgroundTask, TaskManager } = background;
   try {
     const registered = await TaskManager.isTaskRegisteredAsync(ALERT_TASK);
     const want = alerts.some((a) => a.active);

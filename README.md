@@ -249,6 +249,22 @@ npm run format       # kodu biçimlendir
 
 Telefon ile bilgisayar aynı Wi-Fi'da değilse `npx expo start --tunnel` kullan.
 
+## Kendi telefonunda kullanma (ücretsiz, App Store'a çıkmadan)
+
+Apple Developer hesabı (99 $) olmadan iki yol var:
+
+**A) Web sürümü, ana ekranda uygulama gibi (hemen, kurulum yok):** iPhone'da Safari ile https://2n86njp68z-sketch.github.io/appstore/ adresini aç → Paylaş → **Ana Ekrana Ekle**. GENIUS simgesiyle tam ekran açılır. Veriler o telefonun Safari deposunda kalır. Sınırlar: fiyatlar en fazla bir saatlik (kripto canlı), bildirim ve widget yok, ABD hisselerinin geçmişi ve temettüsü yok.
+
+**B) Expo Go ile gerçek uygulama (5 dakikalık kurulum):** Uygulama telefonda yerel çalışır, bütün fiyatlar ve geçmişler doğrudan kaynaklardan canlı gelir.
+
+1. [expo.dev](https://expo.dev)'de ücretsiz hesap aç; Account settings → **Access tokens** → token oluştur.
+2. GitHub'da bu repo → Settings → Secrets and variables → Actions → iki secret ekle: `EXPO_TOKEN` (token) ve `EXPO_ACCOUNT` (expo.dev kullanıcı adın).
+3. GitHub → Actions → **Telefona yayınla (Expo Go)** → Run workflow (birkaç dakika sürer).
+4. iPhone'a App Store'dan ücretsiz **Expo Go**'yu kur, aynı Expo hesabıyla giriş yap. Projects altında **GENIUS** çıkar; dokununca açılır. Yayın gizlidir, yalnız senin hesabında görünür.
+5. Yeni bir sürüm yayınlamak için 3. adımı tekrarla; Expo Go'da uygulamayı yeniden açınca güncellenir.
+
+Expo Go'daki sınırlar: ana ekran widget'ı yok, fiyat alarmları yalnız uygulama açıkken kontrol edilir (bildirim gelir). Bunlar için App Store derlemesi gerekir (aşağıda).
+
 ## App Store'a gönderme
 
 Uygulama tarafı hazır: gizlilik politikası, yasal uyarı, veri kaynakları, Apple'ın istediği gizlilik bildirimi (privacy manifest) ve EAS derleme ayarları projede. Derleme, imzalama ve TestFlight'a gönderme GitHub'dan tek düğmeyle Expo'nun bulut sunucularında yapılır (`.github/workflows/ios-build.yml`); Mac gerekmez, hepsi telefondan tarayıcıyla yapılabilir.
