@@ -261,6 +261,15 @@ function OilDrop() {
   );
 }
 
+/** Yuvarlak emtia simgesi (rozetsiz). */
+export function CommodityIcon({ look, size }: { look: CommodityLook; size: number }) {
+  return (
+    <Round size={size}>
+      <CommodityArt look={look} />
+    </Round>
+  );
+}
+
 /** Emtia simgesi: külçe ya da petrol damlası. */
 export function CommodityArt({ look }: { look: CommodityLook }) {
   return look === 'oil' ? <OilDrop /> : <MetalIngot metal={look} />;

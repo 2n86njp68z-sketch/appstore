@@ -153,7 +153,7 @@ async function refreshCorporateActions(
 
 /**
  * Karşılaştırma ölçütlerinin geçmişini gerekirse günceller. BIST 100 getiri endeksi: saatte bir (büyük geçmiş
- * dosyası yalnız yeni kapanış çıkınca iner); BIST 100 fiyat endeksi ve S&P 500 TR: 12 saat; TÜFE: 1 gün.
+ * dosyası yalnız yeni kapanış çıkınca iner); BIST 100 fiyat endeksi, S&P 500 TR ve altın: 12 saat; TÜFE: 1 gün.
  */
 async function refreshBenchSeries(transactions: Transaction[], current: BenchSeries): Promise<BenchSeries | null> {
   if (transactions.length === 0) return null;
@@ -206,7 +206,7 @@ interface PortfolioContextValue {
   quotes: Record<string, RawQuote>;
   holdings: Holding[];
   summary: PortfolioSummary;
-  /** BIST 100, S&P 500 (TR) ve TÜFE ile karşılaştırma. */
+  /** BIST 100, S&P 500 (TR), altın ve TÜFE ile karşılaştırma. */
   benchmarks: BenchmarkResult[];
   refreshing: boolean;
   lastUpdated?: number;

@@ -44,7 +44,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 - **Kâr/zarar:** Halkanın altındaki ince kartta yan yana "Bugün" (günlük) ve "Toplam" kâr/zarar, tutar ve yüzde olarak; yanında "Yıllık" getiri.
 - **Portföy değeri grafiği (ana sayfa):** Portföyün zaman içindeki değeri, seçili para biriminde (TL ya da dolar). Her gün elde olan miktar × o günün kapanışı; son nokta güncel fiyat (ana sayfadaki toplamla aynı).
   - Dönem: 1A, 3A, 6A, 1Y, Tümü. Grafikte parmağını gezdirince o günün tarihi, değeri ve kârı (değer − yatırılan) yazar; açık çizgilerin o günkü değerleri lejantta görünür.
-  - Çizgiler: Portföy, Yatırılan (alışlar − satışlar, işlem günündeki kurla; kesikli gri) ve dokunarak açılan ölçütler: BIST 100, S&P 500, Enflasyon (aynı paralar aynı günlerde bunlara yatırılsaydı / enflasyon kadar artsaydı).
+  - Çizgiler: Portföy, Yatırılan (alışlar − satışlar, işlem günündeki kurla; kesikli gri) ve dokunarak açılan ölçütler: BIST 100, S&P 500, Altın, Enflasyon (aynı paralar aynı günlerde bunlara yatırılsaydı / enflasyon kadar artsaydı).
   - Geçmiş fiyatlar: hisse, ETF, döviz ve emtia Yahoo'dan; kripto CoinGecko'dan (son 365 gün); TEFAS ve BES fonları TEFAS'tan (site bir istekte en çok 1 ay verdiği için aylık parçalarla, sonra yalnız yeni günler; en çok 8 fon). Yarım günde bir yenilenir, telefonda saklanır.
   - Geçmişi olmayanlar (eurobond, elle fiyatlananlar, CoinGecko'nun 365 günü öncesi) son işlem fiyatıyla çizilir; kartın altında hangileri olduğu yazar. Alınan nakit temettüler çizgiye dahil değildir.
   - Renkler renk körlüğü denetiminden geçmiş kategorik paletten; her çizginin değeri lejantta yazılı olduğu için renge bağlı kalmaz.
@@ -62,10 +62,11 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Ana sayfadaki "Yıllık" hücresi portföyün tamamı içindir (satılıp kapanan varlıklar dahil); dokununca açıklaması çıkar. Seçili para biriminde (TL ya da dolar) hesaplanır.
   - Varlık detayında "Para birimine göre" kartında her para birimi için ayrı yazar.
   - En az 30 günlük geçmiş gerekir (daha kısa sürede yıllığa çevirmek yanıltıcıdır); 1 yıldan kısa dönemde oran yıllığa çevrilmiştir.
-- **Karşılaştırma:** Portföy üç ölçütle karşılaştırılır. Her alış, aynı gün aynı TL tutarıyla ölçüte yatırılmış gibi hesaplanır, satışlar da aynı şekilde düşülür (yalnız bir günü değil, tüm geçmişi karşılaştırır).
+- **Karşılaştırma:** Portföy dört ölçütle karşılaştırılır. Her alış, aynı gün aynı TL tutarıyla ölçüte yatırılmış gibi hesaplanır, satışlar da aynı şekilde düşülür (yalnız bir günü değil, tüm geçmişi karşılaştırır).
   - Sonuç yüzde olarak yazar: "+%12" portföyün ölçütten %12 önde olduğunu, "−%5" geride olduğunu gösterir. Altında "ölçütü alsaydın bugün ne olurdu" tutarı yazar.
   - BIST 100: temettüler dahil getiri endeksi (XU100_CFNNTLTL), Borsa İstanbul'un kendi sitesinden. Borsa İstanbul'a ulaşılamazsa GitHub'ın saatte bir hazırladığı yayındaki seri kullanılır; o da yoksa kartta "veri şu an alınamadı" yazar. Fiyat endeksi (temettüler hariç) hiç kullanılmaz.
   - S&P 500: S&P 500 Total Return, temettüler dahil getiri endeksi (^SP500TR), her günün dolar kuruyla TL'ye çevrilir.
+  - Altın: ons altın (GC=F), her günün dolar kuruyla TL'ye çevrilir. Altın getiri dağıtmadığı için fiyat getirisi toplam getiriye (total return) eşittir.
   - Enflasyon: TÜİK TÜFE, TCMB'nin enflasyon sayfasından (güncel, anahtar gerekmez). Sayfadaki aylık % değişimler art arda çarpılarak endeks kurulur. Son açıklanan aydan sonraki alışlar için enflasyon henüz bilinmediğinden tutar olduğu gibi alınır; kartta verinin hangi aya kadar olduğu yazar.
 - **Varlık türleri:**
   - Borsa İstanbul: Türk hisseleri (THYAO, ASELS…)
@@ -160,7 +161,7 @@ src/
   lib/
     markets.ts          Piyasalar, hisse arama ve logo adresleri
     portfolio.ts        Hesaplamalar (ortalama maliyet, K/Z, TL/USD/EUR toplamlar)
-    benchmarks.ts       BIST 100, S&P 500 ve enflasyon karşılaştırması
+    benchmarks.ts       BIST 100, S&P 500, altın ve enflasyon karşılaştırması
     xirr.ts             Yıllık getiri (XIRR)
     rebalance.ts        Dengeleme hesapları
     value-chart.ts, history.ts  Portföy değeri serisi ve geçmiş fiyatlar

@@ -7,15 +7,29 @@ import { formatMoney, formatPct } from '@/lib/format';
 import type { DisplayCurrency } from '@/lib/types';
 import { sliceFrom, type ValueChart } from '@/lib/value-chart';
 
-type SeriesKey = 'value' | 'invested' | 'bist100' | 'sp500tr' | 'cpi';
+type SeriesKey = 'value' | 'invested' | 'bist100' | 'sp500tr' | 'gold' | 'cpi';
 
 /**
- * Seri renkleri: portföy mürekkep renginde, ölçütler kiremit / lacivert / hardal (açıklık ve ton olarak
+ * Seri renkleri: portföy mürekkep renginde, ölçütler kiremit / lacivert / hardal (altın) / mürdüm (enflasyon) (açıklık ve ton olarak
  * birbirinden ayrışır); "yatırılan" sıcak gri kesikli çizgi. Gece modunda aynı tonların açık adımları.
  */
 const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
-  light: { value: '#1C1A17', bist100: '#B5432F', sp500tr: '#2E5A87', cpi: '#B07F22', invested: '#A19A8E' },
-  dark: { value: '#EEE9DF', bist100: '#E07A5F', sp500tr: '#7FA6D1', cpi: '#D9A25B', invested: '#7A7368' },
+  light: {
+    value: '#1C1A17',
+    bist100: '#B5432F',
+    sp500tr: '#2E5A87',
+    gold: '#B07F22',
+    cpi: '#8A4F6E',
+    invested: '#A19A8E',
+  },
+  dark: {
+    value: '#EEE9DF',
+    bist100: '#E07A5F',
+    sp500tr: '#7FA6D1',
+    gold: '#D9A25B',
+    cpi: '#C98DAE',
+    invested: '#7A7368',
+  },
 };
 
 const LABELS: Record<SeriesKey, string> = {
@@ -23,6 +37,7 @@ const LABELS: Record<SeriesKey, string> = {
   invested: 'Yatırılan',
   bist100: 'BIST 100',
   sp500tr: 'S&P 500',
+  gold: 'Altın',
   cpi: 'Enflasyon',
 };
 
@@ -75,6 +90,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
   const [hidden, setHidden] = useState<Partial<Record<SeriesKey, boolean>>>({
     bist100: true,
     sp500tr: true,
+    gold: true,
     cpi: true,
   });
   const [active, setActive] = useState<number | null>(null);
@@ -87,7 +103,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
 
   const all: { key: SeriesKey; data: number[] }[] = [
     { key: 'invested', data: chart.invested.slice(start) },
-    ...(['bist100', 'sp500tr', 'cpi'] as const)
+    ...(['bist100', 'sp500tr', 'gold', 'cpi'] as const)
       .filter((k) => chart.bench[k])
       .map((k) => ({ key: k as SeriesKey, data: chart.bench[k]!.slice(start) })),
     { key: 'value', data: chart.value.slice(start) },
@@ -297,8 +313,8 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
         })}
       </View>
       <Text style={[styles.note, { color: c.textTertiary }]}>
-        Ölçütler: aynı paralar aynı günlerde BIST 100&apos;e, S&amp;P 500&apos;e yatırılsaydı ya da enflasyon kadar
-        artsaydı. Alınan temettüler çizgiye dahil değil.
+        Ölçütler: aynı paralar aynı günlerde BIST 100&apos;e, S&amp;P 500&apos;e, altına yatırılsaydı ya da enflasyon
+        kadar artsaydı. Alınan temettüler çizgiye dahil değil.
         {chart.approximated.length
           ? ` Geçmiş fiyatı alınamayanlar (${chart.approximated.slice(0, 4).join(', ')}${chart.approximated.length > 4 ? '…' : ''}) işlem fiyatlarıyla çizildi.`
           : ''}

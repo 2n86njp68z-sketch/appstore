@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { FlagIcon } from '@/components/asset-icon';
+import { CommodityIcon, FlagIcon } from '@/components/asset-icon';
 import { pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import type { BenchKey, BenchmarkResult } from '@/lib/benchmarks';
 import { formatMoney, formatPct } from '@/lib/format';
@@ -33,6 +33,7 @@ const INFO: Record<BenchKey, { title: string; sub: (r: BenchmarkResult) => strin
     worth: 'BIST 100 alsaydın',
   },
   sp500tr: { title: 'S&P 500', sub: () => 'Total Return · temettüler dahil · TL bazında', worth: 'S&P 500 alsaydın' },
+  gold: { title: 'Altın', sub: () => 'Total Return · ons altın · TL bazında', worth: 'Altın alsaydın' },
   cpi: {
     title: 'Enflasyon',
     sub: (r) => `TÜİK TÜFE · ${monthLabel(r.asOf)} verisine kadar${r.partial ? ' (sonraki alışlar hariç)' : ''}`,
@@ -43,6 +44,7 @@ const INFO: Record<BenchKey, { title: string; sub: (r: BenchmarkResult) => strin
 function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
   if (k === 'bist100') return <FlagIcon code="TR" size={size} />;
   if (k === 'sp500tr') return <FlagIcon code="USD" size={size} />;
+  if (k === 'gold') return <CommodityIcon look="gold" size={size} />;
   return (
     <View style={[styles.cpiIcon, { width: size, height: size, borderRadius: size / 2 }]}>
       <Text style={[Type.caption, { color: '#FFFFFF', fontSize: size * 0.42 }]}>%</Text>
@@ -51,7 +53,7 @@ function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
 }
 
 /**
- * Portföyün BIST 100, S&P 500 (temettüler dahil) ve TÜFE ile karşılaştırması.
+ * Portföyün BIST 100, S&P 500 (temettüler dahil), altın ve TÜFE ile karşılaştırması.
  * Her alışta aynı TL tutarı o gün ölçüte yatırılmış gibi hesaplanır.
  */
 export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {

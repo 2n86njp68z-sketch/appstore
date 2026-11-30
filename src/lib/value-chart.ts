@@ -86,6 +86,19 @@ function benchFns(
       now: spNow * usdNow,
     });
   }
+  const gold = bench['GC=F'];
+  const goldNow = raw[BENCH_SYMBOLS.gold]?.price ?? lastPoint(gold)?.value;
+  if (gold && goldNow && usdNow) {
+    out.push({
+      key: 'gold',
+      on: (d) => {
+        const p = rateOn(gold, d);
+        const r = fx.on('USD', d);
+        return p != null && r != null ? p * r : undefined;
+      },
+      now: goldNow * usdNow,
+    });
+  }
   const cpi = bench.CPI;
   const cpiLast = lastPoint(cpi);
   if (cpi && cpiLast) {

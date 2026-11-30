@@ -7,18 +7,20 @@ import type { FxHistory, FxSeries, RawQuote, Transaction } from './types';
  * - BIST 100 getiri endeksi (XU100_CFNNTLTL, temettüler dahil; Borsa İstanbul'dan). Alınamazsa
  *   Yahoo'daki fiyat endeksine (XU100.IS, temettüler hariç) düşülür.
  * - S&P 500 Total Return (^SP500TR, temettüler dahil; TL'ye günlük kurla çevrilir)
+ * - Altın (ons altın vadeli kontratı GC=F, TL'ye günlük kurla; altın getiri dağıtmadığı için fiyat getirisi
+ *   toplam getiriye eşittir)
  * - TÜİK TÜFE (aylık endeks; paranın satın alma gücü)
  */
-export type BenchKey = 'bist100' | 'sp500tr' | 'cpi';
+export type BenchKey = 'bist100' | 'sp500tr' | 'gold' | 'cpi';
 
-export const BENCH_SYMBOLS = { bist100: 'XU100.IS', sp500tr: '^SP500TR' } as const;
-export const BENCH_KEYS: BenchKey[] = ['bist100', 'sp500tr', 'cpi'];
+export const BENCH_SYMBOLS = { bist100: 'XU100.IS', sp500tr: '^SP500TR', gold: 'GC=F' } as const;
+export const BENCH_KEYS: BenchKey[] = ['bist100', 'sp500tr', 'gold', 'cpi'];
 
 /**
  * Endeks geçmişleri: "XU100TR" (BIST 100 getiri endeksi, son nokta anlık değer), "XU100.IS", "^SP500TR"
- * (günlük) ve "CPI" (aylık, tarih = ayın 1'i).
+ * "GC=F" (günlük) ve "CPI" (aylık, tarih = ayın 1'i).
  */
-export type BenchSeries = Partial<Record<'XU100TR' | 'XU100.IS' | '^SP500TR' | 'CPI', FxSeries>>;
+export type BenchSeries = Partial<Record<'XU100TR' | 'XU100.IS' | '^SP500TR' | 'GC=F' | 'CPI', FxSeries>>;
 
 /** Getiri endeksi serisi bu kadar gündür güncellenmediyse fiyat endeksine düşülür (uzun bayram tatili payı). */
 const STALE_DAYS = 10;
@@ -136,6 +138,25 @@ export function computeBenchmarks(
           return p != null && r != null ? p * r : undefined;
         },
         spNow * usdNow,
+      ),
+    );
+  }
+
+  // Altın (ons, USD → TL, günlük kurla)
+  const gold = bench['GC=F'];
+  const goldNow = raw[BENCH_SYMBOLS.gold]?.price ?? last(gold)?.value;
+  if (gold && goldNow && usdNow) {
+    push(
+      'gold',
+      simulate(
+        transactions,
+        fx,
+        (d) => {
+          const p = rateOn(gold, d);
+          const r = fx.on('USD', d);
+          return p != null && r != null ? p * r : undefined;
+        },
+        goldNow * usdNow,
       ),
     );
   }

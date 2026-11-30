@@ -41,12 +41,14 @@ const raw: Record<string, RawQuote> = {
   'EURTRY=X': { price: 45, fetchedAt: 1 },
   'XU100.IS': { price: 12000, fetchedAt: 1 },
   '^SP500TR': { price: 15000, fetchedAt: 1 },
+  'GC=F': { price: 4000, fetchedAt: 1 },
 };
 const fxHistory: FxHistory = { USD: series({ '2026-01-05': 30, '2026-03-02': 35 }) };
 const bench: BenchSeries = {
   'XU100.IS': series({ '2026-01-05': 10000, '2026-03-02': 8000 }),
   XU100TR: series({ '2025-10-01': 10000, '2026-01-05': 10000, '2026-11-25': 12000 }),
   '^SP500TR': series({ '2026-01-05': 12000, '2026-03-02': 15000 }),
+  'GC=F': series({ '2025-10-01': 2500, '2026-01-05': 3200 }),
   CPI: series({ '2025-10-01': 100, '2025-11-01': 110, '2025-12-01': 121 }),
 };
 
@@ -86,7 +88,7 @@ test('computeBenchmarks: BIST 100, S&P 500 TR (TL bazında) ve TÜFE', () => {
   const by = Object.fromEntries(res.map((r) => [r.key, r]));
   assert.deepEqual(
     res.map((r) => r.key),
-    ['bist100', 'sp500tr', 'cpi'],
+    ['bist100', 'sp500tr', 'gold', 'cpi'],
   );
 
   // BIST 100 getiri endeksi: 2025-10-15 → 10000; son değer 12000
@@ -96,6 +98,10 @@ test('computeBenchmarks: BIST 100, S&P 500 TR (TL bazında) ve TÜFE', () => {
   // S&P 500 TR: fiyat × o günkü kur; bugün 15000 × 40
   const spUnits = 1000 / (12000 * 30) + 1000 / (12000 * 30);
   close(by.sp500tr.value, spUnits * 15000 * 40);
+
+  // Altın: ons fiyatı × o günkü kur; 2025-10-15'te son bilinen 2500, 2026-01-05'te 3200; bugün 4000 × 40
+  const goldUnits = 1000 / (2500 * 30) + 1000 / (3200 * 30);
+  close(by.gold.value, goldUnits * 4000 * 40);
 
   // TÜFE: Ekim 2025 alışı 100 → 121; Ocak 2026 alışı son açıklanan aydan sonra, tutar aynen kalır
   close(by.cpi.value, 1000 * 1.21 + 1000);
