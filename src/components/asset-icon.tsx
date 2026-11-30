@@ -278,11 +278,11 @@ export function IndexMark({ size }: { size: number }) {
   );
 }
 
-/** Karşılaştır bölümü simgesi: mor daire üstünde iki ayrı getiri çizgisi. */
+/** Karşılaştır bölümü simgesi: koyu daire üstünde iki ayrı getiri çizgisi. */
 export function CompareMark({ size }: { size: number }) {
   return (
     <Round size={size} label="Karşılaştır">
-      <Rect x={0} y={0} width={100} height={100} fill="#7C5CFF" />
+      <Rect x={0} y={0} width={100} height={100} fill="#3A3631" />
       <Path
         d="M22 70 L40 52 L54 60 L78 32"
         stroke="#FFFFFF"

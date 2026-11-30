@@ -22,7 +22,7 @@ import { DonutChart } from '@/components/donut-chart';
 import { EmptyPortfolio } from '@/components/empty-portfolio';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { ValueChartCard } from '@/components/value-chart';
-import { pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
+import { Font, pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { displaySymbol, kindInfo, quantityUnit } from '@/lib/assets';
 import { buildChartData, type ChartAsset, type ChartCategory, type DonutHit } from '@/lib/donut';
@@ -719,7 +719,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pnlValue: {
-    fontSize: 16,
+    fontFamily: Font.serifSemibold,
+    fontSize: 17,
   },
   listHeader: {
     flexDirection: 'row',

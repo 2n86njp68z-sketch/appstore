@@ -29,21 +29,18 @@ export default function AboutScreen() {
         <View style={[settingsStyles.card, { backgroundColor: c.card, marginTop: 16 }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.shield} />}
-            color="#10B981"
             title="Gizlilik politikası"
             subtitle="Hesap yok, veriler yalnızca cihazında"
             onPress={() => router.push('/privacy')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.info} />}
-            color="#6366F1"
             title="Destek ve sık sorulanlar"
             subtitle="Yedekleme, gecikmeli fiyatlar, alarmlar"
             onPress={() => void WebBrowser.openBrowserAsync(SUPPORT_URL)}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.chart} />}
-            color="#0EA5E9"
             title="Web sürümü"
             subtitle={SITE_URL.replace('https://', '')}
             onPress={() => void WebBrowser.openBrowserAsync(SITE_URL)}

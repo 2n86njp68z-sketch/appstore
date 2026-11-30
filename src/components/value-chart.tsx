@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { Font, pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { formatMoney, formatPct } from '@/lib/format';
@@ -10,12 +10,12 @@ import { sliceFrom, type ValueChart } from '@/lib/value-chart';
 type SeriesKey = 'value' | 'invested' | 'bist100' | 'sp500tr' | 'cpi';
 
 /**
- * Seri renkleri: kategorik sıranın ilk dört tonu (renk körlüğü denetiminden geçti); "yatırılan" nötr gri
- * kesikli çizgi. Gece modunda aynı tonların koyu zemine göre ayarlanmış adımları.
+ * Seri renkleri: portföy mürekkep renginde, ölçütler kiremit / lacivert / hardal (açıklık ve ton olarak
+ * birbirinden ayrışır); "yatırılan" sıcak gri kesikli çizgi. Gece modunda aynı tonların açık adımları.
  */
 const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
-  light: { value: '#257de0', bist100: '#f47230', sp500tr: '#00b894', cpi: '#f2a600', invested: '#8A9099' },
-  dark: { value: '#338ced', bist100: '#e76624', sp500tr: '#00a888', cpi: '#d28e05', invested: '#7C8490' },
+  light: { value: '#1C1A17', bist100: '#B5432F', sp500tr: '#2E5A87', cpi: '#B07F22', invested: '#A19A8E' },
+  dark: { value: '#EEE9DF', bist100: '#E07A5F', sp500tr: '#7FA6D1', cpi: '#D9A25B', invested: '#7A7368' },
 };
 
 const LABELS: Record<SeriesKey, string> = {
@@ -192,12 +192,6 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
         accessibilityLabel={`Portföy değeri grafiği, ${shortDate(dates[0])} ile ${shortDate(dates[n - 1])} arası`}>
         {width > 0 && n > 1 && (
           <Svg width={width} height={H}>
-            <Defs>
-              <LinearGradient id="vc-area" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.value} stopOpacity={scheme === 'dark' ? 0.28 : 0.18} />
-                <Stop offset="1" stopColor={colors.value} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
             {ticks.map((t) => (
               <Line
                 key={`g${t}`}
@@ -221,13 +215,13 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
                 {compactMoney(t, currency)}
               </SvgText>
             ))}
-            {!hidden.value && <Path d={area} fill="url(#vc-area)" />}
+            {!hidden.value && <Path d={area} fill={colors.value} fillOpacity={scheme === 'dark' ? 0.07 : 0.05} />}
             {visible.map((s) => (
               <Path
                 key={s.key}
                 d={path(s.data)}
                 stroke={colors[s.key]}
-                strokeWidth={s.key === 'invested' ? 1.5 : 2}
+                strokeWidth={s.key === 'invested' ? 1.25 : s.key === 'value' ? 1.75 : 1.5}
                 strokeDasharray={s.key === 'invested' ? '4 4' : undefined}
                 fill="none"
                 strokeLinejoin="round"

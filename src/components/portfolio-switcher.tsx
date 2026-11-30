@@ -30,7 +30,7 @@ export function PortfolioSwitcher() {
               styles.chip,
               { backgroundColor: sel ? c.tint : c.chip, opacity: pressed ? 0.75 : 1 },
             ]}>
-            <Text style={[Type.caption, { color: sel ? '#FFFFFF' : c.text, fontFamily: Font.semibold, fontSize: 13 }]}>
+            <Text style={[Type.caption, { color: sel ? c.tintText : c.text, fontFamily: Font.semibold, fontSize: 13 }]}>
               {p.name}
             </Text>
           </Pressable>

@@ -1,9 +1,11 @@
 // Yalnız kullanılan kalınlıklar (paket kökünden almak 7 kalınlığın hepsini uygulamaya ekler).
-import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular';
-import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
-import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
-import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
-import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
+import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
+import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
+import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans/700Bold';
+import { IBMPlexSerif_400Regular } from '@expo-google-fonts/ibm-plex-serif/400Regular';
+import { IBMPlexSerif_500Medium } from '@expo-google-fonts/ibm-plex-serif/500Medium';
+import { IBMPlexSerif_600SemiBold } from '@expo-google-fonts/ibm-plex-serif/600SemiBold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -23,11 +25,13 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const scheme = useColorScheme();
   const [fontsLoaded, fontError] = useFonts({
-    Manrope_400Regular,
-    Manrope_500Medium,
-    Manrope_600SemiBold,
-    Manrope_700Bold,
-    Manrope_800ExtraBold,
+    IBMPlexSans_400Regular,
+    IBMPlexSans_500Medium,
+    IBMPlexSans_600SemiBold,
+    IBMPlexSans_700Bold,
+    IBMPlexSerif_400Regular,
+    IBMPlexSerif_500Medium,
+    IBMPlexSerif_600SemiBold,
   });
   const ready = fontsLoaded || fontError != null;
 
@@ -65,8 +69,8 @@ export default function RootLayout() {
           screenOptions={{
             headerBackTitle: 'Geri',
             headerShadowVisible: false,
-            headerTitleStyle: { fontFamily: Font.bold, fontSize: 17 },
-            headerLargeTitleStyle: { fontFamily: Font.extrabold },
+            headerTitleStyle: { fontFamily: Font.serif, fontSize: 18 },
+            headerLargeTitleStyle: { fontFamily: Font.serif },
             headerBackTitleStyle: { fontFamily: Font.medium },
             contentStyle: { backgroundColor: c.background },
           }}>

@@ -128,7 +128,7 @@ export default function AssetScreen() {
                   onSubmitEditing={savePrice}
                 />
                 <Pressable onPress={savePrice} style={[styles.smallButton, { backgroundColor: c.tint }]}>
-                  <Text style={styles.smallButtonText}>Kaydet</Text>
+                  <Text style={[styles.smallButtonText, { color: c.tintText }]}>Kaydet</Text>
                 </Pressable>
               </View>
             ) : (
@@ -492,8 +492,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   price: {
-    fontSize: 18,
-    fontFamily: Font.bold,
+    fontSize: 19,
+    fontFamily: Font.serifSemibold,
     fontVariant: ['tabular-nums'],
   },
   change: {
@@ -525,7 +525,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   smallButtonText: {
-    color: '#FFFFFF',
     fontFamily: Font.bold,
     fontSize: 15,
   },

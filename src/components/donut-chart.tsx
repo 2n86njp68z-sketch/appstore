@@ -36,7 +36,7 @@ const GROW = 6;
 /** Halkanın dışında yüzde etiketleri için bırakılan boşluk (px). */
 const LABEL_SPACE = 40;
 const LABEL_HEIGHT = 16;
-const CORNER = 5;
+const CORNER = 2;
 
 /** Etiket yüzdesi: %10 ve üstü tam sayı, altı tek ondalık ("%31", "%8,6"). */
 function labelText(pct: number): string {
@@ -77,7 +77,7 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
   const cy = height / 2;
   const c = useColors();
   const r1 = r1Raw;
-  const r0 = r1 * 0.72;
+  const r0 = r1 * 0.78;
 
   // Kapanma animasyonu bitene kadar açık türü göstermeye devam et.
   const [shownKind, setShownKind] = useState(openKind);
@@ -126,7 +126,7 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
   // Başka bir türe geçilirken ilk karede yeni tür kapalı başlasın.
   const p = openKind && openKind !== shownKind ? 0 : Math.max(0, progress);
   const slices = layoutSlices(categories, kind);
-  const baseGap = slices.length > 1 ? 0.03 : 0;
+  const baseGap = slices.length > 1 ? 0.018 : 0;
 
   // Kenar yüzdeleri: görünürlük son (açılmış) konuma göre seçilir, konum animasyonla kayar.
   const pctById: Record<string, number> = {};

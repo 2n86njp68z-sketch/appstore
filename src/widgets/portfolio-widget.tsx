@@ -22,14 +22,13 @@ import type { PortfolioWidgetProps } from './portfolio-widget-props';
  */
 const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) => {
   'widget';
-  const green = '#34D399';
-  const red = '#F87171';
-  const white = '#FFFFFF';
-  const dim = '#B8B5D6';
-  const bg = containerBackground(
-    { type: 'linearGradient', colors: ['#0F0C29', '#302B63'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } },
-    'widget',
-  );
+  // Uygulamanın paleti: gündüz kağıt zemin + mürekkep, gece kömür zemin + krem yazı
+  const dark = env.colorScheme === 'dark';
+  const green = dark ? '#6CC193' : '#1F6A45';
+  const red = dark ? '#EE8274' : '#B0302A';
+  const white = dark ? '#EEE9DF' : '#1C1A17';
+  const dim = dark ? '#A39C8F' : '#6B655B';
+  const bg = containerBackground(dark ? '#1D1C19' : '#F4F1EA', 'widget');
   const family = env.widgetFamily ?? 'systemSmall';
 
   if (family === 'accessoryRectangular' || family === 'accessoryInline') {
@@ -38,7 +37,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
         <Text modifiers={[font({ size: 12, weight: 'semibold' })]}>GENIUS</Text>
         <Text
           modifiers={[
-            font({ size: 17, weight: 'bold', design: 'rounded' }),
+            font({ size: 17, weight: 'semibold', design: 'serif' }),
             monospacedDigit(),
             minimumScaleFactor(0.6),
             lineLimit(1),
@@ -53,7 +52,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
   if (props.empty) {
     return (
       <VStack alignment="leading" spacing={6} modifiers={[bg, widgetURL('portfoytakip://')]}>
-        <Text modifiers={[font({ size: 15, weight: 'heavy' }), foregroundStyle(white)]}>GENIUS</Text>
+        <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(white)]}>GENIUS</Text>
         <Spacer />
         <Text modifiers={[font({ size: 13 }), foregroundStyle(dim)]}>Portföyüne ilk varlığını eklemek için dokun.</Text>
       </VStack>
@@ -62,12 +61,12 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
 
   const summary = (
     <VStack alignment="leading" spacing={3} modifiers={[frame({ maxWidth: 10000, alignment: 'leading' })]}>
-      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(white)]}>GENIUS</Text>
+      <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(white)]}>GENIUS</Text>
       <Spacer />
       <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(dim)]}>Toplam değer</Text>
       <Text
         modifiers={[
-          font({ size: 24, weight: 'bold', design: 'rounded' }),
+          font({ size: 25, weight: 'medium', design: 'serif' }),
           foregroundStyle(white),
           monospacedDigit(),
           minimumScaleFactor(0.5),

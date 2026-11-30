@@ -659,7 +659,7 @@ const LinkRow = memo(function LinkRow({ item }: { item: LinkItem }) {
       accessibilityRole="link"
       accessibilityLabel={`${item.code}: ${item.name}`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-      <CompanyLogo logoUrl={item.logo} label={item.code} color="#7C5CFF" size={34} />
+      <CompanyLogo logoUrl={item.logo} label={item.code} color="#5E5A52" size={34} />
       <View style={styles.rowMain}>
         <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
           {item.code}

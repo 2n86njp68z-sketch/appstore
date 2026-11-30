@@ -68,28 +68,24 @@ export default function SettingsScreen() {
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.folder} />}
-            color="#0EA5E9"
             title="Portföyler"
             subtitle="Hesaplarını ayrı tut (uzun vade, BES, çocuk hesabı…); ana sayfada aralarında geç"
             onPress={() => router.push('/portfolios')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.scale} />}
-            color="#7C5CFF"
             title="Portföy dengeleme (Ne alayım?)"
             subtitle="Hedef oranlarına göre nakit ekle, dengele ya da nakit çek önerileri"
             onPress={() => router.push('/rebalance')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.bell} />}
-            color="#EF4444"
             title="Fiyat alarmları"
             subtitle="Fiyat belirlediğin seviyenin üstüne çıkınca ya da altına inince bildirim"
             onPress={() => router.push('/alerts')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.import} />}
-            color="#F59E0B"
             title="Scriptable'dan aktar"
             subtitle="Ne Alayım ve USD Getiri'deki lotlar, alım-satım geçmişi ve hedef oranlar"
             onPress={() => router.push('/import-scriptable')}
@@ -101,21 +97,18 @@ export default function SettingsScreen() {
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.upload} />}
-            color="#4F46E5"
             title="Yedeği dışa aktar"
             subtitle="İşlemlerini dosya olarak kaydet: Dosyalar'a (iCloud Drive), AirDrop ya da mesajla"
             onPress={busy ? undefined : doExport}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.download} />}
-            color="#0EA5E9"
             title="Yedekten geri yükle"
             subtitle="Seçtiğin yedek şu anki işlemlerin yerine geçer"
             onPress={busy ? undefined : () => doImport('replace')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.merge} />}
-            color="#14B8A6"
             title="Yedeği ekle (birleştir)"
             subtitle="Yedekteki işlemlerden portföyünde olmayanları ekler"
             onPress={busy ? undefined : () => doImport('merge')}
@@ -131,14 +124,12 @@ export default function SettingsScreen() {
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.info} />}
-            color="#6366F1"
             title="Hakkında"
             subtitle="Sürüm, veri kaynakları, yatırım tavsiyesi değildir uyarısı"
             onPress={() => router.push('/about')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.shield} />}
-            color="#10B981"
             title="Gizlilik politikası"
             subtitle="Hesap yok, veriler yalnızca cihazında"
             onPress={() => router.push('/privacy')}

@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   cpiIcon: {
-    backgroundColor: '#F59F00',
+    backgroundColor: '#B39342',
     alignItems: 'center',
     justifyContent: 'center',
   },

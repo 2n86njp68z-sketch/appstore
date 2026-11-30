@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { FIXED_ASSET_COLORS } from '../src/lib/assets';
 import {
   arcPath,
   buildChartData,
@@ -172,8 +173,9 @@ test('altın ve gümüş sabit renk alır, diğer renklerle çakışmaz', () => 
   );
   const c = buildChartData(metals, computeSummary(metals));
   const byLabel = Object.fromEntries(c[0].assets.map((a) => [a.label, a.color]));
-  assert.equal(byLabel['Gram Altın'], '#F7C948');
-  assert.equal(byLabel['Gram Gümüş'], '#B8C2D0');
+  assert.equal(byLabel['Gram Altın'], FIXED_ASSET_COLORS['metal:GRAM_ALTIN']);
+  assert.equal(byLabel['Gram Gümüş'], FIXED_ASSET_COLORS['metal:GRAM_GUMUS']);
+  assert.notEqual(byLabel['Gram Altın'], byLabel['Gram Gümüş']);
 });
 
 const fmt = (p: number) => `%${Math.round(p)}`;

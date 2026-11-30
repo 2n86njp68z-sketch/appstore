@@ -737,7 +737,7 @@ export default function AddTransactionScreen() {
                           <Text
                             style={[
                               Type.caption,
-                              { color: sel ? '#FFFFFF' : c.textSecondary, fontFamily: Font.semibold },
+                              { color: sel ? c.tintText : c.textSecondary, fontFamily: Font.semibold },
                             ]}>
                             {p.name}
                           </Text>
@@ -926,8 +926,8 @@ const styles = StyleSheet.create({
   bigInput: {
     flex: 1,
     minWidth: 0,
-    fontFamily: Font.bold,
-    fontSize: 38,
+    fontFamily: Font.serif,
+    fontSize: 40,
     paddingVertical: 2,
     fontVariant: ['tabular-nums'],
     ...NO_OUTLINE,
@@ -936,8 +936,8 @@ const styles = StyleSheet.create({
   midInput: {
     flex: 1,
     minWidth: 0,
-    fontFamily: Font.bold,
-    fontSize: 26,
+    fontFamily: Font.serif,
+    fontSize: 28,
     paddingVertical: 2,
     fontVariant: ['tabular-nums'],
     ...NO_OUTLINE,
@@ -966,7 +966,7 @@ const styles = StyleSheet.create({
   },
   summary: { borderRadius: Radius.lg, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 6 },
   sumLine: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
-  sumStrong: { fontFamily: Font.extrabold, fontSize: 20 },
+  sumStrong: { fontFamily: Font.serifSemibold, fontSize: 21 },
   error: { fontSize: 14.5, fontFamily: Font.medium, textAlign: 'center' },
   saveBtn: { borderRadius: Radius.lg, paddingVertical: 15, alignItems: 'center', gap: 2 },
   saveText: { color: '#FFFFFF', fontSize: 17 },

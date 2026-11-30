@@ -89,7 +89,7 @@ export function PrimaryButton({
         styles.primary,
         { backgroundColor: color ?? c.tint, opacity: disabled ? 0.35 : pressed ? 0.85 : 1 },
       ]}>
-      <Text style={[Type.headline, styles.primaryText]}>{label}</Text>
+      <Text style={[Type.headline, styles.primaryText, { color: color ? '#FFFFFF' : c.tintText }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -142,7 +142,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryText: {
-    color: '#FFFFFF',
     fontSize: 16,
   },
   statRow: {

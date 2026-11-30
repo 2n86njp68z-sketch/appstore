@@ -191,7 +191,7 @@ function Step({ n, title, children, last }: { n: number; title: string; children
     <View style={styles.step}>
       <View style={styles.rail}>
         <View style={[styles.num, { backgroundColor: c.tint }]}>
-          <Text style={[Type.bodyStrong, { color: '#FFFFFF', fontSize: 14 }]}>{n}</Text>
+          <Text style={[Type.bodyStrong, { color: c.tintText, fontSize: 14 }]}>{n}</Text>
         </View>
         {!last && <View style={[styles.railLine, { backgroundColor: c.border }]} />}
       </View>

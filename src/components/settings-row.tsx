@@ -4,10 +4,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Radius, Type, useColors } from '@/constants/theme';
 
-/** Ayarlar listesinde bir satır: renkli simge kutusu, başlık, açıklama ve ok. */
+/** Ayarlar listesinde bir satır: ince çizgi simge, başlık, açıklama ve ok. */
 export function SettingsRow({
   icon,
-  color,
   title,
   subtitle,
   onPress,
@@ -16,7 +15,6 @@ export function SettingsRow({
   destructive,
 }: {
   icon: ReactNode;
-  color: string;
   title: string;
   subtitle?: string;
   onPress?: () => void;
@@ -36,7 +34,7 @@ export function SettingsRow({
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
         pressed && { opacity: 0.6 },
       ]}>
-      <View style={[styles.icon, { backgroundColor: color }]}>{icon}</View>
+      <View style={styles.icon}>{icon}</View>
       <View style={styles.text}>
         <Text style={[Type.bodyStrong, { color: destructive ? c.negative : c.text }]}>{title}</Text>
         {subtitle ? (
@@ -51,7 +49,7 @@ export function SettingsRow({
             <Path
               d="M9 5 L16 12 L9 19"
               stroke={c.textTertiary}
-              strokeWidth={2.6}
+              strokeWidth={1.8}
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -62,11 +60,12 @@ export function SettingsRow({
   );
 }
 
-/** Ayarlar satırlarında kullanılan basit beyaz çizgi simgeleri (24×24). */
-export function LineIcon({ d, size = 18 }: { d: string; size?: number }) {
+/** Ayarlar satırlarında kullanılan ince çizgi simgeler (24×24). */
+export function LineIcon({ d, size = 21 }: { d: string; size?: number }) {
+  const c = useColors();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={d} stroke="#FFFFFF" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={d} stroke={c.textSecondary} strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -100,9 +99,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+    width: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },

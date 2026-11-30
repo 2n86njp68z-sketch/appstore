@@ -112,7 +112,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Bedelsizler USD Getiri'nin bölünme kayıtlarıyla ayıklanır (alış sayılmaz); GENIUS bedelsiz ve temettüyü kendisi işler.
   - ABD hisseleri ABD Market'e, ETF'ler ABD ETF'e, BES fonları BES'e, "ALTIN" (Tether Gold) kripto XAUT'a (dolar fiyatıyla) aktarılır.
   - Ne Alayım'ın BIST + altın hedef oranları "Ne alayım?" ekranına alınabilir. Önizlemede işlem sayısı, tarih aralığı ve notlar görünür; "Portföye ekle" ya da "Portföyün yerine koy" seçilir. Aynı dosya tekrar eklenirse işlemler çift yazılmaz.
-- **Görünüm:** Telefonun ayarına göre gündüz beyaz, gece siyah. Yazı tipi Manrope (₺ ve Türkçe harf destekli).
+- **Görünüm:** Telefonun ayarına göre gündüz kırık beyaz (kağıt), gece kömür siyahı. Yazı tipleri IBM Plex Sans (metin) ve IBM Plex Serif (büyük rakamlar, başlıklar); ikisi de ₺ ve Türkçe harf destekli. Renkler kağıt, mürekkep ve pirinç tonlarında.
 
 ## Web sürümü (link)
 
