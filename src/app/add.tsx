@@ -12,10 +12,10 @@ import {
   View,
   type TextStyle,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { AssetIcon, CategoryIcon } from '@/components/asset-icon';
-import { Font, pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
+import { Font, pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import {
   ASSET_KINDS,
@@ -47,7 +47,6 @@ import {
   parseTrDate,
   todayIso,
   toInputString,
-  trUpper,
 } from '@/lib/format';
 import { MARKETS, searchStocks, stockInfo, type MarketKey, type MarketStock } from '@/lib/markets';
 import { computePosition, firstOversell, resolveAssetQuote } from '@/lib/portfolio';
@@ -497,74 +496,44 @@ export default function AddTransactionScreen() {
 
         {/* Varlık kartı */}
         {hasAsset && kind !== 'other' && (
-          <View style={[styles.hero, { borderColor: alpha(accent, 0.55) }]}>
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-              <Defs>
-                <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
-                  <Stop offset="0" stopColor={accent} stopOpacity={0.34} />
-                  <Stop offset="1" stopColor={accent} stopOpacity={0.06} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill="url(#hero)" />
-            </Svg>
-            <View style={styles.heroTop}>
-              <AssetIcon kind={kind} symbol={symbol} label={symbol} color={accent} size={52} ring />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[Type.overline, { color: c.textSecondary }]}>{trUpper(info.label)}</Text>
-                <Text style={[Type.title, { color: c.text, fontSize: 24 }]} numberOfLines={1}>
-                  {displaySymbol(kind, symbol)}
+          <View style={[styles.hero, { backgroundColor: c.card }]}>
+            <AssetIcon kind={kind} symbol={symbol} label={symbol} color={accent} size={36} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[Type.bodyStrong, { color: c.text, fontSize: 16 }]} numberOfLines={1}>
+                {displaySymbol(kind, symbol)}
+              </Text>
+              <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={1}>
+                {held > 0
+                  ? `Elinde ${formatQuantity(held)} ${unit}${tryCash ? '' : ` · ort. ${formatAssetPrice(kind, position.avgCost, currency)}`}`
+                  : name}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              {fetchingPrice && !live ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                <Text style={[styles.heroPrice, { color: c.text }]}>
+                  {live ? formatAssetPrice(kind, live.price, currency) : '—'}
                 </Text>
-                <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12.5 }]} numberOfLines={1}>
-                  {name}
+              )}
+              {liveChange != null && !tryCash && (
+                <Text style={[Type.caption, styles.tabular, { color: pnlColor(c, liveChange) }]}>
+                  {formatPct(liveChange)}
                 </Text>
-              </View>
-              {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (
-                <Pressable
-                  onPress={() => {
-                    setPicked(false);
-                    setPrice('');
-                  }}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Varlığı değiştir">
-                  <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>Değiştir</Text>
-                </Pressable>
               )}
             </View>
-            <View style={styles.heroBottom}>
-              <View>
-                <Text style={[styles.heroLabel, { color: c.textSecondary }]}>{tryCash ? 'Değer' : 'Güncel fiyat'}</Text>
-                <View style={styles.heroPriceRow}>
-                  {fetchingPrice && !live ? (
-                    <ActivityIndicator size="small" />
-                  ) : (
-                    <Text style={[styles.heroPrice, { color: c.text }]}>
-                      {live ? formatAssetPrice(kind, live.price, currency) : '—'}
-                    </Text>
-                  )}
-                  {liveChange != null && !tryCash && (
-                    <View style={[styles.changePill, { backgroundColor: pnlSoft(c, liveChange) }]}>
-                      <Text style={[Type.caption, { color: pnlColor(c, liveChange), fontFamily: Font.semibold }]}>
-                        {formatPct(liveChange)}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-              {held > 0 && (
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={[styles.heroLabel, { color: c.textSecondary }]}>Elinde</Text>
-                  <Text style={[Type.bodyStrong, styles.tabular, { color: c.text }]}>
-                    {formatQuantity(held)} {unit}
-                  </Text>
-                  {!tryCash && (
-                    <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12 }]}>
-                      ort. {formatAssetPrice(kind, position.avgCost, currency)}
-                    </Text>
-                  )}
-                </View>
-              )}
-            </View>
+            {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (
+              <Pressable
+                onPress={() => {
+                  setPicked(false);
+                  setPrice('');
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Varlığı değiştir">
+                <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>Değiştir</Text>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -929,13 +898,15 @@ const styles = StyleSheet.create({
   suggest: { marginTop: 8, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   useTyped: { paddingTop: 10, paddingHorizontal: 4 },
-  hero: { borderRadius: Radius.lg, borderWidth: 1, padding: 16, gap: 16, overflow: 'hidden' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  heroBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  heroLabel: { fontFamily: Font.medium, fontSize: 12 },
-  heroPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2, minHeight: 30 },
-  heroPrice: { fontFamily: Font.bold, fontSize: 24, fontVariant: ['tabular-nums'] },
-  changePill: { borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  hero: {
+    borderRadius: Radius.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  heroPrice: { fontFamily: Font.bold, fontSize: 16, fontVariant: ['tabular-nums'] },
   sideToggle: { flexDirection: 'row', borderRadius: Radius.pill, padding: 4, gap: 4 },
   sideBtn: {
     flex: 1,

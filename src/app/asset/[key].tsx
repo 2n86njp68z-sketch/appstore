@@ -94,24 +94,24 @@ export default function AssetScreen() {
         keyboardShouldPersistTaps="handled">
         <Card>
           <View style={styles.headRow}>
-            <AssetIcon kind={h.kind} symbol={h.symbol} label={title} color={info.color} size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.kind, { color: info.color }]}>{trUpper(info.label)}</Text>
-              {h.name !== h.symbol && h.name !== title && (
-                <Text style={[styles.name, { color: c.textSecondary }]} numberOfLines={2}>
-                  {h.name}
+            <AssetIcon kind={h.kind} symbol={h.symbol} label={title} color={info.color} size={36} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.kind, { color: c.textSecondary }]}>{trUpper(info.label)}</Text>
+              <Text style={[styles.name, { color: c.text }]} numberOfLines={1}>
+                {h.name !== h.symbol && h.name !== title ? h.name : title}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={[styles.price, { color: c.text }]}>
+                {h.priceMissing ? 'Fiyat yok' : formatAssetPrice(h.kind, h.price, h.currency)}
+              </Text>
+              {h.dayChangePct != null && (
+                <Text style={[styles.change, { color: pnlColor(c, h.dayChangePct) }]}>
+                  {formatPct(h.dayChangePct)} bugün
                 </Text>
               )}
             </View>
           </View>
-          <Text style={[styles.price, { color: c.text }]}>
-            {h.priceMissing ? 'Fiyat yok' : formatAssetPrice(h.kind, h.price, h.currency)}
-          </Text>
-          {h.dayChangePct != null && (
-            <Text style={[styles.change, { color: pnlColor(c, h.dayChangePct) }]}>
-              {formatPct(h.dayChangePct)} bugün
-            </Text>
-          )}
 
           {/* Diğer varlıklarda her zaman; fonlarda yalnız TEFAS fiyatı gelmezse */}
           {(isManualPriced(h.kind) || (allowsManualPrice(h.kind) && (h.priceMissing || h.priceManual))) &&
@@ -285,7 +285,7 @@ function CorporateEvents({ holding: h }: { holding: Holding }) {
 /** Varlığın TL, dolar ve euro bazında değeri ve kâr/zararı (alış günlerindeki kurla). */
 function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
   const c = useColors();
-  const rows = DISPLAY_CURRENCIES.filter((cur) => h.views[cur]);
+  const rows = DISPLAY_CURRENCIES.filter((cur) => cur !== 'EUR' && h.views[cur]);
   if (rows.length === 0) return null;
   return (
     <>
@@ -323,7 +323,7 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
         })}
       </Card>
       <Text style={[styles.note, { color: c.textSecondary }]}>
-        Dolar ve euro bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır.
+        Dolar bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır.
         {h.views.TRY?.xirr
           ? ` Yıllık getiri (XIRR) alış, satış ve temettülerin tarihlerine göre yıllık bileşik orandır (${formatPeriod(h.views.TRY.xirr.days)}).`
           : ''}
@@ -487,21 +487,19 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
   },
   name: {
-    fontFamily: Font.medium,
+    fontFamily: Font.semibold,
     fontSize: 15,
-    marginTop: 4,
+    marginTop: 2,
   },
   price: {
-    fontSize: 32,
-    fontFamily: Font.extrabold,
-    letterSpacing: -0.8,
-    marginTop: 14,
+    fontSize: 18,
+    fontFamily: Font.bold,
     fontVariant: ['tabular-nums'],
   },
   change: {
-    fontSize: 15,
+    fontSize: 12.5,
     fontFamily: Font.semibold,
-    marginTop: 2,
+    marginTop: 1,
   },
   link: {
     fontSize: 15,
