@@ -93,7 +93,8 @@ export const COMPARE_LINKS: { title: string; items: readonly LinkItem[] } = {
       get name() {
         return L('Temettü dahil getiri grafikleri, TL/USD, karşılaştırma', 'Total return charts, TRY/USD, comparisons');
       },
-      url: 'https://2n86njp68z-sketch.github.io/Grafik/',
+      // GENIUS teması: uygulamanın renkleri ve yazı tipi (liste ve arama durur)
+      url: 'https://2n86njp68z-sketch.github.io/Grafik/#skin=genius',
       logo: 'https://2n86njp68z-sketch.github.io/Grafik/icons/apple-touch-icon.png',
     },
   ],

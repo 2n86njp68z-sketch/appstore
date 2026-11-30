@@ -23,7 +23,7 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { commodityInfo, displaySymbol, unitLabel } from '@/lib/assets';
 import { paletteFor } from '@/lib/donut';
 import { formatAssetPrice, formatNumber, formatPct, formatPrice, trUpper } from '@/lib/format';
-import { fetchGrafikCatalog, GRAFIK_URL, portfolioCompareLink } from '@/lib/grafik';
+import { GRAFIK_URL } from '@/lib/grafik';
 import { MARKETS, searchStocks, type MarketKey, type MarketStock } from '@/lib/markets';
 import {
   COMPARE_LINKS,
@@ -112,13 +112,7 @@ interface LinkRowItem {
   link: LinkItem;
 }
 
-/** "Portföyümü karşılaştır": portföyün en büyük varlıkları Grafik'te aynı grafikte. */
-interface PortfolioCompareItem {
-  key: 'compare:portfolio';
-  portfolioCompare: true;
-}
-
-type ListItem = StockItem | OverviewRowItem | LinkRowItem | PortfolioCompareItem;
+type ListItem = StockItem | OverviewRowItem | LinkRowItem;
 
 interface MarketSection {
   key: string;
@@ -284,11 +278,8 @@ const OVERVIEW_ROWS = Object.fromEntries(
   ]),
 ) as Record<OverviewKey, OverviewRowItem[]>;
 
-const PORTFOLIO_COMPARE_ROW: PortfolioCompareItem = { key: 'compare:portfolio', portfolioCompare: true };
-const LINK_ROWS: ListItem[] = [
-  PORTFOLIO_COMPARE_ROW,
-  ...COMPARE_LINKS.items.map((link) => ({ key: `link:${link.url}`, link })),
-];
+// Portföy karşılaştırması ana sayfada; burada yalnız Grafik bağlantısı
+const LINK_ROWS: ListItem[] = COMPARE_LINKS.items.map((link) => ({ key: `link:${link.url}`, link }));
 
 /** Her piyasanın satır nesneleri bir kez oluşturulur (arama sonuçları da aynı nesneleri kullanır). */
 const itemCache = new Map<MarketKey, { list: StockItem[]; byCode: Map<string, StockItem> }>();
@@ -374,7 +365,7 @@ export function MarketBrowser() {
         ...base,
         available: true,
         icon: <CompareMark size={34} />,
-        total: linkResults ? linkResults.length + 1 : LINK_ROWS.length,
+        total: linkResults ? linkResults.length : LINK_ROWS.length,
         data: linkResults
           ? LINK_ROWS.filter((r) => !('link' in r) || linkResults.includes(r.link))
           : expanded === d.key
@@ -557,8 +548,7 @@ export function MarketBrowser() {
         }) => {
           const last = index === section.data.length - 1;
           let row: ReactNode;
-          if ('portfolioCompare' in item) row = <PortfolioCompareRow />;
-          else if ('link' in item) row = <LinkRow item={item.link} />;
+          if ('link' in item) row = <LinkRow item={item.link} />;
           else if ('overview' in item) {
             row = (
               <OverviewRow
@@ -681,57 +671,6 @@ function PriceCell({ value, change, note }: { value?: string; change?: number; n
         </Text>
       )}
     </View>
-  );
-}
-
-/**
- * Portföyün bugünkü hali Grafik'te tek bir sepet olarak açılır (ağırlıklar geçmişte her gün korunmuş gibi).
- * Grafik'in listesi satır görününce indirilir; liste gelmeden dokunulursa eşleşen tüm semboller kullanılır.
- */
-function PortfolioCompareRow() {
-  const c = useColors();
-  const { holdings } = usePortfolio();
-  const [catalog, setCatalog] = useState<Set<string> | null>(null);
-  useEffect(() => {
-    let alive = true;
-    fetchGrafikCatalog()
-      .then((set) => alive && setCatalog(set))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const link = portfolioCompareLink(holdings, catalog);
-  const pct = link ? Math.round(link.coverage * 100) : 0;
-  const share = link && link.coverage < 0.995 ? L(` · portföyün %${pct}'i`, ` · ${pct}% of portfolio`) : '';
-  const subtitle = link
-    ? L(
-        `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · temettü dahil, S&P 500 ve altınla${share}`,
-        `${link.holdings.length} assets as one portfolio, today's weights · dividends included, vs S&P 500 and gold${share}`,
-      )
-    : holdings.length === 0
-      ? L('Önce portföye varlık ekle', 'Add assets to your portfolio first')
-      : L('Portföyündeki varlıklar Grafik listesinde yok', 'Your assets are not in the Grafik list');
-  return (
-    <Pressable
-      onPress={async () => {
-        router.replace('/compare');
-      }}
-      disabled={!link}
-      accessibilityRole="link"
-      accessibilityLabel={`${L('Portföyümü karşılaştır', 'Compare my portfolio')}: ${subtitle}`}
-      style={({ pressed }) => [styles.row, { opacity: link ? (pressed ? 0.6 : 1) : 0.55 }]}>
-      <CompareMark size={34} />
-      <View style={styles.rowMain}>
-        <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
-          {L('Portföyümü karşılaştır', 'Compare my portfolio')}
-        </Text>
-        <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      </View>
-      <ExternalIcon color={c.textTertiary} />
-    </Pressable>
   );
 }
 

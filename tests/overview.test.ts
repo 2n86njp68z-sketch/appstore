@@ -31,7 +31,7 @@ test('Karşılaştır bölümü: Grafik sitesi', () => {
   assert.equal(COMPARE_LINKS.title, 'Karşılaştır');
   const [grafik] = COMPARE_LINKS.items;
   assert.equal(grafik.code, 'Grafik');
-  assert.equal(grafik.url, 'https://2n86njp68z-sketch.github.io/Grafik/');
+  assert.equal(grafik.url, 'https://2n86njp68z-sketch.github.io/Grafik/#skin=genius');
   assert.match(grafik.logo, /^https:\/\/2n86njp68z-sketch\.github\.io\/Grafik\//);
   assert.deepEqual(
     searchLinks('grafik', COMPARE_LINKS.items).map((l) => l.code),
