@@ -22,7 +22,7 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { commodityInfo, displaySymbol } from '@/lib/assets';
 import { paletteFor } from '@/lib/donut';
 import { formatAssetPrice, formatNumber, formatPct, formatPrice, trUpper } from '@/lib/format';
-import { fetchGrafikCatalog, portfolioCompareLink } from '@/lib/grafik';
+import { fetchGrafikCatalog, GRAFIK_URL, portfolioCompareLink } from '@/lib/grafik';
 import { MARKETS, searchStocks, type MarketKey, type MarketStock } from '@/lib/markets';
 import {
   COMPARE_LINKS,
@@ -613,7 +613,7 @@ function PortfolioCompareRow() {
       onPress={async () => {
         const set = catalog ?? (await fetchGrafikCatalog().catch(() => null));
         const target = portfolioCompareLink(holdings, set);
-        if (target) void WebBrowser.openBrowserAsync(target.url);
+        if (target) openGrafik(target.url, 'Portföyümü karşılaştır');
       }}
       disabled={!link}
       accessibilityRole="link"
@@ -631,6 +631,12 @@ function PortfolioCompareRow() {
       <ExternalIcon color={c.textTertiary} />
     </Pressable>
   );
+}
+
+/** Grafik'i uygulama içinde kendi başlığıyla açar (web sürümünde yeni sekmede). */
+function openGrafik(url: string, title: string) {
+  if (Platform.OS === 'web') void WebBrowser.openBrowserAsync(url);
+  else router.replace({ pathname: '/grafik', params: { url, title } });
 }
 
 function ExternalIcon({ color }: { color: string }) {
@@ -654,7 +660,8 @@ const LinkRow = memo(function LinkRow({ item }: { item: LinkItem }) {
   return (
     <Pressable
       onPress={() => {
-        void WebBrowser.openBrowserAsync(item.url);
+        if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code);
+        else void WebBrowser.openBrowserAsync(item.url);
       }}
       accessibilityRole="link"
       accessibilityLabel={`${item.code}: ${item.name}`}
