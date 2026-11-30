@@ -35,6 +35,7 @@ import {
   quantityLabelFor,
   quantityUnit,
   quoteSymbolFor,
+  unitLabel,
   USDTRY_SYMBOL,
 } from '@/lib/assets';
 import { applySplits } from '@/lib/corporate';
@@ -58,6 +59,7 @@ import { fetchAnyQuotes } from '@/lib/prices';
 import { bridgeTrade, bridgeUrl } from '@/lib/scriptable-bridge';
 import { loadBridgeEnabled } from '@/lib/storage';
 import type { AssetKind, RawQuote, Transaction, TransactionSide } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
 const SYMBOL_PATTERN = /^[A-Z0-9.\-_^=]{1,20}$/;
 
@@ -181,7 +183,7 @@ export default function AddTransactionScreen() {
   async function fillCurrentPrice(k: AssetKind = kind, s: string = symbol) {
     setError(undefined);
     if (!s) {
-      setError('Önce varlığı seç.');
+      setError(L('Önce varlığı seç.', 'Pick an asset first.'));
       return;
     }
     const key = quoteSymbolFor(k, s);
@@ -194,7 +196,13 @@ export default function AddTransactionScreen() {
       setFresh((prev) => ({ ...prev, ...got }));
       const q = resolveAssetQuote(k, s, { ...quotes, ...got }, {});
       if (q && needed.every((x) => got[x])) setPrice(toInputString(q.price));
-      else setError(`"${displaySymbol(k, s)}" için fiyat bulunamadı. Kodu kontrol et.`);
+      else
+        setError(
+          L(
+            `"${displaySymbol(k, s)}" için fiyat bulunamadı. Kodu kontrol et.`,
+            `No price found for "${displaySymbol(k, s)}". Check the code.`,
+          ),
+        );
     } finally {
       setFetchingPrice(false);
     }
@@ -253,23 +261,35 @@ export default function AddTransactionScreen() {
 
   function save() {
     setError(undefined);
-    if (!symbol) return setError('Önce varlığı seç.');
+    if (!symbol) return setError(L('Önce varlığı seç.', 'Pick an asset first.'));
     if (kind === 'eurobond' && !/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(symbol)) {
-      return setError('Eurobond için 12 haneli ISIN kodunu gir (ör. US900123DF45).');
+      return setError(
+        L(
+          'Eurobond için 12 haneli ISIN kodunu gir (ör. US900123DF45).',
+          'Enter the 12-character ISIN for the Eurobond (e.g. US900123DF45).',
+        ),
+      );
     }
     if ((kind === 'fund' || kind === 'bes') && !/^[A-Z0-9]{3}$/.test(symbol)) {
-      return setError('Fon kodu 3 karakter olmalı (ör. AFT).');
+      return setError(L('Fon kodu 3 karakter olmalı (ör. AFT).', 'Fund codes have 3 characters (e.g. AFT).'));
     }
-    if (kind !== 'other' && !SYMBOL_PATTERN.test(symbol)) return setError('Kod yalnızca harf ve rakam içermeli.');
-    if (!(unitPrice > 0)) return setError('Birim fiyat sıfırdan büyük olmalı.');
+    if (kind !== 'other' && !SYMBOL_PATTERN.test(symbol))
+      return setError(L('Kod yalnızca harf ve rakam içermeli.', 'Use only letters and digits in the code.'));
+    if (!(unitPrice > 0))
+      return setError(L('Birim fiyat sıfırdan büyük olmalı.', 'Unit price must be greater than zero.'));
     if (!(qty > 0)) {
       return setError(
-        byAmount ? 'Bu tutar bir birim almaya yetmiyor.' : `${quantityLabelFor(kind, symbol)} sıfırdan büyük olmalı.`,
+        byAmount
+          ? L('Bu tutar bir birim almaya yetmiyor.', 'This amount does not buy a single unit.')
+          : L(
+              `${quantityLabelFor(kind, symbol)} sıfırdan büyük olmalı.`,
+              `${quantityLabelFor(kind, symbol)} must be greater than zero.`,
+            ),
       );
     }
     const iso = parseTrDate(date);
-    if (!iso) return setError('Tarihi GG.AA.YYYY biçiminde yaz.');
-    if (iso > todayIso()) return setError('Tarih ileri bir gün olamaz.');
+    if (!iso) return setError(L('Tarihi GG.AA.YYYY biçiminde yaz.', 'Enter the date as MM/DD/YYYY.'));
+    if (iso > todayIso()) return setError(L('Tarih ileri bir gün olamaz.', 'The date cannot be in the future.'));
     // Satışlar hiçbir tarihte eldekini aşmamalı (geriye tarihli ya da düzenlenen işlemler dahil)
     const candidate: Transaction = {
       id: editing?.id ?? 'yeni',
@@ -293,11 +313,19 @@ export default function AddTransactionScreen() {
         ).quantity;
         return setError(
           before > 0
-            ? `${formatTrDate(iso)} tarihinde en fazla ${formatQuantity(before)} satabilirsin.`
-            : 'O tarihte elinde bu varlıktan yok.',
+            ? L(
+                `${formatTrDate(iso)} tarihinde en fazla ${formatQuantity(before)} satabilirsin.`,
+                `You can sell at most ${formatQuantity(before)} on ${formatTrDate(iso)}.`,
+              )
+            : L('O tarihte elinde bu varlıktan yok.', 'You did not hold this asset on that date.'),
         );
       }
-      return setError(`Bu işlemle ${formatTrDate(bad.date)} tarihli satış eldeki miktarı aşıyor.`);
+      return setError(
+        L(
+          `Bu işlemle ${formatTrDate(bad.date)} tarihli satış eldeki miktarı aşıyor.`,
+          `With this change, the sale on ${formatTrDate(bad.date)} exceeds your holding.`,
+        ),
+      );
     }
     // Portföy değiştirilen alış, eski portföydeki sonraki satışları açıkta bırakmamalı
     if (editing && portfolioOf(editing) !== portfolioId) {
@@ -305,7 +333,13 @@ export default function AddTransactionScreen() {
         (t) => portfolioOf(t) === portfolioOf(editing) && t.kind === kind && t.symbol === symbol && t.id !== editing.id,
       );
       const left = firstOversell(applySplits(rest, actions));
-      if (left) return setError(`Taşınırsa eski portföydeki ${formatTrDate(left.date)} tarihli satış açıkta kalır.`);
+      if (left)
+        return setError(
+          L(
+            `Taşınırsa eski portföydeki ${formatTrDate(left.date)} tarihli satış açıkta kalır.`,
+            `Moving it would leave the sale on ${formatTrDate(left.date)} uncovered in the old portfolio.`,
+          ),
+        );
     }
     if (editing) {
       updateTransaction(editing.id, { side, quantity: qty, price: unitPrice, date: iso, portfolioId });
@@ -323,7 +357,15 @@ export default function AddTransactionScreen() {
           .then((on) =>
             on ? Linking.openURL(bridgeUrl(trade, createURL('/'), createURL('scriptable-sync'))) : undefined,
           )
-          .catch(() => notify('Scriptable açılamadı', 'Scriptable yüklü mü ve "GENIUS Kaydet" scripti var mı?'));
+          .catch(() =>
+            notify(
+              L('Scriptable açılamadı', 'Could not open Scriptable'),
+              L(
+                'Scriptable yüklü mü ve "GENIUS Kaydet" scripti var mı?',
+                'Is Scriptable installed with the "GENIUS Kaydet" script?',
+              ),
+            ),
+          );
       }
     }
   }
@@ -331,9 +373,12 @@ export default function AddTransactionScreen() {
   async function remove() {
     if (!editing) return;
     const ok = await confirmAsync(
-      'İşlemi sil',
-      `${formatTrDate(editing.date)} tarihli ${editing.side === 'buy' ? 'alış' : 'satış'} silinsin mi?`,
-      'Sil',
+      L('İşlemi sil', 'Delete transaction'),
+      L(
+        `${formatTrDate(editing.date)} tarihli ${editing.side === 'buy' ? 'alış' : 'satış'} silinsin mi?`,
+        `Delete the ${editing.side === 'buy' ? 'buy' : 'sale'} on ${formatTrDate(editing.date)}?`,
+      ),
+      L('Sil', 'Delete'),
       true,
     );
     if (!ok) return;
@@ -346,14 +391,17 @@ export default function AddTransactionScreen() {
   const sideColor = buy ? c.buy : c.sell;
   const isoDate = parseTrDate(date);
   const name = commodity
-    ? `${commodity.currency === 'USD' ? 'Dolar' : 'TL'} bazında · ${commodity.unit} fiyatı`
+    ? L(
+        `${commodity.currency === 'USD' ? 'Dolar' : 'TL'} bazında · ${unitLabel(commodity.unit)} fiyatı`,
+        `In ${commodity.currency === 'USD' ? 'USD' : 'TRY'} · price per ${unitLabel(commodity.unit)}`,
+      )
     : kind === 'fx'
       ? (fixedName(kind, symbol) ?? symbol)
-      : (listed?.name ?? (kind === 'other' ? 'Elle fiyatlanan varlık' : info.label));
+      : (listed?.name ?? (kind === 'other' ? L('Elle fiyatlanan varlık', 'Manually priced asset') : info.label));
 
   return (
     <>
-      {editing && <Stack.Screen options={{ title: 'İşlemi düzenle' }} />}
+      {editing && <Stack.Screen options={{ title: L('İşlemi düzenle', 'Edit transaction') }} />}
       <ScrollView
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
@@ -449,17 +497,17 @@ export default function AddTransactionScreen() {
                 }}
                 placeholder={
                   kind === 'other'
-                    ? 'Varlık adı (ör. Mevduat)'
+                    ? L('Varlık adı (ör. Mevduat)', 'Asset name (e.g. Deposit)')
                     : kind === 'fund' || kind === 'bes'
-                      ? 'Fon kodu ya da adı'
+                      ? L('Fon kodu ya da adı', 'Fund code or name')
                       : kind === 'eurobond'
-                        ? 'ISIN ya da vade (ör. 2030)'
-                        : `Kod ya da ad (ör. ${info.placeholder})`
+                        ? L('ISIN ya da vade (ör. 2030)', 'ISIN or maturity (e.g. 2030)')
+                        : L(`Kod ya da ad (ör. ${info.placeholder})`, `Code or name (e.g. ${info.placeholder})`)
                 }
                 placeholderTextColor={c.textTertiary}
                 autoCapitalize={kind === 'other' ? 'sentences' : 'characters'}
                 autoCorrect={false}
-                accessibilityLabel="Varlık ara"
+                accessibilityLabel={L('Varlık ara', 'Search assets')}
                 style={[styles.searchInput, { color: c.text }]}
               />
             </View>
@@ -504,7 +552,7 @@ export default function AddTransactionScreen() {
             {kind !== 'other' && symbolInput.trim().length >= 2 && suggestions.length === 0 && !picked && (
               <Pressable onPress={() => pickStock({ code: symbol, name: symbol })} style={styles.useTyped}>
                 <Text style={[Type.subhead, { color: c.link, fontSize: 13 }]}>
-                  Listede yok: &quot;{symbol}&quot; kodunu yine de kullan
+                  {L(`Listede yok: "${symbol}" kodunu yine de kullan`, `Not listed: use "${symbol}" anyway`)}
                 </Text>
               </Pressable>
             )}
@@ -547,8 +595,10 @@ export default function AddTransactionScreen() {
                 }}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Varlığı değiştir">
-                <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>Değiştir</Text>
+                accessibilityLabel={L('Varlığı değiştir', 'Change asset')}>
+                <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>
+                  {L('Değiştir', 'Change')}
+                </Text>
               </Pressable>
             )}
           </View>
@@ -579,7 +629,7 @@ export default function AddTransactionScreen() {
                       />
                     </Svg>
                     <Text style={[Type.headline, { color: sel ? '#FFFFFF' : c.textSecondary, fontSize: 16 }]}>
-                      {s === 'buy' ? 'Alış' : 'Satış'}
+                      {s === 'buy' ? L('Alış', 'Buy') : L('Satış', 'Sell')}
                     </Text>
                   </Pressable>
                 );
@@ -590,7 +640,11 @@ export default function AddTransactionScreen() {
             <View style={[styles.card, { backgroundColor: c.card }]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.label, { color: c.textSecondary }]}>
-                  {tryCash ? quantityLabelFor(kind, symbol) : buy ? 'Ne kadar alıyorsun?' : 'Ne kadar satıyorsun?'}
+                  {tryCash
+                    ? quantityLabelFor(kind, symbol)
+                    : buy
+                      ? L('Ne kadar alıyorsun?', 'How much are you buying?')
+                      : L('Ne kadar satıyorsun?', 'How much are you selling?')}
                 </Text>
                 {!tryCash && unitPrice > 0 && (
                   <View style={[styles.modeSwitch, { backgroundColor: c.chip }]}>
@@ -606,7 +660,7 @@ export default function AddTransactionScreen() {
                             Type.caption,
                             { color: byAmount === m ? c.text : c.textSecondary, fontFamily: Font.semibold },
                           ]}>
-                          {m ? 'Tutar' : quantityLabelFor(kind, symbol)}
+                          {m ? L('Tutar', 'Amount') : quantityLabelFor(kind, symbol)}
                         </Text>
                       </Pressable>
                     ))}
@@ -623,7 +677,7 @@ export default function AddTransactionScreen() {
                   placeholder="0"
                   placeholderTextColor={c.textTertiary}
                   keyboardType="decimal-pad"
-                  accessibilityLabel={byAmount ? 'Tutar' : quantityLabelFor(kind, symbol)}
+                  accessibilityLabel={byAmount ? L('Tutar', 'Amount') : quantityLabelFor(kind, symbol)}
                   style={[styles.bigInput, { color: c.text }]}
                 />
                 {!byAmount && <Text style={[styles.bigUnit, { color: c.textTertiary }]}>{unit}</Text>}
@@ -637,9 +691,9 @@ export default function AddTransactionScreen() {
               {side === 'sell' && held > 0 && (
                 <View style={styles.quickRow}>
                   {[
-                    { f: 0.25, l: '%25' },
-                    { f: 0.5, l: '%50' },
-                    { f: 1, l: 'Tümü' },
+                    { f: 0.25, l: L('%25', '25%') },
+                    { f: 0.5, l: L('%50', '50%') },
+                    { f: 1, l: L('Tümü', 'All') },
                   ].map((q) => (
                     <Pressable
                       key={q.l}
@@ -653,7 +707,7 @@ export default function AddTransactionScreen() {
               )}
               {side === 'sell' && held <= 0 && (
                 <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
-                  Bu portföyde bu varlıktan yok.
+                  {L('Bu portföyde bu varlıktan yok.', 'You do not hold this asset in this portfolio.')}
                 </Text>
               )}
             </View>
@@ -664,8 +718,14 @@ export default function AddTransactionScreen() {
                 <View style={styles.cardHead}>
                   <Text style={[styles.label, { color: c.textSecondary }]}>
                     {kind === 'eurobond'
-                      ? `Fiyat (100 nominal, ${currencySymbol(currency)})`
-                      : `${buy ? 'Alış' : 'Satış'} fiyatı (${currencySymbol(currency)})`}
+                      ? L(
+                          `Fiyat (100 nominal, ${currencySymbol(currency)})`,
+                          `Price (per 100 nominal, ${currencySymbol(currency)})`,
+                        )
+                      : L(
+                          `${buy ? 'Alış' : 'Satış'} fiyatı (${currencySymbol(currency)})`,
+                          `${buy ? 'Buy' : 'Sell'} price (${currencySymbol(currency)})`,
+                        )}
                   </Text>
                   {!manual && (
                     <Pressable
@@ -673,13 +733,16 @@ export default function AddTransactionScreen() {
                       disabled={fetchingPrice}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel="Güncel fiyatı kullan"
+                      accessibilityLabel={L('Güncel fiyatı kullan', 'Use current price')}
                       style={[styles.livePill, { backgroundColor: alpha(accent, 0.16) }]}>
                       {fetchingPrice ? (
                         <ActivityIndicator size="small" />
                       ) : (
                         <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>
-                          {live ? `Güncel ${formatAssetPrice(kind, live.price, currency)}` : 'Güncel fiyat'} ↻
+                          {live
+                            ? `${L('Güncel', 'Now')} ${formatAssetPrice(kind, live.price, currency)}`
+                            : L('Güncel fiyat', 'Current price')}{' '}
+                          ↻
                         </Text>
                       )}
                     </Pressable>
@@ -690,16 +753,19 @@ export default function AddTransactionScreen() {
                   <TextInput
                     value={price}
                     onChangeText={setPrice}
-                    placeholder="0,00"
+                    placeholder={L('0,00', '0.00')}
                     placeholderTextColor={c.textTertiary}
                     keyboardType="decimal-pad"
-                    accessibilityLabel="Birim fiyat"
+                    accessibilityLabel={L('Birim fiyat', 'Unit price')}
                     style={[styles.midInput, { color: c.text }]}
                   />
                 </View>
                 {(kind === 'fund' || kind === 'bes') && (
                   <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
-                    Fon fiyatları TEFAS&apos;tan her gün gelir. İşlem gününün fon fiyatını gir.
+                    {L(
+                      "Fon fiyatları TEFAS'tan her gün gelir. İşlem gününün fon fiyatını gir.",
+                      'Fund prices come from TEFAS daily. Enter the fund price of the trade date.',
+                    )}
                   </Text>
                 )}
               </View>
@@ -707,11 +773,11 @@ export default function AddTransactionScreen() {
 
             {/* Tarih ve portföy */}
             <View style={[styles.card, { backgroundColor: c.card }]}>
-              <Text style={[styles.label, { color: c.textSecondary }]}>Tarih</Text>
+              <Text style={[styles.label, { color: c.textSecondary }]}>{L('Tarih', 'Date')}</Text>
               <View style={styles.dateRow}>
                 {[
-                  { l: 'Bugün', d: daysAgo(0) },
-                  { l: 'Dün', d: daysAgo(1) },
+                  { l: L('Bugün', 'Today'), d: daysAgo(0) },
+                  { l: L('Dün', 'Yesterday'), d: daysAgo(1) },
                 ].map((q) => {
                   const sel = isoDate === q.d;
                   return (
@@ -731,16 +797,18 @@ export default function AddTransactionScreen() {
                 <TextInput
                   value={date}
                   onChangeText={setDate}
-                  placeholder="GG.AA.YYYY"
+                  placeholder={L('GG.AA.YYYY', 'MM/DD/YYYY')}
                   placeholderTextColor={c.textTertiary}
                   keyboardType="numbers-and-punctuation"
-                  accessibilityLabel="Tarih (GG.AA.YYYY)"
+                  accessibilityLabel={L('Tarih (GG.AA.YYYY)', 'Date (MM/DD/YYYY)')}
                   style={[styles.dateInput, { color: c.text, borderColor: c.border, backgroundColor: c.background }]}
                 />
               </View>
               {portfolios.length > 1 && (
                 <>
-                  <Text style={[styles.label, { color: c.textSecondary, marginTop: 14 }]}>Portföy</Text>
+                  <Text style={[styles.label, { color: c.textSecondary, marginTop: 14 }]}>
+                    {L('Portföy', 'Portfolio')}
+                  </Text>
                   <View style={styles.dateRow}>
                     {portfolios.map((p) => {
                       const sel = portfolioId === p.id;
@@ -774,7 +842,7 @@ export default function AddTransactionScreen() {
                   { borderColor: alpha(sideColor, 0.5), backgroundColor: alpha(sideColor, 0.08) },
                 ]}>
                 <SummaryLine
-                  label={buy ? 'Ödenecek' : 'Alınacak'}
+                  label={buy ? L('Ödenecek', 'You pay') : L('Alınacak', 'You receive')}
                   value={formatMoney(total, currency)}
                   strong
                   note={
@@ -785,15 +853,19 @@ export default function AddTransactionScreen() {
                 />
                 {buy ? (
                   <SummaryLine
-                    label="İşlem sonrası"
+                    label={L('İşlem sonrası', 'After trade')}
                     value={`${formatQuantity(after.quantity)} ${unit}`}
-                    note={tryCash ? undefined : `ort. maliyet ${formatAssetPrice(kind, after.avgCost, currency)}`}
+                    note={
+                      tryCash
+                        ? undefined
+                        : `${L('ort. maliyet', 'avg. cost')} ${formatAssetPrice(kind, after.avgCost, currency)}`
+                    }
                   />
                 ) : (
                   <>
                     {!tryCash && (
                       <SummaryLine
-                        label="Gerçekleşen kâr/zarar"
+                        label={L('Gerçekleşen kâr/zarar', 'Realized P/L')}
                         value={formatMoney(after.realized, currency, { signed: true })}
                         valueColor={pnlColor(c, after.realized)}
                         note={
@@ -803,7 +875,7 @@ export default function AddTransactionScreen() {
                         }
                       />
                     )}
-                    <SummaryLine label="Kalan" value={`${formatQuantity(after.quantity)} ${unit}`} />
+                    <SummaryLine label={L('Kalan', 'Remaining')} value={`${formatQuantity(after.quantity)} ${unit}`} />
                   </>
                 )}
               </View>
@@ -814,10 +886,20 @@ export default function AddTransactionScreen() {
             <Pressable
               onPress={save}
               accessibilityRole="button"
-              accessibilityLabel={editing ? 'Değişiklikleri kaydet' : buy ? 'Alışı kaydet' : 'Satışı kaydet'}
+              accessibilityLabel={
+                editing
+                  ? L('Değişiklikleri kaydet', 'Save changes')
+                  : buy
+                    ? L('Alışı kaydet', 'Save buy')
+                    : L('Satışı kaydet', 'Save sale')
+              }
               style={({ pressed }) => [styles.saveBtn, { backgroundColor: sideColor, opacity: pressed ? 0.85 : 1 }]}>
               <Text style={[Type.headline, styles.saveText]}>
-                {editing ? 'Değişiklikleri kaydet' : buy ? 'Alışı kaydet' : 'Satışı kaydet'}
+                {editing
+                  ? L('Değişiklikleri kaydet', 'Save changes')
+                  : buy
+                    ? L('Alışı kaydet', 'Save buy')
+                    : L('Satışı kaydet', 'Save sale')}
               </Text>
               {total != null && (
                 <Text style={[Type.subhead, styles.saveSub]}>
@@ -828,7 +910,7 @@ export default function AddTransactionScreen() {
             </Pressable>
             {editing && (
               <Pressable onPress={remove} accessibilityRole="button" hitSlop={8} style={styles.deleteBtn}>
-                <Text style={[Type.bodyStrong, { color: c.negative }]}>İşlemi sil</Text>
+                <Text style={[Type.bodyStrong, { color: c.negative }]}>{L('İşlemi sil', 'Delete transaction')}</Text>
               </Pressable>
             )}
           </>
@@ -837,8 +919,14 @@ export default function AddTransactionScreen() {
         {!hasAsset && (
           <Text style={[Type.subhead, styles.empty, { color: c.textTertiary }]}>
             {kind === 'other'
-              ? 'Mevduat, gayrimenkul gibi fiyatını elle gireceğin bir varlık için ad yaz.'
-              : `${info.label} listesinde ara ve eklemek istediğin varlığı seç.`}
+              ? L(
+                  'Mevduat, gayrimenkul gibi fiyatını elle gireceğin bir varlık için ad yaz.',
+                  'Type a name for an asset you price by hand, such as a deposit or real estate.',
+                )
+              : L(
+                  `${info.label} listesinde ara ve eklemek istediğin varlığı seç.`,
+                  `Search ${info.label} and pick the asset to add.`,
+                )}
           </Text>
         )}
       </ScrollView>

@@ -2,6 +2,7 @@ import { assetCurrency, assetKey, displaySymbol, EURTRY_SYMBOL, quoteSymbolFor, 
 import { formatAssetPrice } from './format';
 import { resolveAssetQuote } from './portfolio';
 import type { AssetKind, RawQuote } from './types';
+import { L } from './i18n';
 
 /**
  * Fiyat alarmı: varlığın fiyatı (kendi para biriminde) belirlenen seviyenin üstüne çıkınca ya da altına
@@ -63,7 +64,11 @@ export function alertQuoteSymbols(alerts: PriceAlert[]): string[] {
 /** "THYAO ₺350,00 üstüne çıkınca" */
 export function describeAlert(a: Pick<PriceAlert, 'kind' | 'symbol' | 'op' | 'price'>): string {
   const level = formatAssetPrice(a.kind, a.price, assetCurrency(a.kind, a.symbol));
-  return `${displaySymbol(a.kind, a.symbol)} ${level} ${a.op === 'above' ? 'üstüne çıkınca' : 'altına inince'}`;
+  const name = displaySymbol(a.kind, a.symbol);
+  return L(
+    `${name} ${level} ${a.op === 'above' ? 'üstüne çıkınca' : 'altına inince'}`,
+    `${name} ${a.op === 'above' ? 'rises above' : 'falls below'} ${level}`,
+  );
 }
 
 /** Bildirim metni. */
@@ -74,7 +79,10 @@ export function alertMessage(f: FiredAlert): { title: string; body: string } {
   const up = a.op === 'above';
   return {
     title: `${name} ${up ? '▲' : '▼'} ${formatAssetPrice(a.kind, price, cur)}`,
-    body: `${name} fiyatı belirlediğin ${formatAssetPrice(a.kind, a.price, cur)} seviyesinin ${up ? 'üstüne çıktı' : 'altına indi'}.`,
+    body: L(
+      `${name} fiyatı belirlediğin ${formatAssetPrice(a.kind, a.price, cur)} seviyesinin ${up ? 'üstüne çıktı' : 'altına indi'}.`,
+      `${name} ${up ? 'rose above' : 'fell below'} your ${formatAssetPrice(a.kind, a.price, cur)} level.`,
+    ),
   };
 }
 

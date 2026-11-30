@@ -6,7 +6,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GeniusLogo } from '@/components/genius-logo';
 import { ICONS, LineIcon, SettingsRow, settingsStyles } from '@/components/settings-row';
 import { Radius, Type, useColors } from '@/constants/theme';
-import { DATA_SOURCES, DISCLAIMER, SITE_URL, SUPPORT_URL } from '@/content/legal';
+import { DATA_SOURCES, disclaimerText, SITE_URL, sourceName, sourceUse, SUPPORT_URL } from '@/content/legal';
+import { L } from '@/lib/i18n';
 
 /** Hakkında: sürüm, yasal uyarı, veri kaynakları, gizlilik ve destek. */
 export default function AboutScreen() {
@@ -14,51 +15,57 @@ export default function AboutScreen() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
   return (
     <>
-      <Stack.Screen options={{ title: 'Hakkında' }} />
+      <Stack.Screen options={{ title: L('Hakkında', 'About') }} />
       <ScrollView
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic">
         <View style={styles.hero}>
           <GeniusLogo height={32} />
-          <Text style={[Type.subhead, { color: c.textSecondary }]}>Portföy takibi · Sürüm {version}</Text>
+          <Text style={[Type.subhead, { color: c.textSecondary }]}>
+            {L(`Portföy takibi · Sürüm ${version}`, `Portfolio tracker · Version ${version}`)}
+          </Text>
         </View>
 
         <View style={[styles.warn, { backgroundColor: c.card, borderColor: c.border }]}>
-          <Text style={[Type.overline, { color: c.textSecondary }]}>YATIRIM TAVSİYESİ DEĞİLDİR</Text>
-          <Text style={[Type.subhead, styles.warnText, { color: c.text }]}>{DISCLAIMER}</Text>
+          <Text style={[Type.overline, { color: c.textSecondary }]}>
+            {L('YATIRIM TAVSİYESİ DEĞİLDİR', 'NOT INVESTMENT ADVICE')}
+          </Text>
+          <Text style={[Type.subhead, styles.warnText, { color: c.text }]}>{disclaimerText()}</Text>
         </View>
 
         <View style={[settingsStyles.card, { backgroundColor: c.card, marginTop: 16 }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.shield} />}
-            title="Gizlilik politikası"
-            subtitle="Hesap yok, veriler yalnızca cihazında"
+            title={L('Gizlilik politikası', 'Privacy policy')}
+            subtitle={L('Hesap yok, veriler yalnızca cihazında', 'No account; data stays on your device')}
             onPress={() => router.push('/privacy')}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.info} />}
-            title="Destek ve sık sorulanlar"
-            subtitle="Yedekleme, gecikmeli fiyatlar, alarmlar"
+            title={L('Destek ve sık sorulanlar', 'Support & FAQ')}
+            subtitle={L('Yedekleme, gecikmeli fiyatlar, alarmlar', 'Backups, delayed prices, alerts')}
             onPress={() => void WebBrowser.openBrowserAsync(SUPPORT_URL)}
           />
           <SettingsRow
             icon={<LineIcon d={ICONS.chart} />}
-            title="Web sürümü"
+            title={L('Web sürümü', 'Web version')}
             subtitle={SITE_URL.replace('https://', '')}
             onPress={() => void WebBrowser.openBrowserAsync(SITE_URL)}
             last
           />
         </View>
 
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>VERİ KAYNAKLARI</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
+          {L('VERİ KAYNAKLARI', 'DATA SOURCES')}
+        </Text>
         <View style={[styles.card, { backgroundColor: c.card }]}>
           {DATA_SOURCES.map((s, i) => (
             <Pressable
               key={s.name}
               onPress={() => void WebBrowser.openBrowserAsync(s.url)}
               accessibilityRole="link"
-              accessibilityLabel={`${s.name}: ${s.use}`}
+              accessibilityLabel={`${sourceName(s)}: ${sourceUse(s)}`}
               style={({ pressed }) => [
                 styles.source,
                 i < DATA_SOURCES.length - 1 && {
@@ -67,14 +74,16 @@ export default function AboutScreen() {
                 },
                 pressed && { opacity: 0.6 },
               ]}>
-              <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]}>{s.name}</Text>
-              <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12.5 }]}>{s.use}</Text>
+              <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]}>{sourceName(s)}</Text>
+              <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12.5 }]}>{sourceUse(s)}</Text>
             </Pressable>
           ))}
         </View>
         <Text style={[Type.subhead, styles.note, { color: c.textTertiary }]}>
-          Veriler bu kaynakların herkese açık hizmetlerinden alınır; doğruluğu ve sürekliliği garanti edilmez. Marka ve
-          logolar sahiplerine aittir.
+          {L(
+            'Veriler bu kaynakların herkese açık hizmetlerinden alınır; doğruluğu ve sürekliliği garanti edilmez. Marka ve logolar sahiplerine aittir.',
+            'Data comes from the public services of these sources; accuracy and availability are not guaranteed. Trademarks and logos belong to their owners.',
+          )}
         </Text>
       </ScrollView>
     </>

@@ -6,6 +6,7 @@ import { BES_FUNDS, TEFAS_FUNDS } from '../data/funds';
 import { US_STOCKS } from '../data/us';
 import { COMMODITIES, quoteSymbolFor, USDTRY_SYMBOL, assetCurrency, commodityInfo } from './assets';
 import type { AssetKind, Currency } from './types';
+import { L } from './i18n';
 
 /** Piyasa listelerindeki bir kalem (hisse, fon, emtia, coin). */
 export interface MarketStock {
@@ -44,10 +45,15 @@ const COMMODITY_STOCKS: readonly MarketStock[] = COMMODITIES.map((c) => ({ code:
  */
 const EUROBOND_STOCKS: readonly MarketStock[] = EUROBONDS.map((e) => ({
   code: e.code,
-  name:
-    `Vade ${e.maturity.split('-').reverse().join('.')}` +
-    (e.coupon != null ? ` · kupon %${String(e.coupon).replace('.', ',')}` : ` · ${e.currency}`),
-  company: `Hazine eurobond ${e.currency}`,
+  get name() {
+    const [y, m, d] = e.maturity.split('-');
+    return L(
+      `Vade ${d}.${m}.${y}` +
+        (e.coupon != null ? ` · kupon %${String(e.coupon).replace('.', ',')}` : ` · ${e.currency}`),
+      `Matures ${m}/${d}/${y}` + (e.coupon != null ? ` · coupon ${e.coupon}%` : ` · ${e.currency}`),
+    );
+  },
+  company: `Hazine eurobond Treasury ${e.currency}`,
 }));
 
 function quoteKeysFor(kind: AssetKind) {
@@ -60,11 +66,13 @@ function quoteKeysFor(kind: AssetKind) {
   };
 }
 
-function market(key: MarketKey, kind: AssetKind, title: string, stocks: readonly MarketStock[], manual = false) {
+function market(key: MarketKey, kind: AssetKind, title: () => string, stocks: readonly MarketStock[], manual = false) {
   return {
     key,
     kind,
-    title,
+    get title() {
+      return title();
+    },
     stocks,
     manual,
     currencyOf: (code: string) => assetCurrency(kind, code),
@@ -73,14 +81,14 @@ function market(key: MarketKey, kind: AssetKind, title: string, stocks: readonly
 }
 
 export const MARKETS: Record<MarketKey, MarketDef> = {
-  bist: market('bist', 'bist', 'Borsa İstanbul', BIST_STOCKS),
-  us: market('us', 'us', 'NYSE ve NASDAQ', US_STOCKS),
-  etf: market('etf', 'etf', 'ABD ETF', US_ETFS),
-  metal: market('metal', 'metal', 'Emtia', COMMODITY_STOCKS),
-  fund: market('fund', 'fund', 'TEFAS', TEFAS_FUNDS),
-  bes: market('bes', 'bes', 'BES', BES_FUNDS),
-  crypto: market('crypto', 'crypto', 'Kripto', CRYPTO_COINS),
-  eurobond: market('eurobond', 'eurobond', 'Eurobond', EUROBOND_STOCKS),
+  bist: market('bist', 'bist', () => L('Borsa İstanbul', 'Borsa Istanbul'), BIST_STOCKS),
+  us: market('us', 'us', () => L('NYSE ve NASDAQ', 'NYSE & NASDAQ'), US_STOCKS),
+  etf: market('etf', 'etf', () => L('ABD ETF', 'US ETFs'), US_ETFS),
+  metal: market('metal', 'metal', () => L('Emtia', 'Commodities'), COMMODITY_STOCKS),
+  fund: market('fund', 'fund', () => L('TEFAS', 'TEFAS funds'), TEFAS_FUNDS),
+  bes: market('bes', 'bes', () => L('BES', 'BES pension funds'), BES_FUNDS),
+  crypto: market('crypto', 'crypto', () => L('Kripto', 'Crypto'), CRYPTO_COINS),
+  eurobond: market('eurobond', 'eurobond', () => 'Eurobond', EUROBOND_STOCKS),
 };
 
 const KIND_TO_MARKET: Partial<Record<AssetKind, MarketKey>> = {

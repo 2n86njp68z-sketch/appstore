@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { CategoryIcon } from '@/components/asset-icon';
 import { Radius, Type, useColors } from '@/constants/theme';
+import { L } from '@/lib/i18n';
 import { kindInfo } from '@/lib/assets';
 import type { AssetKind } from '@/lib/types';
 
@@ -16,11 +17,11 @@ const GHOSTS: { kind: AssetKind; share: number }[] = [
   { kind: 'crypto', share: 0.18 },
 ];
 /** "Hızlı başla" kutucukları: dokununca o türde ekleme ekranı açılır. */
-const QUICK: { kind: AssetKind; title: string; sub: string }[] = [
-  { kind: 'bist', title: 'Borsa İstanbul', sub: 'Türk hisseleri' },
-  { kind: 'us', title: 'NYSE ve NASDAQ', sub: 'ABD hisseleri' },
-  { kind: 'metal', title: 'Altın', sub: 'Gram, ons, gümüş' },
-  { kind: 'crypto', title: 'Kripto', sub: 'Bitcoin, Ethereum' },
+const QUICK = (): { kind: AssetKind; title: string; sub: string }[] => [
+  { kind: 'bist', title: L('Borsa İstanbul', 'Borsa Istanbul'), sub: L('Türk hisseleri', 'Turkish stocks') },
+  { kind: 'us', title: L('NYSE ve NASDAQ', 'NYSE & NASDAQ'), sub: L('ABD hisseleri', 'US stocks') },
+  { kind: 'metal', title: L('Altın', 'Gold'), sub: L('Gram, ons, gümüş', 'Gram, ounce, silver') },
+  { kind: 'crypto', title: L('Kripto', 'Crypto'), sub: 'Bitcoin, Ethereum' },
 ];
 
 /** Dilimler arası boşluk (derece). */
@@ -69,7 +70,10 @@ export function EmptyPortfolio() {
         <Pressable
           onPress={() => router.push('/markets')}
           accessibilityRole="button"
-          accessibilityLabel="Portföy boş. İlk varlığını eklemek için dokun"
+          accessibilityLabel={L(
+            'Portföy boş. İlk varlığını eklemek için dokun',
+            'Portfolio is empty. Tap to add your first asset',
+          )}
           style={{ width: size, height: size }}>
           <Svg width={size} height={size}>
             {/* Halka zemini */}
@@ -104,10 +108,12 @@ export function EmptyPortfolio() {
             />
           </Svg>
           <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Text style={[Type.overline, { color: c.textSecondary }]}>TOPLAM DEĞER</Text>
-            <Text style={[Type.display, styles.zero, { color: c.text }]}>₺0</Text>
+            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('TOPLAM DEĞER', 'TOTAL VALUE')}</Text>
+            <Text style={[Type.display, styles.zero, { color: c.text }]}>{L('₺0', '$0')}</Text>
             <View style={[styles.emptyPill, { backgroundColor: c.chip }]}>
-              <Text style={[Type.caption, { color: c.textSecondary }]}>Portföyün boş</Text>
+              <Text style={[Type.caption, { color: c.textSecondary }]}>
+                {L('Portföyün boş', 'Your portfolio is empty')}
+              </Text>
             </View>
           </View>
         </Pressable>
@@ -115,24 +121,29 @@ export function EmptyPortfolio() {
 
       <Animated.View style={[styles.below, { opacity: anim, transform: [{ translateY: rise }] }]}>
         <Text style={[Type.subhead, styles.hint, { color: c.textSecondary }]}>
-          Alttaki + ile hisse, fon, kripto, döviz ya da altın ekle; değerini ve kâr/zararını anlık takip et.
+          {L(
+            'Alttaki + ile hisse, fon, kripto, döviz ya da altın ekle; değerini ve kâr/zararını anlık takip et.',
+            'Use + below to add stocks, funds, crypto, currencies or gold, and follow their value and gains live.',
+          )}
         </Text>
       </Animated.View>
 
       <Animated.View style={[styles.quick, { opacity: anim, transform: [{ translateY: rise }] }]}>
         <View style={styles.quickHeader}>
-          <Text style={[Type.overline, { color: c.textSecondary }]}>HIZLI BAŞLA</Text>
+          <Text style={[Type.overline, { color: c.textSecondary }]}>{L('HIZLI BAŞLA', 'QUICK START')}</Text>
           <Pressable onPress={() => router.push('/markets')} hitSlop={8} accessibilityRole="button">
-            <Text style={[Type.subhead, styles.link, { color: c.link }]}>Piyasalara göz at ›</Text>
+            <Text style={[Type.subhead, styles.link, { color: c.link }]}>
+              {L('Piyasalara göz at ›', 'Browse markets ›')}
+            </Text>
           </Pressable>
         </View>
         <View style={styles.grid}>
-          {QUICK.map((q) => (
+          {QUICK().map((q) => (
             <Pressable
               key={q.kind}
               onPress={() => router.push({ pathname: '/add', params: { kind: q.kind } })}
               accessibilityRole="button"
-              accessibilityLabel={`${q.title} ekle`}
+              accessibilityLabel={L(`${q.title} ekle`, `Add ${q.title}`)}
               style={({ pressed }) => [
                 styles.tile,
                 { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 },

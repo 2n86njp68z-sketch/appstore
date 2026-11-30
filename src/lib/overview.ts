@@ -1,5 +1,6 @@
 import { foldForSearch } from './markets';
 import type { AssetKind, Currency } from './types';
+import { L } from './i18n';
 
 /**
  * Sol menüdeki "Nakit" bölümü: Türk lirası, dolar ve euro. Dokununca portföye nakit olarak eklenir
@@ -25,11 +26,17 @@ export interface OverviewItem {
 
 export const OVERVIEW: Record<OverviewKey, { title: string; items: readonly OverviewItem[] }> = {
   cash: {
-    title: 'Nakit',
+    get title() {
+      return L('Nakit', 'Cash');
+    },
     items: [
       {
-        code: 'Türk Lirası',
-        name: 'TL nakit',
+        get code() {
+          return L('Türk Lirası', 'Turkish Lira');
+        },
+        get name() {
+          return L('TL nakit', 'TRY cash');
+        },
         quoteKey: 'TRY',
         fixedPrice: 1,
         currency: 'TRY',
@@ -37,7 +44,9 @@ export const OVERVIEW: Record<OverviewKey, { title: string; items: readonly Over
         asset: { kind: 'fx', symbol: 'TRY' },
       },
       {
-        code: 'Dolar',
+        get code() {
+          return L('Dolar', 'US Dollar');
+        },
         name: 'USD/TRY',
         quoteKey: 'USDTRY=X',
         currency: 'TRY',
@@ -75,11 +84,15 @@ export interface LinkItem {
 }
 
 export const COMPARE_LINKS: { title: string; items: readonly LinkItem[] } = {
-  title: 'Karşılaştır',
+  get title() {
+    return L('Karşılaştır', 'Compare');
+  },
   items: [
     {
       code: 'Grafik',
-      name: 'Temettü dahil getiri grafikleri, TL/USD, karşılaştırma',
+      get name() {
+        return L('Temettü dahil getiri grafikleri, TL/USD, karşılaştırma', 'Total return charts, TRY/USD, comparisons');
+      },
       url: 'https://2n86njp68z-sketch.github.io/Grafik/',
       logo: 'https://2n86njp68z-sketch.github.io/Grafik/icons/apple-touch-icon.png',
     },

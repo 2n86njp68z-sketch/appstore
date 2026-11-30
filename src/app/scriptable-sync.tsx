@@ -11,6 +11,7 @@ import { resolveAssetQuote } from '@/lib/portfolio';
 import { istanbulDate, parseNeAlayimTrades } from '@/lib/scriptable-bridge';
 import { loadNeAlayimSynced, saveNeAlayimSynced } from '@/lib/storage';
 import type { AssetKind } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
 /**
  * Ne Alayım → GENIUS: Ne Alayım'da lotlar değişince (Aldım / lotları güncelle) Scriptable bu ekranı bir bağlantıyla
@@ -56,7 +57,7 @@ export default function ScriptableSyncScreen() {
         }
         if (!(price > 0)) price = resolveAssetQuote(kind, symbol, quotes, manualPrices)?.price ?? 0;
         if (!(price > 0)) {
-          skipped.push(`${symbol}: fiyat bilinmiyor`);
+          skipped.push(L(`${symbol}: fiyat bilinmiyor`, `${symbol}: price unknown`));
           continue;
         }
         const side = t.dl > 0 ? 'buy' : 'sell';
@@ -66,7 +67,12 @@ export default function ScriptableSyncScreen() {
             .filter((h) => h.kind === kind && h.symbol === symbol)
             .reduce((a, h) => a + h.quantity, 0);
           if (held + 1e-9 < quantity) {
-            skipped.push(`${symbol}: GENIUS'ta ${formatQuantity(held)} var, ${formatQuantity(quantity)} satılamaz`);
+            skipped.push(
+              L(
+                `${symbol}: GENIUS'ta ${formatQuantity(held)} var, ${formatQuantity(quantity)} satılamaz`,
+                `${symbol}: GENIUS holds ${formatQuantity(held)}, cannot sell ${formatQuantity(quantity)}`,
+              ),
+            );
             continue;
           }
         }
@@ -75,8 +81,12 @@ export default function ScriptableSyncScreen() {
       }
       await saveNeAlayimSynced([...seen, key]);
       notify(
-        added.length ? "Ne Alayım'dan işlendi" : "Ne Alayım'dan işlenemedi",
-        [added.join(', '), skipped.length ? `Atlananlar: ${skipped.join('; ')}` : ''].filter(Boolean).join('\n'),
+        added.length
+          ? L("Ne Alayım'dan işlendi", 'Synced from Ne Alayım')
+          : L("Ne Alayım'dan işlenemedi", 'Could not sync from Ne Alayım'),
+        [added.join(', '), skipped.length ? `${L('Atlananlar', 'Skipped')}: ${skipped.join('; ')}` : '']
+          .filter(Boolean)
+          .join('\n'),
       );
       router.replace('/');
     })();
@@ -84,11 +94,11 @@ export default function ScriptableSyncScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Ne Alayım'dan" }} />
+      <Stack.Screen options={{ title: L("Ne Alayım'dan", 'From Ne Alayım') }} />
       <View style={[styles.center, { backgroundColor: c.background }]}>
         <ActivityIndicator color={c.textSecondary} />
         <Text style={[Type.subhead, { color: c.textSecondary, marginTop: 10 }]}>
-          Ne Alayım&apos;daki değişiklik işleniyor…
+          {L("Ne Alayım'daki değişiklik işleniyor…", 'Applying the change from Ne Alayım…')}
         </Text>
       </View>
     </>

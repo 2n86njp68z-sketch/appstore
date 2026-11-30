@@ -24,6 +24,7 @@ import { EmptyPortfolio } from '@/components/empty-portfolio';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { ValueChartCard } from '@/components/value-chart';
 import { Font, pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
+import { useLang } from '@/context/lang-context';
 import { usePortfolio } from '@/context/portfolio-context';
 import { displaySymbol, kindInfo, quantityUnit } from '@/lib/assets';
 import { buildChartData, type ChartAsset, type ChartCategory, type DonutHit } from '@/lib/donut';
@@ -37,6 +38,7 @@ import {
   trUpper,
 } from '@/lib/format';
 import { notify } from '@/lib/dialog';
+import { L } from '@/lib/i18n';
 import { SHOWN_CURRENCIES } from '@/lib/portfolio';
 import type { AssetKind, DisplayCurrency, Holding } from '@/lib/types';
 import { formatPeriod, XIRR_MIN_DAYS, type XirrResult } from '@/lib/xirr';
@@ -47,6 +49,7 @@ function tick() {
 
 export default function PortfolioScreen() {
   const c = useColors();
+  const { lang, setLang } = useLang();
   const { width } = useWindowDimensions();
   const {
     ready,
@@ -146,7 +149,7 @@ export default function PortfolioScreen() {
       pnlPct: t?.pnlPct,
     };
   } else {
-    center = { title: 'Toplam Değer', value: totals.value, pnl: totals.pnl, pnlPct: totals.pnlPct };
+    center = { title: L('Toplam Değer', 'Total Value'), value: totals.value, pnl: totals.pnl, pnlPct: totals.pnlPct };
   }
 
   return (
@@ -159,7 +162,7 @@ export default function PortfolioScreen() {
                 onPress={() => router.push('/settings')}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Ayarlar"
+                accessibilityLabel={L('Ayarlar', 'Settings')}
                 style={({ pressed }) => [styles.gearButton, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
                 <Svg width={18} height={18} viewBox="0 0 24 24">
                   <Path
@@ -182,6 +185,7 @@ export default function PortfolioScreen() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+          <LangToggle lang={lang} onChange={setLang} />
           {ready && <PortfolioSwitcher />}
           {!ready ? (
             <ActivityIndicator style={{ marginTop: 48 }} />
@@ -192,7 +196,11 @@ export default function PortfolioScreen() {
               {(error || totals.incomplete) && (
                 <View style={[styles.banner, { backgroundColor: c.warningBg }]}>
                   <Text style={[Type.subhead, { color: c.warning }]}>
-                    {error ?? 'Kur alınamadığı için bazı varlıklar toplama dahil edilmedi.'}
+                    {error ??
+                      L(
+                        'Kur alınamadığı için bazı varlıklar toplama dahil edilmedi.',
+                        'Some assets are left out of the total because an exchange rate is missing.',
+                      )}
                   </Text>
                 </View>
               )}
@@ -224,7 +232,7 @@ export default function PortfolioScreen() {
                         </Text>
                       </View>
                     )}
-                    <CurrencySwitch active={cur} />
+                    {lang !== 'en' && <CurrencySwitch active={cur} />}
                   </DonutChart>
                   {activeKind ? (
                     <Pressable
@@ -235,11 +243,13 @@ export default function PortfolioScreen() {
                         styles.backPill,
                         { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 },
                       ]}>
-                      <Text style={[Type.caption, { color: c.link, fontSize: 13 }]}>‹ Tüm portföy</Text>
+                      <Text style={[Type.caption, { color: c.link, fontSize: 13 }]}>
+                        {L('‹ Tüm portföy', '‹ Whole portfolio')}
+                      </Text>
                     </Pressable>
                   ) : (
                     <Text style={[Type.subhead, styles.hint, { color: c.textTertiary }]}>
-                      Ayrıntı için dilime, döviz için ortaya dokun
+                      {lang === 'en' ? 'Tap a slice for details' : 'Ayrıntı için dilime, döviz için ortaya dokun'}
                     </Text>
                   )}
                 </View>
@@ -247,14 +257,14 @@ export default function PortfolioScreen() {
 
               <View style={[styles.pnlCard, { backgroundColor: c.card }]}>
                 <PnlCell
-                  label="Bugün"
+                  label={L('Bugün', 'Today')}
                   value={formatMoney(totals.dayChange, cur, { signed: true })}
                   pct={formatPct(totals.dayChangePct)}
                   tone={totals.dayChange}
                 />
                 <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
                 <PnlCell
-                  label="Toplam"
+                  label={L('Toplam', 'Total')}
                   value={formatMoney(totals.pnl, cur, { signed: true })}
                   pct={formatPct(totals.pnlPct)}
                   tone={totals.pnl}
@@ -281,18 +291,22 @@ export default function PortfolioScreen() {
                       strokeLinejoin="round"
                     />
                   </Svg>
-                  <Text style={[Type.bodyStrong, { color: c.tint, fontSize: 14 }]}>Ne alayım?</Text>
-                  <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>Hedef oranlarına göre</Text>
+                  <Text style={[Type.bodyStrong, { color: c.tint, fontSize: 14 }]}>
+                    {L('Ne alayım?', 'What to buy?')}
+                  </Text>
+                  <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>
+                    {L('Hedef oranlarına göre', 'Based on your targets')}
+                  </Text>
                 </Pressable>
               )}
 
               <View style={styles.listHeader}>
                 <Text style={[Type.title, { color: c.text }]}>
-                  {openCat ? kindInfo(openCat.kind).label : 'Dağılım'}
+                  {openCat ? kindInfo(openCat.kind).label : L('Dağılım', 'Allocation')}
                 </Text>
                 {openCat ? (
                   <Pressable onPress={closeAll} hitSlop={10} accessibilityRole="button">
-                    <Text style={[Type.bodyStrong, { color: c.link }]}>‹ Tüm portföy</Text>
+                    <Text style={[Type.bodyStrong, { color: c.link }]}>{L('‹ Tüm portföy', '‹ Whole portfolio')}</Text>
                   </Pressable>
                 ) : (
                   <PnlToggle
@@ -358,7 +372,7 @@ export default function PortfolioScreen() {
               {closed.length > 0 && !openCat && (
                 <>
                   <View style={styles.listHeader}>
-                    <Text style={[Type.title, { color: c.text }]}>Satılanlar</Text>
+                    <Text style={[Type.title, { color: c.text }]}>{L('Satılanlar', 'Sold')}</Text>
                   </View>
                   {closed.map((h, i) => (
                     <ClosedRow key={h.key} holding={h} currency={cur} last={i === closed.length - 1} />
@@ -368,12 +382,21 @@ export default function PortfolioScreen() {
 
               <Text style={[Type.subhead, styles.footer, { color: c.textTertiary }]}>
                 {refreshing
-                  ? 'Fiyatlar güncelleniyor…'
+                  ? L('Fiyatlar güncelleniyor…', 'Updating prices…')
                   : lastUpdated
-                    ? `Son güncelleme ${formatTime(lastUpdated)}`
-                    : 'Fiyat bekleniyor'}
-                {cur !== 'TRY' ? '\nDöviz bazında kâr/zarar, alış günlerindeki kurla hesaplanır.' : ''}
-                {'\n'}Fiyatlar gecikmeli olabilir. Bu uygulama yatırım tavsiyesi vermez.
+                    ? `${L('Son güncelleme', 'Last updated')} ${formatTime(lastUpdated)}`
+                    : L('Fiyat bekleniyor', 'Waiting for prices')}
+                {cur !== 'TRY'
+                  ? L(
+                      '\nDöviz bazında kâr/zarar, alış günlerindeki kurla hesaplanır.',
+                      '\nGains in dollars use the exchange rate of each purchase date.',
+                    )
+                  : ''}
+                {'\n'}
+                {L(
+                  'Fiyatlar gecikmeli olabilir. Bu uygulama yatırım tavsiyesi vermez.',
+                  'Prices may be delayed. This app does not give investment advice.',
+                )}
               </Text>
             </>
           )}
@@ -410,7 +433,7 @@ function AddFab() {
         onPress={() => router.push('/markets')}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel="Ekle"
+        accessibilityLabel={L('Ekle', 'Add')}
         style={({ pressed }) => [
           styles.fab,
           { backgroundColor: c.tint, shadowColor: c.tint },
@@ -440,7 +463,7 @@ function PnlCell({ label, value, pct, tone }: { label: string; value: string; pc
   );
 }
 
-const CURRENCY_WORD: Record<DisplayCurrency, string> = { TRY: 'TL', USD: 'dolar', EUR: 'euro' };
+const CURRENCY_WORD = (): Record<DisplayCurrency, string> => ({ TRY: 'TL', USD: L('dolar', 'dollar'), EUR: 'euro' });
 
 /** Yıllık getiri (XIRR) hücresi; dokununca ne olduğu anlatılır. */
 function YearlyCell({ result, cur }: { result?: XirrResult; cur: DisplayCurrency }) {
@@ -449,24 +472,36 @@ function YearlyCell({ result, cur }: { result?: XirrResult; cur: DisplayCurrency
   const color = pct == null ? c.textSecondary : pnlColor(c, pct);
   const explain = () =>
     notify(
-      'Yıllık getiri (XIRR)',
+      L('Yıllık getiri (XIRR)', 'Annual return (XIRR)'),
       (result
-        ? `Portföyün ${CURRENCY_WORD[cur]} bazında yıllık bileşik getirisi: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`
-        : `Hesap için en az ${XIRR_MIN_DAYS} günlük geçmiş gerekir.\n\n`) +
-        'Her alış, satış ve temettü kendi tarihiyle hesaba girer; yani "paramı ne zaman koydum, ne kadar kaldı" sorusunu yanıtlar ve mevduat faizi gibi yıllık oranlarla kıyaslanabilir. Satılıp kapanan varlıklar dahildir.' +
+        ? L(
+            `Portföyün ${CURRENCY_WORD()[cur]} bazında yıllık bileşik getirisi: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
+            `Your portfolio's compound annual return in ${CURRENCY_WORD()[cur]}s: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
+          )
+        : L(
+            `Hesap için en az ${XIRR_MIN_DAYS} günlük geçmiş gerekir.\n\n`,
+            `At least ${XIRR_MIN_DAYS} days of history are needed.\n\n`,
+          )) +
+        L(
+          'Her alış, satış ve temettü kendi tarihiyle hesaba girer; yani "paramı ne zaman koydum, ne kadar kaldı" sorusunu yanıtlar ve mevduat faizi gibi yıllık oranlarla kıyaslanabilir. Satılıp kapanan varlıklar dahildir.',
+          'Every buy, sale and dividend counts on its own date, so it answers "when did I put my money in and what is it worth now" and can be compared with annual rates such as deposit interest. Closed positions are included.',
+        ) +
         (result && result.days < 365
-          ? '\n\nDönem 1 yıldan kısa olduğu için oran yıllığa çevrildi; kısa sürede çok dalgalanabilir.'
+          ? L(
+              '\n\nDönem 1 yıldan kısa olduğu için oran yıllığa çevrildi; kısa sürede çok dalgalanabilir.',
+              '\n\nThe period is shorter than a year, so the rate is annualized and can swing a lot.',
+            )
           : '') +
-        '\n\nDolar bazında görmek için halkanın ortasına dokun.',
+        L('\n\nDolar bazında görmek için halkanın ortasına dokun.', ''),
     );
   return (
     <Pressable
       onPress={explain}
       accessibilityRole="button"
-      accessibilityLabel="Yıllık getiri, açıklama"
+      accessibilityLabel={L('Yıllık getiri, açıklama', 'Annual return, explanation')}
       style={({ pressed }) => [styles.pnlCell, styles.yearCell, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.pnlLine}>
-        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>YILLIK</Text>
+        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>{L('YILLIK', 'ANNUAL')}</Text>
         <Svg width={11} height={11} viewBox="0 0 24 24">
           <Path
             d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01"
@@ -542,6 +577,32 @@ function Row({
 
 const ICON_SIZE = 40;
 
+/** Dil seçici (ayarlar düğmesinin hemen altında): TR | EN. İngilizcede her şey dolar bazlıdır. */
+function LangToggle({ lang, onChange }: { lang: 'tr' | 'en'; onChange: (l: 'tr' | 'en') => void }) {
+  const c = useColors();
+  return (
+    <View style={[styles.langWrap, { backgroundColor: c.chip }]} accessibilityRole="radiogroup">
+      {(['tr', 'en'] as const).map((l) => {
+        const sel = l === lang;
+        return (
+          <Pressable
+            key={l}
+            onPress={() => !sel && onChange(l)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: sel }}
+            accessibilityLabel={l === 'tr' ? 'Türkçe' : 'English'}
+            hitSlop={6}
+            style={[styles.langBtn, sel && { backgroundColor: c.tint }]}>
+            <Text style={[Type.caption, { color: sel ? c.tintText : c.textSecondary, fontFamily: Font.semibold }]}>
+              {l.toUpperCase()}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 type PnlMode = 'day' | 'total';
 
 /** Dağılım başlığının sağında kâr/zarar: "Bugün" ya da "Toplam"; dokununca değişir. */
@@ -564,10 +625,10 @@ function PnlToggle({
       onPress={onPress}
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityHint="Bugün ve toplam kâr/zarar arasında geçer"
+      accessibilityHint={L('Bugün ve toplam kâr/zarar arasında geçer', 'Switches between today and total gain')}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
       <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary }]}>
-        {mode === 'day' ? 'Bugün' : 'Toplam'}{' '}
+        {mode === 'day' ? L('Bugün', 'Today') : L('Toplam', 'Total')}{' '}
         <Text style={{ color: pnlColor(c, amount), fontFamily: Font.semibold }}>
           {`${formatMoney(amount, currency, { signed: true, decimals: 0 })} (${formatPct(pct)})`}
         </Text>
@@ -598,7 +659,7 @@ function CategoryRow({
     <Row
       icon={<CategoryIcon kind={cat.kind} size={ICON_SIZE} />}
       title={`${kindInfo(cat.kind).label} ${open ? '▾' : '▸'}`}
-      subtitle={`${cat.assets.length} varlık`}
+      subtitle={`${cat.assets.length} ${L('varlık', cat.assets.length === 1 ? 'asset' : 'assets')}`}
       pct={formatPct(cat.pct, { signed: false, decimals: 1 })}
       value={t ? formatMoney(t.value, currency, { decimals: 0 }) : '—'}
       change={t ? formatPct(mode === 'day' ? t.dayChangePct : t.pnlPct) : ''}
@@ -633,7 +694,7 @@ function AssetRow({
       icon={<AssetIcon kind={h.kind} symbol={h.symbol} label={a.label} color={a.color} size={ICON_SIZE} ring />}
       title={a.label}
       subtitle={`${formatQuantity(h.quantity)} ${quantityUnit(h.kind, h.symbol)} · ${
-        h.priceMissing ? 'fiyat yok' : formatAssetPrice(h.kind, h.price, h.currency)
+        h.priceMissing ? L('fiyat yok', 'no price') : formatAssetPrice(h.kind, h.price, h.currency)
       }`}
       pct={formatPct(a.pct, { signed: false, decimals: 1 })}
       value={v ? formatMoney(v.value, currency, { decimals: 0 }) : '—'}
@@ -654,7 +715,7 @@ function ClosedRow({ holding: h, currency, last }: { holding: Holding; currency:
     <Row
       icon={<AssetIcon kind={h.kind} symbol={h.symbol} label={label} color={c.textTertiary} size={ICON_SIZE} />}
       title={label}
-      subtitle={`${kindInfo(h.kind).label} · gerçekleşen`}
+      subtitle={`${kindInfo(h.kind).label} · ${L('gerçekleşen', 'realized')}`}
       value={
         realized != null
           ? formatMoney(realized, currency, { signed: true })
@@ -806,6 +867,15 @@ const styles = StyleSheet.create({
     fontFamily: Font.serifSemibold,
     fontSize: 17,
   },
+  langWrap: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    borderRadius: Radius.pill,
+    padding: 2,
+    marginTop: -4,
+    marginBottom: 4,
+  },
+  langBtn: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill },
   nested: {
     marginLeft: 18,
     paddingLeft: 10,

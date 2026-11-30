@@ -15,6 +15,9 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 - **Para birimi:** Halkanın ortasına her dokunuşta TL ile Dolar arasında geçilir.
   - Ana sayfadaki tüm tutarlar ve kâr/zarar seçilen para biriminde görünür. Seçim hatırlanır.
   - Dolar ve euro bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır. Bu yüzden TL'de kârda olan bir varlık dolar bazında zararda görünebilir.
+- **Dil (TR / EN):** Ana sayfada ayarlar düğmesinin hemen altındaki TR | EN düğmesiyle uygulama Türkçe ya da İngilizce olur. Seçim hatırlanır.
+  - İngilizce sürüm tamamen dolar bazlıdır: tutarlar, kâr/zarar, karşılaştırma, portföy değeri grafiği, varlık sayfaları, dengeleme ve widget dolar gösterir; TL/dolar düğmesi ve enflasyon (TÜFE) karşılaştırması gizlenir.
+  - Sayılar ve tarihler İngilizce biçimde yazar (1,234.56 · 12% · 11/30/2026).
 - **Simgeler:** Yuvarlak bayrak ve resimler.
   - Borsa İstanbul için Türk bayrağı, NYSE ve NASDAQ için ABD bayrağı, Emtia için altın külçe.
   - Dövizlerde bayrak çifti (ör. USD/TRY), gümüş için gümüş külçe.

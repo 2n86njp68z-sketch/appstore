@@ -1,5 +1,6 @@
 import { grafikFileName, unpackGrafikDaily, type GrafikDaily } from './basket';
 import { GRAFIK_URL } from './grafik';
+import { L } from './i18n';
 
 /**
  * Grafik sitesinin hazır veri dosyaları (GitHub Pages, saatte bir güncellenir): her sembol için uzun geçmiş
@@ -15,7 +16,10 @@ const cache = new Map<string, { at: number; p: Promise<GrafikDaily> }>();
 
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(res.status === 404 ? 'Bu sembol için veri yok' : `HTTP ${res.status}`);
+  if (!res.ok)
+    throw new Error(
+      res.status === 404 ? L('Bu sembol için veri yok', 'No data for this symbol') : `HTTP ${res.status}`,
+    );
   return res.json();
 }
 
@@ -28,7 +32,7 @@ export function fetchGrafikDaily(symbol: string): Promise<GrafikDaily> {
   const p = Promise.all([getJson(`${DATA}d/${f}.json`).catch(() => null), getJson(`${DATA}r/${f}.json`)]).then(
     ([hist, rec]) => {
       const d = unpackGrafikDaily(hist as never, rec as never);
-      if (d.k.length === 0) throw new Error('Bu sembol için veri yok');
+      if (d.k.length === 0) throw new Error(L('Bu sembol için veri yok', 'No data for this symbol'));
       return d;
     },
   );

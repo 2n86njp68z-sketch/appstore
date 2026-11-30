@@ -2,19 +2,20 @@ import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Type, useColors } from '@/constants/theme';
-import { DATA_SOURCES, PRIVACY_SECTIONS } from '@/content/legal';
+import { DATA_SOURCES, privacySections, sourceName, sourceUse } from '@/content/legal';
+import { L } from '@/lib/i18n';
 
 /** Gizlilik politikası (web'deki privacy.html ile aynı metin). */
 export default function PrivacyScreen() {
   const c = useColors();
   return (
     <>
-      <Stack.Screen options={{ title: 'Gizlilik politikası' }} />
+      <Stack.Screen options={{ title: L('Gizlilik politikası', 'Privacy policy') }} />
       <ScrollView
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic">
-        {PRIVACY_SECTIONS.map((s) => (
+        {privacySections().map((s) => (
           <View key={s.title} style={styles.section}>
             <Text style={[Type.headline, styles.h, { color: c.text }]} accessibilityRole="header">
               {s.title}
@@ -28,11 +29,11 @@ export default function PrivacyScreen() {
         ))}
         <View style={styles.section}>
           <Text style={[Type.headline, styles.h, { color: c.text }]} accessibilityRole="header">
-            Veri kaynakları
+            {L('Veri kaynakları', 'Data sources')}
           </Text>
           {DATA_SOURCES.map((d) => (
             <Text key={d.name} style={[Type.body, styles.li, { color: c.textSecondary }]}>
-              • {d.name}: {d.use}
+              • {sourceName(d)}: {sourceUse(d)}
             </Text>
           ))}
         </View>

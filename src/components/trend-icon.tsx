@@ -1,4 +1,5 @@
 import Svg, { Polyline } from 'react-native-svg';
+import { L } from '@/lib/i18n';
 
 /**
  * Yön çizgisi: yükselişte yukarı giden yeşil, düşüşte aşağı giden kırmızı çizgi (kutusuz, yalnız çizgi).
@@ -28,7 +29,13 @@ export function TrendIcon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      accessibilityLabel={dir === 'up' ? 'Yükseliyor' : dir === 'down' ? 'Düşüyor' : 'Değişmedi'}>
+      accessibilityLabel={
+        dir === 'up'
+          ? L('Yükseliyor', 'Rising')
+          : dir === 'down'
+            ? L('Düşüyor', 'Falling')
+            : L('Değişmedi', 'Unchanged')
+      }>
       <Polyline
         points={line}
         fill="none"

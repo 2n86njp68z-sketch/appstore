@@ -25,6 +25,7 @@ import {
 } from '@/lib/donut';
 import { formatPct } from '@/lib/format';
 import type { AssetKind } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
 const TAU = Math.PI * 2;
 /** Açılan dilimlerin dışarı kayma miktarı (px). */
@@ -156,7 +157,7 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
         onTap(hitTest(slices, x, y, cx, cy, r0, r1));
       }}
       accessibilityRole="button"
-      accessibilityLabel="Portföy dağılım grafiği"
+      accessibilityLabel={L('Portföy dağılım grafiği', 'Portfolio allocation chart')}
       style={{ width, height }}>
       <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
         <Svg width={width} height={height}>

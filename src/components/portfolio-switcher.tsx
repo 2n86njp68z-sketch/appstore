@@ -4,13 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { Font, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { ALL_PORTFOLIOS } from '@/lib/portfolios';
+import { L } from '@/lib/i18n';
 
 /** Ana sayfanın üstünde portföyler arasında geçiş (birden fazla portföy varsa görünür). */
 export function PortfolioSwitcher() {
   const c = useColors();
   const { portfolios, activePortfolio, setActivePortfolio } = usePortfolio();
   if (portfolios.length < 2) return null;
-  const items = [{ id: ALL_PORTFOLIOS, name: 'Tümü' }, ...portfolios];
+  const items = [{ id: ALL_PORTFOLIOS, name: L('Tümü', 'All') }, ...portfolios];
   return (
     <ScrollView
       horizontal
@@ -39,9 +40,11 @@ export function PortfolioSwitcher() {
       <Pressable
         onPress={() => router.push('/portfolios')}
         accessibilityRole="button"
-        accessibilityLabel="Portföyleri düzenle"
+        accessibilityLabel={L('Portföyleri düzenle', 'Edit portfolios')}
         style={({ pressed }) => [styles.chip, { backgroundColor: c.chip, opacity: pressed ? 0.75 : 1 }]}>
-        <Text style={[Type.caption, { color: c.textSecondary, fontFamily: Font.semibold, fontSize: 13 }]}>Düzenle</Text>
+        <Text style={[Type.caption, { color: c.textSecondary, fontFamily: Font.semibold, fontSize: 13 }]}>
+          {L('Düzenle', 'Edit')}
+        </Text>
       </Pressable>
     </ScrollView>
   );

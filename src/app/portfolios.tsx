@@ -9,6 +9,7 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { confirmAsync } from '@/lib/dialog';
 import { formatMoney } from '@/lib/format';
 import { ALL_PORTFOLIOS, MAIN_PORTFOLIO, portfolioOf } from '@/lib/portfolios';
+import { L } from '@/lib/i18n';
 
 /** Portföyler: seç, yeni ekle, adını değiştir, sil. */
 export default function PortfoliosScreen() {
@@ -32,7 +33,7 @@ export default function PortfoliosScreen() {
   const total = Object.values(portfolioValues).reduce((a, b) => a + b, 0);
 
   const add = () => {
-    const id = addPortfolio(name || 'Yeni portföy');
+    const id = addPortfolio(name || L('Yeni portföy', 'New portfolio'));
     setName('');
     setActivePortfolio(id);
   };
@@ -40,9 +41,14 @@ export default function PortfoliosScreen() {
   const remove = async (id: string, label: string) => {
     const n = count(id);
     const ok = await confirmAsync(
-      `"${label}" silinsin mi?`,
-      n ? `Bu portföydeki ${n} işlem de silinecek. Bu geri alınamaz.` : 'Portföy boş.',
-      'Sil',
+      L(`"${label}" silinsin mi?`, `Delete "${label}"?`),
+      n
+        ? L(
+            `Bu portföydeki ${n} işlem de silinecek. Bu geri alınamaz.`,
+            `Its ${n} transactions will be deleted too. This cannot be undone.`,
+          )
+        : L('Portföy boş.', 'The portfolio is empty.'),
+      L('Sil', 'Delete'),
       true,
     );
     if (ok) deletePortfolio(id);
@@ -50,27 +56,36 @@ export default function PortfoliosScreen() {
 
   const rows = [
     ...(portfolios.length > 1
-      ? [{ id: ALL_PORTFOLIOS, name: 'Tümü', sub: `${portfolios.length} portföy birlikte`, value: total }]
+      ? [
+          {
+            id: ALL_PORTFOLIOS,
+            name: L('Tümü', 'All'),
+            sub: L(`${portfolios.length} portföy birlikte`, `${portfolios.length} portfolios combined`),
+            value: total,
+          },
+        ]
       : []),
     ...portfolios.map((p) => ({
       id: p.id,
       name: p.name,
-      sub: `${count(p.id)} işlem`,
+      sub: L(`${count(p.id)} işlem`, `${count(p.id)} transactions`),
       value: portfolioValues[p.id] ?? 0,
     })),
   ];
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Portföyler' }} />
+      <Stack.Screen options={{ title: L('Portföyler', 'Portfolios') }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         <Text style={[Type.subhead, styles.intro, { color: c.textSecondary }]}>
-          Hesaplarını ayrı tut (ör. uzun vade, BES, çocuk hesabı). Ana sayfada seçtiğin portföy ya da hepsi birlikte
-          görünür; yeni işlemler seçili portföye eklenir.
+          {L(
+            'Hesaplarını ayrı tut (ör. uzun vade, BES, çocuk hesabı). Ana sayfada seçtiğin portföy ya da hepsi birlikte görünür; yeni işlemler seçili portföye eklenir.',
+            'Keep accounts apart (e.g. long term, pension, kids). The home screen shows the selected portfolio or all of them together; new transactions go to the selected one.',
+          )}
         </Text>
 
         <View style={[styles.card, { backgroundColor: c.card }]}>
@@ -111,7 +126,7 @@ export default function PortfoliosScreen() {
                           if (editName.trim()) renamePortfolio(r.id, editName);
                           setEditing(null);
                         }}
-                        accessibilityLabel="Portföy adı"
+                        accessibilityLabel={L('Portföy adı', 'Portfolio name')}
                         style={[Type.bodyStrong, styles.editInput, { color: c.text, borderColor: c.tint }]}
                       />
                     ) : (
@@ -132,7 +147,7 @@ export default function PortfoliosScreen() {
                       }}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel={`${r.name} adını değiştir`}>
+                      accessibilityLabel={L(`${r.name} adını değiştir`, `Rename ${r.name}`)}>
                       <Svg width={17} height={17} viewBox="0 0 24 24">
                         <Path
                           d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
@@ -149,7 +164,7 @@ export default function PortfoliosScreen() {
                         onPress={() => remove(r.id, r.name)}
                         hitSlop={8}
                         accessibilityRole="button"
-                        accessibilityLabel={`${r.name} portföyünü sil`}>
+                        accessibilityLabel={L(`${r.name} portföyünü sil`, `Delete ${r.name}`)}>
                         <Svg width={17} height={17} viewBox="0 0 24 24">
                           <Path
                             d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"
@@ -169,23 +184,25 @@ export default function PortfoliosScreen() {
           })}
         </View>
 
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>YENİ PORTFÖY</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
+          {L('YENİ PORTFÖY', 'NEW PORTFOLIO')}
+        </Text>
         <View style={[styles.addBox, { backgroundColor: c.card }]}>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="Ad (ör. BES, Uzun vade)"
+            placeholder={L('Ad (ör. BES, Uzun vade)', 'Name (e.g. Pension, Long term)')}
             placeholderTextColor={c.textTertiary}
             maxLength={40}
             onSubmitEditing={add}
-            accessibilityLabel="Yeni portföy adı"
+            accessibilityLabel={L('Yeni portföy adı', 'New portfolio name')}
             style={[
               Type.body,
               styles.addInput,
               { color: c.text, borderColor: c.border, backgroundColor: c.background },
             ]}
           />
-          <PrimaryButton label="Portföy ekle" onPress={add} />
+          <PrimaryButton label={L('Portföy ekle', 'Add portfolio')} onPress={add} />
         </View>
       </ScrollView>
     </>

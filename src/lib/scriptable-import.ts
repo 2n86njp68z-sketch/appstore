@@ -1,6 +1,8 @@
 import { assetKey } from './assets';
 import { stockInfo } from './markets';
 import type { AssetKind, Transaction } from './types';
+import { L } from './i18n';
+import { formatTrDate } from './format';
 
 /**
  * Scriptable'daki "Ne Alayım?" ve "USD Getiri" scriptlerinin verilerini GENIUS işlemlerine çevirir.
@@ -23,7 +25,12 @@ export const SCRIPTABLE_EXPORT_APP = 'GENIUS-Scriptable';
 
 type Book = 'bist' | 'us' | 'bes' | 'altin';
 
-const BOOK_NAMES: Record<Book, string> = { bist: 'BIST', us: 'ABD', bes: 'BES', altin: 'Altın' };
+const BOOK_NAMES = (): Record<Book, string> => ({
+  bist: 'BIST',
+  us: L('ABD', 'US'),
+  bes: 'BES',
+  altin: L('Altın', 'Gold'),
+});
 
 export interface ScriptableImport {
   transactions: Transaction[];
@@ -152,7 +159,10 @@ export function parseScriptableTexts(
     try {
       json = JSON.parse(text);
     } catch {
-      return { ok: false, error: 'Dosya okunamadı: geçerli bir JSON değil.' };
+      return {
+        ok: false,
+        error: L('Dosya okunamadı: geçerli bir JSON değil.', 'Could not read the file: not valid JSON.'),
+      };
     }
     const c = classify(json);
     usd = c.usd ?? usd;
@@ -162,15 +172,17 @@ export function parseScriptableTexts(
   if (!usd && !log && !ne) {
     return {
       ok: false,
-      error:
+      error: L(
         'Bu dosyada Ne Alayım ya da USD Getiri verisi bulunamadı. Aktarma scriptinin kaydettiği dosyayı ya da ne_alayim.json, lot_log.json, usd_getiri.json dosyalarını seç.',
+        'No Ne Alayım or USD Getiri data found in this file. Pick the file saved by the export script, or ne_alayim.json, lot_log.json and usd_getiri.json.',
+      ),
     };
   }
 
   const notes: string[] = [];
   const sources: string[] = [];
   if (usd) sources.push('USD Getiri (usd_getiri.json)');
-  if (log) sources.push('Ne Alayım işlem kaydı (lot_log.json)');
+  if (log) sources.push(L('Ne Alayım işlem kaydı (lot_log.json)', 'Ne Alayım trade log (lot_log.json)'));
   if (ne) sources.push('Ne Alayım (ne_alayim.json)');
 
   interface Trade {
@@ -223,7 +235,10 @@ export function parseScriptableTexts(
     }
     if (startMs != null) {
       notes.push(
-        `Takibin başladığı ${istanbulDate(startMs).split('-').reverse().join('.')} günü elindeki lotlar, USD Getiri'deki gibi o günün fiyatıyla alınmış sayıldı. Gerçek alış fiyatlarını biliyorsan o işlemleri varlık sayfasından silip doğrusunu ekleyebilirsin.`,
+        L(
+          `Takibin başladığı ${formatTrDate(istanbulDate(startMs))} günü elindeki lotlar, USD Getiri'deki gibi o günün fiyatıyla alınmış sayıldı. Gerçek alış fiyatlarını biliyorsan o işlemleri varlık sayfasından silip doğrusunu ekleyebilirsin.`,
+          `Lots held on ${formatTrDate(istanbulDate(startMs))}, when tracking began, were counted as bought at that day's price, as in USD Getiri. If you know the real buy prices, delete those transactions on the asset page and add the correct ones.`,
+        ),
       );
     }
   }
@@ -279,10 +294,16 @@ export function parseScriptableTexts(
     }
     if (!usd && entries.length) {
       notes.push(
-        `İlk kayıttaki (${istanbulDate(entries[0].ms).split('-').reverse().join('.')}) lotlar o günün fiyatıyla alınmış sayıldı; sonraki her lot değişikliği o anki fiyatla alış/satış olarak eklendi.`,
+        L(
+          `İlk kayıttaki (${formatTrDate(istanbulDate(entries[0].ms))}) lotlar o günün fiyatıyla alınmış sayıldı; sonraki her lot değişikliği o anki fiyatla alış/satış olarak eklendi.`,
+          `Lots in the first record (${formatTrDate(istanbulDate(entries[0].ms))}) were counted as bought at that day's price; each later lot change was added as a buy/sale at the price of that moment.`,
+        ),
       );
       notes.push(
-        'USD Getiri verisi olmadığı için aradaki bedelsizler ayıklanamadı: bedelsizde artan lotlar alış gibi görünebilir. Böyle bir işlem varsa varlık sayfasından silebilirsin.',
+        L(
+          'USD Getiri verisi olmadığı için aradaki bedelsizler ayıklanamadı: bedelsizde artan lotlar alış gibi görünebilir. Böyle bir işlem varsa varlık sayfasından silebilirsin.',
+          'Without USD Getiri data, bonus issues in between could not be filtered out: lots added by a bonus issue may look like buys. You can delete such a transaction on the asset page.',
+        ),
       );
     }
   }
@@ -309,13 +330,25 @@ export function parseScriptableTexts(
     if (trades.length > before) {
       notes.push(
         hadHistory
-          ? "Ne Alayım'daki güncel lotlar kayıtlardan farklı olan kalemler bugünkü (son bilinen) fiyatla eklendi."
-          : "Ne Alayım'da işlem geçmişi olmadığı için eldeki lotlar bugün, son bilinen fiyatla alınmış sayıldı (maliyet bilinmiyor). Gerçek alış fiyatlarını biliyorsan bu işlemleri silip doğrusunu ekleyebilirsin.",
+          ? L(
+              "Ne Alayım'daki güncel lotlar kayıtlardan farklı olan kalemler bugünkü (son bilinen) fiyatla eklendi.",
+              'Items whose current Ne Alayım lots differ from the records were added at today’s (last known) price.',
+            )
+          : L(
+              "Ne Alayım'da işlem geçmişi olmadığı için eldeki lotlar bugün, son bilinen fiyatla alınmış sayıldı (maliyet bilinmiyor). Gerçek alış fiyatlarını biliyorsan bu işlemleri silip doğrusunu ekleyebilirsin.",
+              'Ne Alayım has no trade history, so current lots were counted as bought today at the last known price (cost unknown). If you know the real buy prices, delete these transactions and add the correct ones.',
+            ),
       );
     }
   }
 
-  if (skippedNoPrice > 0) notes.push(`Fiyatı bilinmeyen ${skippedNoPrice} lot değişikliği atlandı.`);
+  if (skippedNoPrice > 0)
+    notes.push(
+      L(
+        `Fiyatı bilinmeyen ${skippedNoPrice} lot değişikliği atlandı.`,
+        `Skipped ${skippedNoPrice} lot changes with unknown prices.`,
+      ),
+    );
 
   // İşlemlere çevir
   const transactions: Transaction[] = [];
@@ -356,7 +389,13 @@ export function parseScriptableTexts(
     });
     counts[tr.book] = (counts[tr.book] ?? 0) + 1;
   }
-  if (noRate > 0) notes.push(`Dolar kuru bilinmediği için ${noRate} altın işlemi atlandı.`);
+  if (noRate > 0)
+    notes.push(
+      L(
+        `Dolar kuru bilinmediği için ${noRate} altın işlemi atlandı.`,
+        `Skipped ${noRate} gold trades with an unknown USD/TRY rate.`,
+      ),
+    );
 
   // Hedef oranlar: Ne Alayım'ın BIST + altın listesi
   const targets: Record<string, number> = {};
@@ -374,7 +413,10 @@ export function parseScriptableTexts(
     ];
     if (sep.length && Object.keys(targets).length) {
       notes.push(
-        "Ne Alayım'da ABD ve BES hedefleri ayrı hesaplandığı için alınmadı; GENIUS tüm portföyü birlikte dengeler. İstersen Ne alayım? ekranında ekleyebilirsin.",
+        L(
+          "Ne Alayım'da ABD ve BES hedefleri ayrı hesaplandığı için alınmadı; GENIUS tüm portföyü birlikte dengeler. İstersen Ne alayım? ekranında ekleyebilirsin.",
+          'US and pension fund targets were not imported because Ne Alayım calculates them separately; GENIUS rebalances the whole portfolio together. You can add them on the What to buy? screen.',
+        ),
       );
     }
   }
@@ -396,8 +438,9 @@ export function parseScriptableTexts(
 
 /** "BIST 12 · ABD 3 · Altın 2" */
 export function describeCounts(counts: Partial<Record<Book, number>>): string {
-  return (Object.keys(BOOK_NAMES) as Book[])
+  const names = BOOK_NAMES();
+  return (Object.keys(names) as Book[])
     .filter((b) => counts[b])
-    .map((b) => `${BOOK_NAMES[b]} ${counts[b]}`)
+    .map((b) => `${names[b]} ${counts[b]}`)
     .join(' · ');
 }

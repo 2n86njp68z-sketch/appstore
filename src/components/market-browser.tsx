@@ -20,7 +20,7 @@ import { openGrafik } from '@/components/compare-button';
 import { CompanyLogo } from '@/components/company-logo';
 import { pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
-import { commodityInfo, displaySymbol } from '@/lib/assets';
+import { commodityInfo, displaySymbol, unitLabel } from '@/lib/assets';
 import { paletteFor } from '@/lib/donut';
 import { formatAssetPrice, formatNumber, formatPct, formatPrice, trUpper } from '@/lib/format';
 import { fetchGrafikCatalog, GRAFIK_URL, portfolioCompareLink } from '@/lib/grafik';
@@ -37,6 +37,7 @@ import {
 import { resolveAssetQuote } from '@/lib/portfolio';
 import { fetchAnyQuotes } from '@/lib/prices';
 import type { AssetKind, AssetQuote, RawQuote } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
 /**
  * Piyasalar: ana sayfanın altındaki "+" düğmesiyle açılan sayfanın içeriği. Arama, bölümler (Karşılaştır,
@@ -144,53 +145,133 @@ type SectionDef = { subtitle: string; group: string } & (
 const SECTION_DEFS: SectionDef[] = [
   {
     key: 'compare',
-    title: COMPARE_LINKS.title,
+    get title() {
+      return COMPARE_LINKS.title;
+    },
     links: true,
-    group: 'Araçlar',
-    subtitle: 'Getirileri aynı grafikte gör',
+    get group() {
+      return L('Araçlar', 'Tools');
+    },
+    get subtitle() {
+      return L('Getirileri aynı grafikte gör', 'See returns on one chart');
+    },
   },
   {
     key: 'bist',
-    title: 'Borsa İstanbul',
+    get title() {
+      return MARKETS.bist.title;
+    },
     kind: 'bist',
     market: 'bist',
-    group: 'Türkiye',
-    subtitle: 'Türk hisseleri',
+    get group() {
+      return L('Türkiye', 'Turkey');
+    },
+    get subtitle() {
+      return L('Türk hisseleri', 'Turkish stocks');
+    },
   },
-  { key: 'fund', title: 'TEFAS', kind: 'fund', market: 'fund', group: 'Türkiye', subtitle: 'Yatırım fonları' },
-  { key: 'bes', title: 'BES', kind: 'bes', market: 'bes', group: 'Türkiye', subtitle: 'Emeklilik fonları' },
+  {
+    key: 'fund',
+    title: 'TEFAS',
+    kind: 'fund',
+    market: 'fund',
+    get group() {
+      return L('Türkiye', 'Turkey');
+    },
+    get subtitle() {
+      return L('Yatırım fonları', 'Mutual funds');
+    },
+  },
+  {
+    key: 'bes',
+    title: 'BES',
+    kind: 'bes',
+    market: 'bes',
+    get group() {
+      return L('Türkiye', 'Turkey');
+    },
+    get subtitle() {
+      return L('Emeklilik fonları', 'Pension funds');
+    },
+  },
   {
     key: 'eurobond',
     title: 'Eurobond',
     kind: 'eurobond',
     market: 'eurobond',
-    group: 'Türkiye',
-    subtitle: 'T.C. Hazine tahvilleri',
+    get group() {
+      return L('Türkiye', 'Turkey');
+    },
+    get subtitle() {
+      return L('T.C. Hazine tahvilleri', 'Turkish Treasury bonds');
+    },
   },
-  { key: 'us', title: 'NYSE ve NASDAQ', kind: 'us', market: 'us', group: 'ABD', subtitle: 'ABD hisseleri' },
-  { key: 'etf', title: 'ABD ETF', kind: 'etf', market: 'etf', group: 'ABD', subtitle: 'Borsa yatırım fonları' },
+  {
+    key: 'us',
+    get title() {
+      return MARKETS.us.title;
+    },
+    kind: 'us',
+    market: 'us',
+    get group() {
+      return L('ABD', 'United States');
+    },
+    get subtitle() {
+      return L('ABD hisseleri', 'US stocks');
+    },
+  },
+  {
+    key: 'etf',
+    get title() {
+      return MARKETS.etf.title;
+    },
+    kind: 'etf',
+    market: 'etf',
+    get group() {
+      return L('ABD', 'United States');
+    },
+    get subtitle() {
+      return L('Borsa yatırım fonları', 'Exchange-traded funds');
+    },
+  },
   {
     key: 'metal',
-    title: 'Emtia',
+    get title() {
+      return MARKETS.metal.title;
+    },
     kind: 'metal',
     market: 'metal',
-    group: 'Emtia ve kripto',
-    subtitle: 'Altın, gümüş, platin, petrol',
+    get group() {
+      return L('Emtia ve kripto', 'Commodities & crypto');
+    },
+    get subtitle() {
+      return L('Altın, gümüş, platin, petrol', 'Gold, silver, platinum, oil');
+    },
   },
   {
     key: 'crypto',
-    title: 'Kripto',
+    get title() {
+      return MARKETS.crypto.title;
+    },
     kind: 'crypto',
     market: 'crypto',
-    group: 'Emtia ve kripto',
+    get group() {
+      return L('Emtia ve kripto', 'Commodities & crypto');
+    },
     subtitle: 'Bitcoin, Ethereum, Solana',
   },
   {
     key: 'cash',
-    title: OVERVIEW.cash.title,
+    get title() {
+      return OVERVIEW.cash.title;
+    },
     overview: 'cash',
-    group: 'Nakit ve döviz',
-    subtitle: 'Türk lirası, dolar ve euro',
+    get group() {
+      return L('Nakit ve döviz', 'Cash & FX');
+    },
+    get subtitle() {
+      return L('Türk lirası, dolar ve euro', 'Turkish lira, dollar and euro');
+    },
   },
 ];
 
@@ -425,17 +506,20 @@ export function MarketBrowser() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Ara: hisse, fon, kripto, döviz…"
+          placeholder={L('Ara: hisse, fon, kripto, döviz…', 'Search: stocks, funds, crypto, FX…')}
           placeholderTextColor={c.textTertiary}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
           clearButtonMode="while-editing"
           style={[Type.body, styles.searchInput, { color: c.text }, NO_OUTLINE]}
-          accessibilityLabel="Ara"
+          accessibilityLabel={L('Ara', 'Search')}
         />
         {searching && Platform.OS !== 'ios' && (
-          <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Aramayı temizle">
+          <Pressable
+            onPress={() => setQuery('')}
+            hitSlop={10}
+            accessibilityLabel={L('Aramayı temizle', 'Clear search')}>
             <Text style={[Type.bodyStrong, { color: c.textSecondary }]}>✕</Text>
           </Pressable>
         )}
@@ -508,11 +592,14 @@ export function MarketBrowser() {
         ListFooterComponent={
           noResults ? (
             <View style={styles.fallback}>
-              <Text style={[Type.body, { color: c.textSecondary }]}>Sonuç bulunamadı.</Text>
+              <Text style={[Type.body, { color: c.textSecondary }]}>{L('Sonuç bulunamadı.', 'No results.')}</Text>
               {fallbackMarkets.map((m) => (
                 <Pressable key={m} onPress={() => openStock(m, fallbackCode)} hitSlop={6} accessibilityRole="button">
                   <Text style={[Type.bodyStrong, styles.fallbackLink, { color: c.link }]}>
-                    {`${fallbackCode} kodunu ${MARKETS[m].title}'e ekle ›`}
+                    {L(
+                      `${fallbackCode} kodunu ${MARKETS[m].title}'e ekle ›`,
+                      `Add ${fallbackCode} to ${MARKETS[m].title} ›`,
+                    )}
                   </Text>
                 </Pressable>
               ))}
@@ -615,13 +702,16 @@ function PortfolioCompareRow() {
     };
   }, []);
   const link = portfolioCompareLink(holdings, catalog);
+  const pct = link ? Math.round(link.coverage * 100) : 0;
+  const share = link && link.coverage < 0.995 ? L(` · portföyün %${pct}'i`, ` · ${pct}% of portfolio`) : '';
   const subtitle = link
-    ? `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · temettü dahil, S&P 500 ve altınla${
-        link.coverage < 0.995 ? ` · portföyün %${Math.round(link.coverage * 100)}'i` : ''
-      }`
+    ? L(
+        `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · temettü dahil, S&P 500 ve altınla${share}`,
+        `${link.holdings.length} assets as one portfolio, today's weights · dividends included, vs S&P 500 and gold${share}`,
+      )
     : holdings.length === 0
-      ? 'Önce portföye varlık ekle'
-      : 'Portföyündeki varlıklar Grafik listesinde yok';
+      ? L('Önce portföye varlık ekle', 'Add assets to your portfolio first')
+      : L('Portföyündeki varlıklar Grafik listesinde yok', 'Your assets are not in the Grafik list');
   return (
     <Pressable
       onPress={async () => {
@@ -629,12 +719,12 @@ function PortfolioCompareRow() {
       }}
       disabled={!link}
       accessibilityRole="link"
-      accessibilityLabel={`Portföyümü karşılaştır: ${subtitle}`}
+      accessibilityLabel={`${L('Portföyümü karşılaştır', 'Compare my portfolio')}: ${subtitle}`}
       style={({ pressed }) => [styles.row, { opacity: link ? (pressed ? 0.6 : 1) : 0.55 }]}>
       <CompareMark size={34} />
       <View style={styles.rowMain}>
         <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
-          Portföyümü karşılaştır
+          {L('Portföyümü karşılaştır', 'Compare my portfolio')}
         </Text>
         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
           {subtitle}
@@ -647,7 +737,7 @@ function PortfolioCompareRow() {
 
 function ExternalIcon({ color }: { color: string }) {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" accessibilityLabel="Tarayıcıda açılır">
+    <Svg width={18} height={18} viewBox="0 0 24 24" accessibilityLabel={L('Tarayıcıda açılır', 'Opens in browser')}>
       <Path
         d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
         stroke={color}
@@ -744,7 +834,10 @@ const StockRow = memo(function StockRow({
   const def = MARKETS[market];
   const commodity = market === 'metal' ? commodityInfo(stock.code) : undefined;
   const subtitle = commodity
-    ? `${commodity.currency === 'USD' ? 'Dolar' : 'TL'} bazında · ${commodity.unit}`
+    ? L(
+        `${commodity.currency === 'USD' ? 'Dolar' : 'TL'} bazında · ${unitLabel(commodity.unit)}`,
+        `In ${commodity.currency === 'USD' ? 'USD' : 'TRY'} · per ${unitLabel(commodity.unit)}`,
+      )
     : stock.name;
   return (
     <Pressable

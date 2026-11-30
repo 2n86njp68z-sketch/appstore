@@ -1,3 +1,5 @@
+import { L } from './i18n';
+
 /**
  * Yıllık getiri (XIRR): para giriş-çıkışlarının tarihlerini hesaba katan yıllık bileşik getiri.
  * Alışlar eksi, satışlar ve temettüler artı, bugünkü değer bugün tarihli artı akış olarak girer.
@@ -77,10 +79,12 @@ export function xirr(flows: CashFlow[], minDays = XIRR_MIN_DAYS): XirrResult | u
 
 /** "2 yıl 3 ay", "5 ay", "40 gün" */
 export function formatPeriod(days: number): string {
-  if (days < 60) return `${Math.round(days)} gün`;
+  if (days < 60) return L(`${Math.round(days)} gün`, `${Math.round(days)} days`);
   const months = Math.round(days / 30.4375);
   const y = Math.floor(months / 12);
   const m = months % 12;
-  if (y === 0) return `${m} ay`;
-  return m === 0 ? `${y} yıl` : `${y} yıl ${m} ay`;
+  const yr = L(`${y} yıl`, `${y} yr`);
+  const mo = L(`${m} ay`, `${m} mo`);
+  if (y === 0) return mo;
+  return m === 0 ? yr : `${yr} ${mo}`;
 }

@@ -8,7 +8,7 @@ import { pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { displaySymbol, kindInfo, quantityUnit } from '@/lib/assets';
 import { confirmAsync, notify } from '@/lib/dialog';
-import { formatMoney, formatNumber, formatQuantity, parseDecimal, todayIso } from '@/lib/format';
+import { formatMoney, formatNumber, formatPct, formatQuantity, parseDecimal, todayIso } from '@/lib/format';
 import {
   planBuy,
   planRebalance,
@@ -18,29 +18,41 @@ import {
   type RebalanceResult,
 } from '@/lib/rebalance';
 import type { Holding } from '@/lib/types';
+import { isEn, L } from '@/lib/i18n';
 
 type Mode = 'buy' | 'rebalance' | 'withdraw';
 
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'buy', label: 'Nakit ekle' },
-  { value: 'rebalance', label: 'Dengele' },
-  { value: 'withdraw', label: 'Nakit çek' },
+const MODES = (): { value: Mode; label: string }[] => [
+  { value: 'buy', label: L('Nakit ekle', 'Add cash') },
+  { value: 'rebalance', label: L('Dengele', 'Rebalance') },
+  { value: 'withdraw', label: L('Nakit çek', 'Withdraw') },
 ];
 
-const MODE_HINT: Record<Mode, string> = {
-  buy: 'Eklediğin nakitle, satış yapmadan hedefine en çok yaklaştıran alımlar.',
-  rebalance: 'Nakit eklemeden: hedefin üstündekileri sat, gelirle altındakileri al.',
-  withdraw: 'Çekmen gereken tutar için, kalan portföy hedefe en yakın kalacak satışlar.',
-};
+const MODE_HINT = (): Record<Mode, string> => ({
+  buy: L(
+    'Eklediğin nakitle, satış yapmadan hedefine en çok yaklaştıran alımlar.',
+    'Buys with your new cash that get you closest to target without selling.',
+  ),
+  rebalance: L(
+    'Nakit eklemeden: hedefin üstündekileri sat, gelirle altındakileri al.',
+    'No new cash: sell what is above target and buy what is below with the proceeds.',
+  ),
+  withdraw: L(
+    'Çekmen gereken tutar için, kalan portföy hedefe en yakın kalacak satışlar.',
+    'Sales that raise the amount you need while keeping the rest closest to target.',
+  ),
+});
 
-const pct = (x: number) => `%${formatNumber(x * 100, 1, 1)}`;
+const pct = (x: number) => formatPct(x * 100, { signed: false, decimals: 1 });
 
 /** Portföy dengeleme: hedef oranlar ve "Ne alayım?" hesabı. */
 export default function RebalanceScreen() {
   const c = useColors();
   const { holdings, targets, setTargets, addTransaction } = usePortfolio();
-  const open = useMemo(() => holdings.filter((h) => h.quantity > 0 && (h.views.TRY?.value ?? 0) > 0), [holdings]);
-  const total = open.reduce((s, h) => s + (h.views.TRY?.value ?? 0), 0);
+  // Tutarlar Türkçede TL, İngilizcede dolar bazında
+  const CUR = isEn() ? 'USD' : 'TRY';
+  const open = useMemo(() => holdings.filter((h) => h.quantity > 0 && (h.views[CUR]?.value ?? 0) > 0), [holdings, CUR]);
+  const total = open.reduce((s, h) => s + (h.views[CUR]?.value ?? 0), 0);
   const [mode, setMode] = useState<Mode>('buy');
   const [amount, setAmount] = useState('');
   const [inputs, setInputs] = useState<Record<string, string>>(() =>
@@ -65,16 +77,24 @@ export default function RebalanceScreen() {
   const items: RebalanceItem[] = open.map((h) => ({
     key: h.key,
     label: displaySymbol(h.kind, h.symbol),
-    unitPrice: (h.views.TRY?.value ?? 0) / h.quantity,
+    unitPrice: (h.views[CUR]?.value ?? 0) / h.quantity,
     quantity: h.quantity,
     step: stepFor(h.kind, h.symbol),
   }));
 
   const calculate = () => {
-    if (targetSum <= 0) return notify('Hedef yok', 'Önce varlıkların için hedef oranları gir.');
+    if (targetSum <= 0)
+      return notify(
+        L('Hedef yok', 'No targets'),
+        L('Önce varlıkların için hedef oranları gir.', 'Enter target weights for your assets first.'),
+      );
     const t = Object.fromEntries(open.map((h) => [h.key, targetOf(h.key)]));
     const cash = parseDecimal(amount);
-    if (mode !== 'rebalance' && !(cash > 0)) return notify('Tutar', 'Eklenecek ya da çekilecek tutarı gir.');
+    if (mode !== 'rebalance' && !(cash > 0))
+      return notify(
+        L('Tutar', 'Amount'),
+        L('Eklenecek ya da çekilecek tutarı gir.', 'Enter the amount to add or withdraw.'),
+      );
     setResult(
       mode === 'buy'
         ? planBuy(items, t, cash)
@@ -90,9 +110,12 @@ export default function RebalanceScreen() {
   const apply = async () => {
     if (!trades.length) return;
     const ok = await confirmAsync(
-      'İşlemleri ekle',
-      `${trades.length} işlem bugünün tarihi ve güncel fiyatlarla portföyüne eklenecek. Gerçekte yaptığın işlemlerle aynıysa ekle.`,
-      'Ekle',
+      L('İşlemleri ekle', 'Add transactions'),
+      L(
+        `${trades.length} işlem bugünün tarihi ve güncel fiyatlarla portföyüne eklenecek. Gerçekte yaptığın işlemlerle aynıysa ekle.`,
+        `${trades.length} transactions will be added with today's date and current prices. Add them only if they match the trades you actually made.`,
+      ),
+      L('Ekle', 'Add'),
     );
     if (!ok) return;
     for (const r of trades) {
@@ -113,10 +136,10 @@ export default function RebalanceScreen() {
   if (open.length === 0) {
     return (
       <>
-        <Stack.Screen options={{ title: 'Ne alayım?' }} />
+        <Stack.Screen options={{ title: L('Ne alayım?', 'What to buy?') }} />
         <View style={[styles.empty, { backgroundColor: c.background }]}>
           <Text style={[Type.body, { color: c.textSecondary, textAlign: 'center' }]}>
-            Dengeleme için önce portföyüne varlık ekle.
+            {L('Dengeleme için önce portföyüne varlık ekle.', 'Add assets to your portfolio before rebalancing.')}
           </Text>
         </View>
       </>
@@ -125,26 +148,28 @@ export default function RebalanceScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Ne alayım?' }} />
+      <Stack.Screen options={{ title: L('Ne alayım?', 'What to buy?') }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         <Segmented
-          options={MODES}
+          options={MODES()}
           value={mode}
           onChange={(m) => {
             setMode(m);
             setResult(null);
           }}
         />
-        <Text style={[Type.subhead, styles.hint, { color: c.textSecondary }]}>{MODE_HINT[mode]}</Text>
+        <Text style={[Type.subhead, styles.hint, { color: c.textSecondary }]}>{MODE_HINT()[mode]}</Text>
 
         {mode !== 'rebalance' && (
           <View style={[styles.amountBox, { backgroundColor: c.card }]}>
             <Text style={[Type.subhead, { color: c.textSecondary }]}>
-              {mode === 'buy' ? 'Eklenecek nakit (₺)' : 'Çekilecek tutar (₺)'}
+              {mode === 'buy'
+                ? L('Eklenecek nakit (₺)', 'Cash to add ($)')
+                : L('Çekilecek tutar (₺)', 'Amount to withdraw ($)')}
             </Text>
             <TextInput
               value={amount}
@@ -156,19 +181,19 @@ export default function RebalanceScreen() {
               placeholderTextColor={c.textTertiary}
               keyboardType="decimal-pad"
               style={[Type.title, styles.amountInput, { color: c.text }]}
-              accessibilityLabel="Tutar"
+              accessibilityLabel={L('Tutar', 'Amount')}
             />
           </View>
         )}
 
         <View style={styles.headRow}>
-          <Text style={[Type.title, { color: c.text }]}>Hedef oranlar</Text>
+          <Text style={[Type.title, { color: c.text }]}>{L('Hedef oranlar', 'Target weights')}</Text>
           <Text
             style={[
               Type.subhead,
               { color: Math.abs(targetSum - 100) < 0.01 ? c.positive : targetSum > 0 ? c.warning : c.textTertiary },
             ]}>
-            Toplam %{formatNumber(targetSum, 0, 2)}
+            {L('Toplam', 'Total')} {formatPct(targetSum, { signed: false, decimals: 2 })}
           </Text>
         </View>
         <View style={styles.quickRow}>
@@ -176,13 +201,13 @@ export default function RebalanceScreen() {
             onPress={() =>
               saveInputs(
                 Object.fromEntries(
-                  open.map((h) => [h.key, formatNumber(((h.views.TRY?.value ?? 0) / total) * 100, 0, 1)]),
+                  open.map((h) => [h.key, formatNumber(((h.views[CUR]?.value ?? 0) / total) * 100, 0, 1)]),
                 ),
               )
             }
             style={[styles.quick, { backgroundColor: c.chip }]}
             accessibilityRole="button">
-            <Text style={[Type.caption, { color: c.text }]}>Şu anki oranları al</Text>
+            <Text style={[Type.caption, { color: c.text }]}>{L('Şu anki oranları al', 'Use current weights')}</Text>
           </Pressable>
           <Pressable
             onPress={() =>
@@ -190,7 +215,7 @@ export default function RebalanceScreen() {
             }
             style={[styles.quick, { backgroundColor: c.chip }]}
             accessibilityRole="button">
-            <Text style={[Type.caption, { color: c.text }]}>Eşit dağıt</Text>
+            <Text style={[Type.caption, { color: c.text }]}>{L('Eşit dağıt', 'Split equally')}</Text>
           </Pressable>
         </View>
 
@@ -199,7 +224,7 @@ export default function RebalanceScreen() {
             <TargetRow
               key={h.key}
               holding={h}
-              weight={(h.views.TRY?.value ?? 0) / total}
+              weight={(h.views[CUR]?.value ?? 0) / total}
               value={inputs[h.key] ?? ''}
               onChange={(v) => saveInputs({ ...inputs, [h.key]: v })}
               last={i === open.length - 1}
@@ -208,18 +233,21 @@ export default function RebalanceScreen() {
         </View>
         {targetSum > 0 && Math.abs(targetSum - 100) >= 0.01 && (
           <Text style={[Type.subhead, styles.note, { color: c.textTertiary }]}>
-            Toplam %100 değil; oranlar birbirine göre ölçeklenerek kullanılır.
+            {L(
+              'Toplam %100 değil; oranlar birbirine göre ölçeklenerek kullanılır.',
+              'Total is not 100%; weights are scaled relative to each other.',
+            )}
           </Text>
         )}
 
         <View style={{ marginTop: 16 }}>
-          <PrimaryButton label="Hesapla" onPress={calculate} />
+          <PrimaryButton label={L('Hesapla', 'Calculate')} onPress={calculate} />
         </View>
 
         {result && (
           <>
             <Text style={[Type.title, styles.resultTitle, { color: c.text }]}>
-              {trades.length ? 'Öneri' : 'İşlem gerekmiyor'}
+              {trades.length ? L('Öneri', 'Suggestion') : L('İşlem gerekmiyor', 'No trades needed')}
             </Text>
             {trades.length > 0 && (
               <View style={[styles.card, { backgroundColor: c.card }]}>
@@ -238,20 +266,20 @@ export default function RebalanceScreen() {
                       ]}>
                       <View style={[styles.badge, { backgroundColor: buy ? c.positiveSoft : c.negativeSoft }]}>
                         <Text style={[Type.caption, { color: buy ? c.positive : c.negative }]}>
-                          {buy ? 'AL' : 'SAT'}
+                          {buy ? L('AL', 'BUY') : L('SAT', 'SELL')}
                         </Text>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[Type.bodyStrong, { color: c.text }]}>
                           {r.label} · {formatQuantity(Math.abs(r.delta))}{' '}
-                          {h.kind === 'bist' ? 'lot' : quantityUnit(h.kind, h.symbol)}
+                          {h.kind === 'bist' ? L('lot', 'shares') : quantityUnit(h.kind, h.symbol)}
                         </Text>
                         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>
-                          {pct(r.before)} → {pct(r.after)} (hedef {pct(r.target)})
+                          {pct(r.before)} → {pct(r.after)} ({L('hedef', 'target')} {pct(r.target)})
                         </Text>
                       </View>
                       <Text style={[Type.number, { color: buy ? c.text : c.negative }]}>
-                        {formatMoney(r.amount, 'TRY')}
+                        {formatMoney(r.amount, CUR)}
                       </Text>
                     </View>
                   );
@@ -259,32 +287,44 @@ export default function RebalanceScreen() {
               </View>
             )}
             <View style={[styles.summary, { backgroundColor: c.card }]}>
-              {result.bought > 0 && <SummaryLine label="Alım" value={formatMoney(result.bought, 'TRY')} />}
-              {result.sold > 0 && <SummaryLine label="Satış" value={formatMoney(result.sold, 'TRY')} />}
-              {mode === 'buy' && <SummaryLine label="Kullanılmayan nakit" value={formatMoney(result.left, 'TRY')} />}
+              {result.bought > 0 && <SummaryLine label={L('Alım', 'Buys')} value={formatMoney(result.bought, CUR)} />}
+              {result.sold > 0 && <SummaryLine label={L('Satış', 'Sales')} value={formatMoney(result.sold, CUR)} />}
+              {mode === 'buy' && (
+                <SummaryLine label={L('Kullanılmayan nakit', 'Unused cash')} value={formatMoney(result.left, CUR)} />
+              )}
               {mode === 'withdraw' && (result.short ?? 0) > 0 && (
-                <SummaryLine label="Toplanamayan" value={formatMoney(result.short!, 'TRY')} color={c.negative} />
+                <SummaryLine
+                  label={L('Toplanamayan', 'Shortfall')}
+                  value={formatMoney(result.short!, CUR)}
+                  color={c.negative}
+                />
               )}
               {mode === 'withdraw' && result.left > 0 && (
-                <SummaryLine label="Fazladan çıkan" value={formatMoney(result.left, 'TRY')} />
+                <SummaryLine label={L('Fazladan çıkan', 'Excess raised')} value={formatMoney(result.left, CUR)} />
               )}
               {mode === 'buy' && (result.needForPerfect ?? 0) > 0 && (
                 <SummaryLine
-                  label="Satmadan tam hedef için gereken nakit"
-                  value={formatMoney(result.needForPerfect!, 'TRY', { decimals: 0 })}
+                  label={L('Satmadan tam hedef için gereken nakit', 'Cash needed to hit target without selling')}
+                  value={formatMoney(result.needForPerfect!, CUR, { decimals: 0 })}
                 />
               )}
             </View>
             {trades.length > 0 && (
               <View style={{ marginTop: 14 }}>
-                <PrimaryButton label="Bu işlemleri portföye ekle" onPress={apply} color={c.buy} />
+                <PrimaryButton
+                  label={L('Bu işlemleri portföye ekle', 'Add these trades to portfolio')}
+                  onPress={apply}
+                  color={c.buy}
+                />
               </View>
             )}
           </>
         )}
         <Text style={[Type.subhead, styles.disclaimer, { color: c.textTertiary }]}>
-          Öneriler girdiğin hedef oranlara göre yapılan matematiksel hesaptır; yatırım tavsiyesi değildir. İşlem öncesi
-          fiyatları ve komisyonu aracı kurumunda kontrol et.
+          {L(
+            'Öneriler girdiğin hedef oranlara göre yapılan matematiksel hesaptır; yatırım tavsiyesi değildir. İşlem öncesi fiyatları ve komisyonu aracı kurumunda kontrol et.',
+            'Suggestions are plain math based on your target weights, not investment advice. Check prices and fees with your broker before trading.',
+          )}
         </Text>
       </ScrollView>
     </>
@@ -316,11 +356,15 @@ function TargetRow({
           {displaySymbol(h.kind, h.symbol)}
         </Text>
         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>
-          Şu an {pct(weight)}
+          {L('Şu an', 'Now')} {pct(weight)}
           {target > 0 && Math.abs(diff) >= 0.05 && (
             <Text style={{ color: pnlColor(c, -diff) }}>
               {' '}
-              · hedefin {formatNumber(Math.abs(diff), 1, 1)} puan {diff > 0 ? 'üstünde' : 'altında'}
+              ·{' '}
+              {L(
+                `hedefin ${formatNumber(Math.abs(diff), 1, 1)} puan ${diff > 0 ? 'üstünde' : 'altında'}`,
+                `${formatNumber(Math.abs(diff), 1, 1)} pts ${diff > 0 ? 'above' : 'below'} target`,
+              )}
             </Text>
           )}
         </Text>
@@ -334,7 +378,7 @@ function TargetRow({
           placeholderTextColor={c.textTertiary}
           keyboardType="decimal-pad"
           style={[Type.bodyStrong, styles.targetInput, { color: c.text }]}
-          accessibilityLabel={`${h.symbol} hedef oranı`}
+          accessibilityLabel={L(`${h.symbol} hedef oranı`, `${h.symbol} target weight`)}
         />
       </View>
     </View>

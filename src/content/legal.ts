@@ -3,6 +3,8 @@
  * (scripts/build-legal-html.ts ile üretilen privacy.html; App Store Connect'teki gizlilik bağlantısı) gösterilir.
  */
 
+import { getLang } from '../lib/i18n';
+
 export const SITE_URL = 'https://2n86njp68z-sketch.github.io/appstore/';
 export const PRIVACY_URL = `${SITE_URL}privacy.html`;
 export const SUPPORT_URL = `${SITE_URL}support.html`;
@@ -13,9 +15,18 @@ export const DISCLAIMER =
   'yatırım danışmanlığı kapsamında değildir; yatırım tavsiyesi değildir. Fiyatlar gecikmeli olabilir ya da hata ' +
   'içerebilir. Yatırım kararlarını kendi araştırmana ve risk tercihlerine göre ver.';
 
+export const DISCLAIMER_EN =
+  'GENIUS is a portfolio tracking tool and does not provide investment advisory services. The information, ' +
+  'calculations and suggestions here are not investment advice. Prices may be delayed or contain errors. ' +
+  'Make investment decisions based on your own research and risk preferences.';
+
 export interface DataSource {
   name: string;
+  /** İngilizce sürümdeki ad (farklıysa). */
+  nameEn?: string;
   use: string;
+  /** İngilizce sürümdeki açıklama. */
+  useEn: string;
   url: string;
 }
 
@@ -23,24 +34,59 @@ export const DATA_SOURCES: DataSource[] = [
   {
     name: 'Yahoo Finance',
     use: 'BIST ve ABD hisseleri, ETF, döviz, emtia ve endeks fiyatları; geçmiş fiyatlar; ABD bölünme ve temettüleri',
+    useEn: 'BIST and US stocks, ETFs, FX, commodities and index prices; price history; US splits and dividends',
     url: 'https://finance.yahoo.com',
   },
-  { name: 'CoinGecko', use: 'Kripto para fiyatları ve geçmişi', url: 'https://www.coingecko.com' },
-  { name: 'TEFAS', use: 'Yatırım ve emeklilik (BES) fonu fiyatları', url: 'https://www.tefas.gov.tr' },
-  { name: 'Borsa İstanbul', use: 'BIST 100 getiri endeksi (temettüler dahil)', url: 'https://www.borsaistanbul.com' },
+  {
+    name: 'CoinGecko',
+    use: 'Kripto para fiyatları ve geçmişi',
+    useEn: 'Crypto prices and history',
+    url: 'https://www.coingecko.com',
+  },
+  {
+    name: 'TEFAS',
+    use: 'Yatırım ve emeklilik (BES) fonu fiyatları',
+    useEn: 'Mutual and pension (BES) fund prices',
+    url: 'https://www.tefas.gov.tr',
+  },
+  {
+    name: 'Borsa İstanbul',
+    use: 'BIST 100 getiri endeksi (temettüler dahil)',
+    useEn: 'BIST 100 total return index (dividends included)',
+    url: 'https://www.borsaistanbul.com',
+  },
   {
     name: 'Türkiye Cumhuriyet Merkez Bankası',
+    nameEn: 'Central Bank of the Republic of Türkiye',
     use: 'TÜFE aylık değişimleri (enflasyon karşılaştırması)',
+    useEn: 'Monthly CPI changes (inflation comparison)',
     url: 'https://www.tcmb.gov.tr',
   },
-  { name: 'OECD', use: 'TÜFE (TCMB verisine ulaşılamazsa yedek)', url: 'https://data.oecd.org' },
+  {
+    name: 'OECD',
+    use: 'TÜFE (TCMB verisine ulaşılamazsa yedek)',
+    useEn: 'CPI (fallback when CBRT data is unavailable)',
+    url: 'https://data.oecd.org',
+  },
   {
     name: 'İş Yatırım',
     use: 'BIST şirketlerinin bedelsiz sermaye artırımı ve temettü kayıtları',
+    useEn: 'Bonus issues and dividend records of BIST companies',
     url: 'https://www.isyatirim.com.tr',
   },
-  { name: 'Ziraat Bankası', use: 'Hazine eurobond fiyatları ve getirileri', url: 'https://www.ziraatbank.com.tr' },
-  { name: 'Şirketlerin web siteleri', use: 'Hisse ve ETF logoları', url: 'https://www.kap.org.tr' },
+  {
+    name: 'Ziraat Bankası',
+    use: 'Hazine eurobond fiyatları ve getirileri',
+    useEn: 'Turkish Treasury Eurobond prices and yields',
+    url: 'https://www.ziraatbank.com.tr',
+  },
+  {
+    name: 'Şirketlerin web siteleri',
+    nameEn: 'Company websites',
+    use: 'Hisse ve ETF logoları',
+    useEn: 'Stock and ETF logos',
+    url: 'https://www.kap.org.tr',
+  },
 ];
 
 export interface LegalSection {
@@ -96,6 +142,63 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [`Bu metin değişirse güncel hâli bu sayfada yayınlanır. Son güncelleme: ${LEGAL_UPDATED}.`],
   },
 ];
+
+export const PRIVACY_SECTIONS_EN: LegalSection[] = [
+  {
+    title: 'Summary',
+    paragraphs: [
+      'GENIUS does not ask you to create an account and does not collect personal data. Your transactions, target weights, price alerts and settings are stored only on your own device and are never sent to the developer or anyone else. The app has no ads, analytics or tracking.',
+    ],
+  },
+  {
+    title: 'Data stored on your device',
+    paragraphs: [
+      'Your trades, manually entered prices, portfolio names, rebalancing targets, price alerts, chosen currency and language, and the latest fetched prices are kept in the app’s local storage on your device. Deleting the app deletes this data too.',
+      'Summary text for the home screen widget, such as portfolio value and daily change, is kept in an area shared by the app and the widget on your device (App Group).',
+    ],
+  },
+  {
+    title: 'Requests for price data',
+    paragraphs: [
+      'To show current and past prices, the app sends requests directly to the services listed under "Data sources" below. These requests contain only the code of the asset being priced (e.g. THYAO.IS, bitcoin, a fund code) and a date range; your quantities, amounts and personal details are never sent.',
+      'As with any internet request, these services can see your IP address and which assets were priced. That information is subject to their own privacy policies.',
+    ],
+  },
+  {
+    title: 'Notifications',
+    paragraphs: [
+      'Price alerts are created as local notifications on your device. No server is used; you can turn notification permission off any time in iPhone Settings.',
+    ],
+  },
+  {
+    title: 'Backup and import',
+    paragraphs: [
+      'When you export a backup, the file is saved only where you choose (e.g. Files, iCloud Drive, AirDrop). Restoring a backup and importing Scriptable data read the selected file on your device; the file is never sent to a server.',
+    ],
+  },
+  {
+    title: 'Web version',
+    paragraphs: [
+      'The web version is published on GitHub Pages. Prices are read from files prepared alongside the site; the data you enter stays only in your browser’s local storage. GitHub may keep technical access logs (e.g. IP address).',
+    ],
+  },
+  {
+    title: 'Children',
+    paragraphs: ['The app is not directed at children and does not knowingly collect personal data from anyone.'],
+  },
+  {
+    title: 'Changes',
+    paragraphs: [
+      `If this policy changes, the current version is published on this page. Last updated: ${LEGAL_UPDATED}.`,
+    ],
+  },
+];
+
+/** Uygulamadaki dile göre metinler. */
+export const disclaimerText = () => (getLang() === 'en' ? DISCLAIMER_EN : DISCLAIMER);
+export const privacySections = () => (getLang() === 'en' ? PRIVACY_SECTIONS_EN : PRIVACY_SECTIONS);
+export const sourceName = (s: DataSource) => (getLang() === 'en' ? (s.nameEn ?? s.name) : s.name);
+export const sourceUse = (s: DataSource) => (getLang() === 'en' ? s.useEn : s.use);
 
 export const SUPPORT_SECTIONS: LegalSection[] = [
   {

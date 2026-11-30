@@ -4,48 +4,42 @@ import { CommodityIcon, FlagIcon } from '@/components/asset-icon';
 import { pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import type { BenchKey, BenchmarkResult } from '@/lib/benchmarks';
 import { formatMoney, formatPct } from '@/lib/format';
-
-const MONTHS = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
+import { L, monthYearLabel } from '@/lib/i18n';
 
 function monthLabel(ym?: string): string {
-  if (!ym) return '';
-  const [y, m] = ym.split('-').map(Number);
-  return `${MONTHS[m - 1]} ${y}`;
+  return ym ? monthYearLabel(ym) : '';
 }
 
-const baseLabel = (r: BenchmarkResult) => (r.currency && r.currency !== 'TRY' ? `${r.currency} bazında` : 'TL bazında');
+const baseLabel = (r: BenchmarkResult) =>
+  r.currency && r.currency !== 'TRY' ? L(`${r.currency} bazında`, `in ${r.currency}`) : L('TL bazında', 'in TRY');
 
-const INFO: Record<BenchKey, { title: string; sub: (r: BenchmarkResult) => string; worth: string }> = {
+type BenchInfo = { title: string; sub: (r: BenchmarkResult) => string; worth: string };
+const INFO = (): Record<BenchKey, BenchInfo> => ({
   bist100: {
     title: 'BIST 100',
-    sub: () => 'Getiri endeksi · temettüler dahil',
-    worth: 'BIST 100 alsaydın',
+    sub: () => L('Getiri endeksi · temettüler dahil', 'Total return index · dividends included'),
+    worth: L('BIST 100 alsaydın', 'Had you bought BIST 100'),
   },
   sp500tr: {
     title: 'S&P 500',
-    sub: (r) => `Total Return · temettüler dahil · ${baseLabel(r)}`,
-    worth: 'S&P 500 alsaydın',
+    sub: (r) => `Total Return · ${L('temettüler dahil', 'dividends included')} · ${baseLabel(r)}`,
+    worth: L('S&P 500 alsaydın', 'Had you bought the S&P 500'),
   },
-  gold: { title: 'Altın', sub: (r) => `Total Return · ons altın · ${baseLabel(r)}`, worth: 'Altın alsaydın' },
+  gold: {
+    title: L('Altın', 'Gold'),
+    sub: (r) => `Total Return · ${L('ons altın', 'gold ounce')} · ${baseLabel(r)}`,
+    worth: L('Altın alsaydın', 'Had you bought gold'),
+  },
   cpi: {
-    title: 'Enflasyon',
-    sub: (r) => `TÜİK TÜFE · ${monthLabel(r.asOf)} verisine kadar${r.partial ? ' (sonraki alışlar hariç)' : ''}`,
-    worth: 'Enflasyon kadar artsaydı',
+    title: L('Enflasyon', 'Inflation (Turkey)'),
+    sub: (r) =>
+      L(
+        `TÜİK TÜFE · ${monthLabel(r.asOf)} verisine kadar${r.partial ? ' (sonraki alışlar hariç)' : ''}`,
+        `TurkStat CPI · data up to ${monthLabel(r.asOf)}${r.partial ? ' (later buys excluded)' : ''}`,
+      ),
+    worth: L('Enflasyon kadar artsaydı', 'Had it grown with inflation'),
   },
-};
+});
 
 function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
   if (k === 'bist100') return <FlagIcon code="TR" size={size} />;
@@ -68,12 +62,14 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
   return (
     <View>
       <View style={styles.header}>
-        <Text style={[Type.title, { color: c.text }]}>Karşılaştırma</Text>
-        <Text style={[Type.subhead, { color: c.textTertiary }]}>Aynı gün, aynı tutarla</Text>
+        <Text style={[Type.title, { color: c.text }]}>{L('Karşılaştırma', 'Benchmarks')}</Text>
+        <Text style={[Type.subhead, { color: c.textTertiary }]}>
+          {L('Aynı gün, aynı tutarla', 'Same days, same amounts')}
+        </Text>
       </View>
       <View style={[styles.card, { backgroundColor: c.card }]}>
         {results.map((r, i) => {
-          const info = INFO[r.key];
+          const info = INFO()[r.key];
           const color = pnlColor(c, r.diffPct);
           return (
             <View
@@ -86,8 +82,14 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
                 {r.missing ? (
                   <Text style={[Type.subhead, styles.sub, { color: c.textTertiary }]}>
                     {r.key === 'cpi'
-                      ? 'Alışların bu tarihten sonra; enflasyon verisi henüz yok'
-                      : 'Getiri endeksi verisi şu an alınamadı; yenileyince gelir'}
+                      ? L(
+                          'Alışların bu tarihten sonra; enflasyon verisi henüz yok',
+                          'Your buys are after this date; no inflation data yet',
+                        )
+                      : L(
+                          'Getiri endeksi verisi şu an alınamadı; yenileyince gelir',
+                          'Index data could not be loaded; pull to refresh',
+                        )}
                   </Text>
                 ) : (
                   <Text style={[Type.subhead, styles.sub, styles.tabular, { color: c.textTertiary }]}>
@@ -105,9 +107,10 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
         })}
       </View>
       <Text style={[Type.subhead, styles.note, { color: c.textTertiary }]}>
-        Her alışın, aynı gün aynı tutarla bu ölçüte yatırılmış gibi hesaplanır. Yüzde, portföyünün ne kadar önde (+) ya
-        da geride (−) olduğunu gösterir; TL ve dolarda aynıdır (ikisi de bugünkü kurla değerlenir), tutarlar seçili para
-        biriminde.
+        {L(
+          'Her alışın, aynı gün aynı tutarla bu ölçüte yatırılmış gibi hesaplanır. Yüzde, portföyünün ne kadar önde (+) ya da geride (−) olduğunu gösterir; TL ve dolarda aynıdır (ikisi de bugünkü kurla değerlenir), tutarlar seçili para biriminde.',
+          'Each buy is treated as if the same amount had been invested in the benchmark on the same day. The percentage shows how far your portfolio is ahead (+) or behind (−).',
+        )}
       </Text>
     </View>
   );

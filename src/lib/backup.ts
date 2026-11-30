@@ -1,5 +1,6 @@
 import { ASSET_KINDS } from './assets';
 import type { DisplayCurrency, Transaction } from './types';
+import { L } from './i18n';
 
 /**
  * Yedek dosyası: işlemler, elle girilen fiyatlar ve ayarlar. Uygulama verileri yalnız cihazda durduğu
@@ -59,14 +60,23 @@ export function parseBackup(text: string): ParsedBackup {
   try {
     json = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'Dosya okunamadı: geçerli bir yedek dosyası değil.' };
+    return {
+      ok: false,
+      error: L('Dosya okunamadı: geçerli bir yedek dosyası değil.', 'Could not read the file: not a valid backup.'),
+    };
   }
   const x = json as Partial<BackupData>;
   if (!x || x.app !== BACKUP_APP || !Array.isArray(x.transactions)) {
-    return { ok: false, error: 'Bu dosya bir GENIUS yedeği değil.' };
+    return { ok: false, error: L('Bu dosya bir GENIUS yedeği değil.', 'This file is not a GENIUS backup.') };
   }
   if (typeof x.version === 'number' && x.version > BACKUP_VERSION) {
-    return { ok: false, error: 'Yedek uygulamanın daha yeni bir sürümüyle alınmış; önce uygulamayı güncelle.' };
+    return {
+      ok: false,
+      error: L(
+        'Yedek uygulamanın daha yeni bir sürümüyle alınmış; önce uygulamayı güncelle.',
+        'The backup was made with a newer app version; update the app first.',
+      ),
+    };
   }
   const transactions = x.transactions.filter(validTransaction);
   const manualPrices: Record<string, number> = {};

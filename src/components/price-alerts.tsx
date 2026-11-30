@@ -8,18 +8,28 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { requestNotificationPermission } from '@/lib/alert-task';
 import { alertsFor, describeAlert, type PriceAlert } from '@/lib/alerts';
 import { assetCurrency } from '@/lib/assets';
-import { currencySymbol, formatAssetPrice, formatPct, parseDecimal, priceDecimals, toInputString } from '@/lib/format';
+import {
+  currencySymbol,
+  formatAssetPrice,
+  formatPct,
+  formatTrDate,
+  parseDecimal,
+  priceDecimals,
+  toInputString,
+} from '@/lib/format';
 import type { AssetKind } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
-const OPS: { value: PriceAlert['op']; label: string }[] = [
-  { value: 'above', label: 'Üstüne çıkınca' },
-  { value: 'below', label: 'Altına inince' },
+const OPS = (): { value: PriceAlert['op']; label: string }[] => [
+  { value: 'above', label: L('Üstüne çıkınca', 'Rises above') },
+  { value: 'below', label: L('Altına inince', 'Falls below') },
 ];
 
 const trDateTime = (ms: number) => {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const iso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${formatTrDate(iso)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
 /** Tek alarm satırı: koşul, uzaklık ya da tetiklenme, aç/kapa ve sil. */
@@ -42,11 +52,11 @@ export function AlertRow({
     currentPrice != null && currentPrice > 0 ? ((a.price - currentPrice) / currentPrice) * 100 : undefined;
   let sub: string;
   if (a.triggeredAt) {
-    sub = `Çaldı: ${trDateTime(a.triggeredAt)}${a.triggeredPrice ? ` · ${formatAssetPrice(a.kind, a.triggeredPrice, cur)}` : ''}`;
-  } else if (!a.active) sub = 'Kapalı';
+    sub = `${L('Çaldı', 'Triggered')}: ${trDateTime(a.triggeredAt)}${a.triggeredPrice ? ` · ${formatAssetPrice(a.kind, a.triggeredPrice, cur)}` : ''}`;
+  } else if (!a.active) sub = L('Kapalı', 'Off');
   else if (distance != null)
-    sub = `Şu an ${formatAssetPrice(a.kind, currentPrice!, cur)} · ${formatPct(distance, { signed: true, decimals: 1 })} uzakta`;
-  else sub = 'Bekliyor';
+    sub = `${L('Şu an', 'Now')} ${formatAssetPrice(a.kind, currentPrice!, cur)} · ${formatPct(distance, { signed: true, decimals: 1 })} ${L('uzakta', 'away')}`;
+  else sub = L('Bekliyor', 'Waiting');
   return (
     <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
       <View style={[styles.opBadge, { backgroundColor: a.op === 'above' ? c.positiveSoft : c.negativeSoft }]}>
@@ -74,13 +84,16 @@ export function AlertRow({
         onValueChange={(v) => setAlertActive(a.id, v)}
         trackColor={{ true: c.tint }}
         thumbColor="#FFFFFF"
-        accessibilityLabel={`${text} alarmı ${a.active ? 'açık' : 'kapalı'}`}
+        accessibilityLabel={L(
+          `${text} alarmı ${a.active ? 'açık' : 'kapalı'}`,
+          `${text} alert ${a.active ? 'on' : 'off'}`,
+        )}
       />
       <Pressable
         onPress={() => removeAlert(a.id)}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={`${text} alarmını sil`}>
+        accessibilityLabel={L(`${text} alarmını sil`, `Delete ${text} alert`)}>
         <Svg width={18} height={18} viewBox="0 0 24 24">
           <Path
             d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"
@@ -106,7 +119,7 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
   const [op, setOp] = useState<PriceAlert['op']>('above');
   const [input, setInput] = useState('');
   const [error, setError] = useState<string>();
-  const unit = kind === 'eurobond' ? ' (100 nominal)' : '';
+  const unit = kind === 'eurobond' ? L(' (100 nominal)', ' (per 100 nominal)') : '';
 
   const start = () => {
     setOp('above');
@@ -117,12 +130,18 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
 
   const save = async () => {
     const level = parseDecimal(input);
-    if (!(level > 0)) return setError('Geçerli bir fiyat yaz.');
+    if (!(level > 0)) return setError(L('Geçerli bir fiyat yaz.', 'Enter a valid price.'));
     if (price != null && (op === 'above' ? price >= level : price <= level)) {
       return setError(
         op === 'above'
-          ? 'Fiyat zaten bu seviyenin üstünde; daha yüksek bir seviye yaz ya da "Altına inince"yi seç.'
-          : 'Fiyat zaten bu seviyenin altında; daha düşük bir seviye yaz ya da "Üstüne çıkınca"yı seç.',
+          ? L(
+              'Fiyat zaten bu seviyenin üstünde; daha yüksek bir seviye yaz ya da "Altına inince"yi seç.',
+              'The price is already above this level; enter a higher level or choose "Falls below".',
+            )
+          : L(
+              'Fiyat zaten bu seviyenin altında; daha düşük bir seviye yaz ya da "Üstüne çıkınca"yı seç.',
+              'The price is already below this level; enter a lower level or choose "Rises above".',
+            ),
       );
     }
     addAlert({ kind, symbol, op, price: level });
@@ -136,11 +155,13 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
         right={
           !open ? (
             <Pressable onPress={start} hitSlop={8} accessibilityRole="button">
-              <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>+ Alarm kur</Text>
+              <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>
+                {L('+ Alarm kur', '+ Set alert')}
+              </Text>
             </Pressable>
           ) : undefined
         }>
-        Fiyat alarmı
+        {L('Fiyat alarmı', 'Price alert')}
       </SectionTitle>
       {(mine.length > 0 || open) && (
         <Card style={{ paddingVertical: mine.length ? 4 : 0 }}>
@@ -159,7 +180,7 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
                 styles.form,
                 mine.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
               ]}>
-              <Segmented options={OPS} value={op} onChange={setOp} />
+              <Segmented options={OPS()} value={op} onChange={setOp} />
               <View style={[styles.inputBox, { borderColor: c.border, backgroundColor: c.background }]}>
                 <Text style={[Type.headline, { color: c.textSecondary }]}>{currencySymbol(cur)}</Text>
                 <TextInput
@@ -169,24 +190,30 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
                     setError(undefined);
                   }}
                   keyboardType="decimal-pad"
-                  placeholder="Fiyat"
+                  placeholder={L('Fiyat', 'Price')}
                   placeholderTextColor={c.textTertiary}
-                  accessibilityLabel={`Alarm fiyatı${unit}`}
+                  accessibilityLabel={`${L('Alarm fiyatı', 'Alert price')}${unit}`}
                   style={[Type.headline, styles.input, { color: c.text }]}
                 />
               </View>
               <Text style={[Type.subhead, { color: error ? c.negative : c.textSecondary, fontSize: 12 }]}>
                 {error ??
                   (price
-                    ? `Şu an ${formatAssetPrice(kind, price, cur)}${unit}. Fiyat bu seviyeye gelince bir kez bildirim gelir.`
-                    : 'Fiyat bu seviyeye gelince bir kez bildirim gelir.')}
+                    ? L(
+                        `Şu an ${formatAssetPrice(kind, price, cur)}${unit}. Fiyat bu seviyeye gelince bir kez bildirim gelir.`,
+                        `Now ${formatAssetPrice(kind, price, cur)}${unit}. You get one notification when the price reaches this level.`,
+                      )
+                    : L(
+                        'Fiyat bu seviyeye gelince bir kez bildirim gelir.',
+                        'You get one notification when the price reaches this level.',
+                      ))}
               </Text>
               <View style={styles.formActions}>
                 <Pressable onPress={() => setOpen(false)} hitSlop={8} accessibilityRole="button">
-                  <Text style={[Type.bodyStrong, { color: c.textSecondary }]}>Vazgeç</Text>
+                  <Text style={[Type.bodyStrong, { color: c.textSecondary }]}>{L('Vazgeç', 'Cancel')}</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
-                  <PrimaryButton label="Alarmı kaydet" onPress={save} />
+                  <PrimaryButton label={L('Alarmı kaydet', 'Save alert')} onPress={save} />
                 </View>
               </View>
             </View>
@@ -195,7 +222,10 @@ export function AssetAlerts({ kind, symbol, price }: { kind: AssetKind; symbol: 
       )}
       {mine.length === 0 && !open && (
         <Text style={[Type.subhead, styles.empty, { color: c.textTertiary }]}>
-          Fiyat belirlediğin seviyenin üstüne çıkınca ya da altına inince bildirim al.
+          {L(
+            'Fiyat belirlediğin seviyenin üstüne çıkınca ya da altına inince bildirim al.',
+            'Get notified when the price rises above or falls below your level.',
+          )}
         </Text>
       )}
     </>

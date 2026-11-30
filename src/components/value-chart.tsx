@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { Font, pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { formatMoney, formatPct } from '@/lib/format';
+import { L, shortDateLabel } from '@/lib/i18n';
 import type { DisplayCurrency } from '@/lib/types';
 import { sliceFrom, type ValueChart } from '@/lib/value-chart';
 
@@ -33,12 +34,20 @@ const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
 };
 
 const LABELS: Record<SeriesKey, string> = {
-  value: 'Portföy',
-  invested: 'Yatırılan',
+  get value() {
+    return L('Portföy', 'Portfolio');
+  },
+  get invested() {
+    return L('Yatırılan', 'Invested');
+  },
   bist100: 'BIST 100',
   sp500tr: 'S&P 500',
-  gold: 'Altın',
-  cpi: 'Enflasyon',
+  get gold() {
+    return L('Altın', 'Gold');
+  },
+  get cpi() {
+    return L('Enflasyon', 'Inflation');
+  },
 };
 
 /** Dönemler: 1 ay, 3 ay, yılbaşından beri, 1 yıl, tümü. Veri dönemden kısaysa tümü görünür. */
@@ -50,26 +59,24 @@ const RANGES: { label: RangeKey; a11y: string }[] = [
   { label: '1Y', a11y: '1 yıl' },
   { label: 'Tümü', a11y: 'Tümü' },
 ];
+/** Düğmede görünen ad (İngilizcede 1M, 3M, YTD, 1Y, All). */
+const rangeText = (k: RangeKey) => L(k, ({ '1A': '1M', '3A': '3M', YTD: 'YTD', '1Y': '1Y', Tümü: 'All' } as const)[k]);
 
 const H = 190;
 const PAD_TOP = 12;
 const PAD_BOTTOM = 22;
 const PAD_RIGHT = 48;
 
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const shortDate = (iso: string, withYear = true) => {
-  const [y, m, d] = iso.split('-');
-  return `${Number(d)} ${MONTHS[Number(m) - 1]}${withYear ? ` ${y}` : ''}`;
-};
+const shortDate = (iso: string, withYear = true) => shortDateLabel(iso, withYear);
 const dayNum = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 /** Eksen etiketi: "₺412B", "$9,8B", "₺1,2Mn" */
 function compactMoney(v: number, cur: DisplayCurrency): string {
   const sym = cur === 'TRY' ? '₺' : cur === 'USD' ? '$' : '€';
   const a = Math.abs(v);
-  const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace('.', ','));
-  if (a >= 1e6) return `${sym}${fmt(v / 1e6)}Mn`;
-  if (a >= 1e3) return `${sym}${fmt(v / 1e3)}B`;
+  const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace('.', L(',', '.')));
+  if (a >= 1e6) return `${sym}${fmt(v / 1e6)}${L('Mn', 'M')}`;
+  if (a >= 1e3) return `${sym}${fmt(v / 1e3)}${L('B', 'K')}`;
   return `${sym}${Math.round(v)}`;
 }
 
@@ -182,7 +189,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
   return (
     <View style={[styles.card, { backgroundColor: c.card }]}>
       <View style={styles.head}>
-        <Text style={[Type.overline, { color: c.textSecondary }]}>PORTFÖY DEĞERİ</Text>
+        <Text style={[Type.overline, { color: c.textSecondary }]}>{L('PORTFÖY DEĞERİ', 'PORTFOLIO VALUE')}</Text>
         <View style={styles.ranges}>
           {RANGES.map((r) => {
             const sel = r.label === range;
@@ -196,10 +203,10 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
                 hitSlop={4}
                 accessibilityRole="button"
                 accessibilityState={{ selected: sel }}
-                accessibilityLabel={`Dönem: ${r.a11y}`}
+                accessibilityLabel={`${L('Dönem', 'Period')}: ${rangeText(r.label)}`}
                 style={[styles.range, sel && { backgroundColor: c.chip }]}>
                 <Text style={[Type.caption, { color: sel ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
-                  {r.label}
+                  {rangeText(r.label)}
                 </Text>
               </Pressable>
             );
@@ -209,7 +216,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
 
       <Text style={[Type.title, styles.tabular, { color: c.text, marginTop: 6 }]}>{fmt(v)}</Text>
       <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12.5 }]}>
-        {shortDate(dates[idx])} · Kâr{' '}
+        {shortDate(dates[idx])} · {L('Kâr', 'Gain')}{' '}
         <Text style={{ color: pnlColor(c, profit) }}>
           {formatMoney(profit, currency, { signed: true, decimals: 0 })}
           {inv > 0 ? ` (${formatPct((profit / inv) * 100, { signed: true, decimals: 1 })})` : ''}
@@ -221,7 +228,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         {...pan.panHandlers}
         accessible
-        accessibilityLabel={`Portföy değeri grafiği, ${shortDate(dates[0])} ile ${shortDate(dates[n - 1])} arası`}>
+        accessibilityLabel={`${L('Portföy değeri grafiği', 'Portfolio value chart')}, ${shortDate(dates[0])} – ${shortDate(dates[n - 1])}`}>
         {width > 0 && n > 1 && (
           <Svg width={width} height={H}>
             {ticks.map((t) => (
@@ -329,10 +336,15 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
         })}
       </View>
       <Text style={[styles.note, { color: c.textTertiary }]}>
-        Ölçütler: aynı paralar aynı günlerde BIST 100&apos;e, S&amp;P 500&apos;e, altına yatırılsaydı ya da enflasyon
-        kadar artsaydı. Alınan temettüler çizgiye dahil değil.
+        {L(
+          "Ölçütler: aynı paralar aynı günlerde BIST 100'e, S&P 500'e, altına yatırılsaydı ya da enflasyon kadar artsaydı. Alınan temettüler çizgiye dahil değil.",
+          'Benchmarks: had the same amounts been invested in BIST 100, the S&P 500 or gold on the same days. Dividends received are not in the line.',
+        )}
         {chart.approximated.length
-          ? ` Geçmiş fiyatı alınamayanlar (${chart.approximated.slice(0, 4).join(', ')}${chart.approximated.length > 4 ? '…' : ''}) işlem fiyatlarıyla çizildi.`
+          ? L(
+              ` Geçmiş fiyatı alınamayanlar (${chart.approximated.slice(0, 4).join(', ')}${chart.approximated.length > 4 ? '…' : ''}) işlem fiyatlarıyla çizildi.`,
+              ` Assets without price history (${chart.approximated.slice(0, 4).join(', ')}${chart.approximated.length > 4 ? '…' : ''}) are drawn with trade prices.`,
+            )
           : ''}
       </Text>
     </View>

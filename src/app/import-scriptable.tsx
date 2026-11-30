@@ -9,13 +9,14 @@ import { Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { pickJsonFiles } from '@/lib/backup-io';
 import { confirmAsync, notify } from '@/lib/dialog';
-import { formatNumber } from '@/lib/format';
+import { formatPct, formatTrDate } from '@/lib/format';
 import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME, bridgeUrl, NE_ALAYIM_SNIPPET } from '@/lib/scriptable-bridge';
 import { SCRIPTABLE_EXPORT_SCRIPT } from '@/lib/scriptable-export-script';
 import { describeCounts, parseScriptableTexts, type ScriptableImport } from '@/lib/scriptable-import';
 import { loadBridgeEnabled, saveBridgeEnabled } from '@/lib/storage';
+import { L } from '@/lib/i18n';
 
-const trDate = (iso?: string) => (iso ? iso.split('-').reverse().join('.') : '');
+const trDate = (iso?: string) => (iso ? formatTrDate(iso) : '');
 
 /** Scriptable'daki Ne Alayım ve USD Getiri verilerini aktarma. */
 export default function ImportScriptableScreen() {
@@ -28,9 +29,15 @@ export default function ImportScriptableScreen() {
   const copyScript = async () => {
     try {
       await Clipboard.setStringAsync(SCRIPTABLE_EXPORT_SCRIPT);
-      notify('Kopyalandı', "Scriptable'da sağ üstteki + ile yeni script aç, yapıştır ve ▶︎ ile çalıştır.");
+      notify(
+        L('Kopyalandı', 'Copied'),
+        L(
+          "Scriptable'da sağ üstteki + ile yeni script aç, yapıştır ve ▶︎ ile çalıştır.",
+          'In Scriptable, tap + at the top right for a new script, paste it and run it with ▶︎.',
+        ),
+      );
     } catch (e) {
-      notify('Kopyalanamadı', e instanceof Error ? e.message : String(e));
+      notify(L('Kopyalanamadı', 'Copy failed'), e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -40,13 +47,16 @@ export default function ImportScriptableScreen() {
       const texts = await pickJsonFiles();
       if (!texts) return;
       const parsed = parseScriptableTexts(texts, { usdTryOn });
-      if (!parsed.ok) return notify('Aktarılamadı', parsed.error);
+      if (!parsed.ok) return notify(L('Aktarılamadı', 'Import failed'), parsed.error);
       if (parsed.data.transactions.length === 0 && Object.keys(parsed.data.targets).length === 0) {
-        return notify('Aktarılacak bir şey yok', 'Dosyalarda lot ya da hedef oran bulunamadı.');
+        return notify(
+          L('Aktarılacak bir şey yok', 'Nothing to import'),
+          L('Dosyalarda lot ya da hedef oran bulunamadı.', 'No lots or target weights found in the files.'),
+        );
       }
       setData(parsed.data);
     } catch (e) {
-      notify('Aktarılamadı', e instanceof Error ? e.message : String(e));
+      notify(L('Aktarılamadı', 'Import failed'), e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -57,18 +67,25 @@ export default function ImportScriptableScreen() {
     const n = data.transactions.length;
     if (mode === 'replace' && transactions.length > 0) {
       const ok = await confirmAsync(
-        'Portföyün yerine koy',
-        `Şu anki ${transactions.length} işlem silinip Scriptable'dan gelen ${n} işlem yüklenecek.`,
-        'Yerine koy',
+        L('Portföyün yerine koy', 'Replace portfolio'),
+        L(
+          `Şu anki ${transactions.length} işlem silinip Scriptable'dan gelen ${n} işlem yüklenecek.`,
+          `Your current ${transactions.length} transactions will be replaced by the ${n} from Scriptable.`,
+        ),
+        L('Yerine koy', 'Replace'),
         true,
       );
       if (!ok) return;
     }
     importTransactions(data.transactions, mode, withTargets ? data.targets : undefined);
     notify(
-      'Aktarıldı',
-      `${n} işlem ${mode === 'replace' ? 'yüklendi' : 'eklendi'}` +
-        (withTargets && Object.keys(data.targets).length ? ', hedef oranlar alındı.' : '.'),
+      L('Aktarıldı', 'Imported'),
+      L(
+        `${n} işlem ${mode === 'replace' ? 'yüklendi' : 'eklendi'}` +
+          (withTargets && Object.keys(data.targets).length ? ', hedef oranlar alındı.' : '.'),
+        `${n} transactions ${mode === 'replace' ? 'loaded' : 'added'}` +
+          (withTargets && Object.keys(data.targets).length ? ', target weights imported.' : '.'),
+      ),
     );
     router.dismissTo('/');
   };
@@ -77,39 +94,48 @@ export default function ImportScriptableScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Scriptable'dan aktar" }} />
+      <Stack.Screen options={{ title: L("Scriptable'dan aktar", 'Import from Scriptable') }} />
       <ScrollView
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic">
         <Text style={[Type.body, { color: c.textSecondary }]}>
-          Ne Alayım ve USD Getiri scriptlerindeki lotlarını, alım-satım geçmişini ve hedef oranlarını GENIUS&apos;a
-          taşı. Scriptlerine dokunulmaz, yalnız okunur.
+          {L(
+            "Ne Alayım ve USD Getiri scriptlerindeki lotlarını, alım-satım geçmişini ve hedef oranlarını GENIUS'a taşı. Scriptlerine dokunulmaz, yalnız okunur.",
+            'Move your lots, trade history and target weights from the Ne Alayım and USD Getiri scripts into GENIUS. Your scripts are only read, never changed.',
+          )}
         </Text>
 
-        <Step n={1} title="Aktarma scriptini kopyala">
+        <Step n={1} title={L('Aktarma scriptini kopyala', 'Copy the export script')}>
           <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>
-            Scriptable&apos;da + ile yeni script aç, yapıştır ve çalıştır. Ne Alayım ile aynı Scriptable&apos;da olmalı.
+            {L(
+              "Scriptable'da + ile yeni script aç, yapıştır ve çalıştır. Ne Alayım ile aynı Scriptable'da olmalı.",
+              'In Scriptable, tap + for a new script, paste and run it. It must be in the same Scriptable as Ne Alayım.',
+            )}
           </Text>
           <Pressable
             onPress={copyScript}
             accessibilityRole="button"
             style={({ pressed }) => [styles.ghost, { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 }]}>
-            <Text style={[Type.bodyStrong, { color: c.tint }]}>Scripti kopyala</Text>
+            <Text style={[Type.bodyStrong, { color: c.tint }]}>{L('Scripti kopyala', 'Copy script')}</Text>
           </Pressable>
         </Step>
 
-        <Step n={2} title="Dosyayı kaydet">
+        <Step n={2} title={L('Dosyayı kaydet', 'Save the file')}>
           <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>
-            Script &quot;Kaydet&quot; deyince açılan pencereden iCloud Drive&apos;ı (ya da iPhone&apos;umda bir klasörü)
-            seç. GENIUS-scriptable-…json adlı dosya oluşur.
+            {L(
+              'Script "Kaydet" deyince açılan pencereden iCloud Drive\'ı (ya da iPhone\'umda bir klasörü) seç. GENIUS-scriptable-…json adlı dosya oluşur.',
+              'When the script says "Kaydet" (save), pick iCloud Drive (or a folder on your iPhone). A file named GENIUS-scriptable-…json is created.',
+            )}
           </Text>
         </Step>
 
-        <Step n={3} title="Dosyayı seç" last>
+        <Step n={3} title={L('Dosyayı seç', 'Pick the file')} last>
           <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>
-            Kaydettiğin dosyayı seç. Dosyalar uygulamasında ne_alayim.json, lot_log.json ve usd_getiri.json&apos;u
-            buluyorsan onları da doğrudan (birlikte) seçebilirsin.
+            {L(
+              "Kaydettiğin dosyayı seç. Dosyalar uygulamasında ne_alayim.json, lot_log.json ve usd_getiri.json'u buluyorsan onları da doğrudan (birlikte) seçebilirsin.",
+              'Pick the file you saved. If you can find ne_alayim.json, lot_log.json and usd_getiri.json in the Files app, you can pick those directly (together) too.',
+            )}
           </Text>
           <Pressable
             onPress={busy ? undefined : pick}
@@ -118,14 +144,16 @@ export default function ImportScriptableScreen() {
               styles.ghost,
               { backgroundColor: c.tintSoft, opacity: pressed || busy ? 0.7 : 1 },
             ]}>
-            <Text style={[Type.bodyStrong, { color: c.tint }]}>Dosyayı seç</Text>
+            <Text style={[Type.bodyStrong, { color: c.tint }]}>{L('Dosyayı seç', 'Pick file')}</Text>
           </Pressable>
         </Step>
 
         {data && (
           <View style={[styles.preview, { backgroundColor: c.card }]}>
-            <Text style={[Type.overline, { color: c.textSecondary }]}>AKTARILACAKLAR</Text>
-            <Text style={[Type.title, { color: c.text, marginTop: 6 }]}>{data.transactions.length} işlem</Text>
+            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('AKTARILACAKLAR', 'TO IMPORT')}</Text>
+            <Text style={[Type.title, { color: c.text, marginTop: 6 }]}>
+              {L(`${data.transactions.length} işlem`, `${data.transactions.length} transactions`)}
+            </Text>
             {data.transactions.length > 0 && (
               <Text style={[Type.subhead, { color: c.textSecondary }]}>
                 {describeCounts(data.counts)} · {trDate(data.firstDate)}
@@ -134,29 +162,34 @@ export default function ImportScriptableScreen() {
             )}
             {targetEntries.length > 0 && (
               <>
-                <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>HEDEF ORANLAR</Text>
+                <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>
+                  {L('HEDEF ORANLAR', 'TARGET WEIGHTS')}
+                </Text>
                 <View style={styles.chips}>
                   {targetEntries.map(([k, v]) => (
                     <View key={k} style={[styles.chip, { backgroundColor: c.chip }]}>
                       <Text style={[Type.caption, { color: c.text }]}>
-                        {k.split(':')[1] === 'XAUT' ? 'Altın (XAUT)' : k.split(':')[1]} %{formatNumber(v, 0, 1)}
+                        {k.split(':')[1] === 'XAUT' ? L('Altın (XAUT)', 'Gold (XAUT)') : k.split(':')[1]}{' '}
+                        {formatPct(v, { signed: false, decimals: 1 })}
                       </Text>
                     </View>
                   ))}
                 </View>
                 <View style={styles.switchRow}>
-                  <Text style={[Type.body, { color: c.text, flex: 1 }]}>Hedef oranları da al</Text>
+                  <Text style={[Type.body, { color: c.text, flex: 1 }]}>
+                    {L('Hedef oranları da al', 'Import target weights too')}
+                  </Text>
                   <Switch
                     value={withTargets}
                     onValueChange={setWithTargets}
                     trackColor={{ true: c.tint }}
                     thumbColor="#FFFFFF"
-                    accessibilityLabel="Hedef oranları da al"
+                    accessibilityLabel={L('Hedef oranları da al', 'Import target weights too')}
                   />
                 </View>
               </>
             )}
-            <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>OKUNAN</Text>
+            <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>{L('OKUNAN', 'READ')}</Text>
             {data.sources.map((s) => (
               <Text key={s} style={[Type.subhead, styles.line, { color: c.textSecondary }]}>
                 • {s}
@@ -164,7 +197,9 @@ export default function ImportScriptableScreen() {
             ))}
             {data.notes.length > 0 && (
               <>
-                <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>NOTLAR</Text>
+                <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>
+                  {L('NOTLAR', 'NOTES')}
+                </Text>
                 {data.notes.map((s) => (
                   <Text key={s} style={[Type.subhead, styles.line, { color: c.textSecondary }]}>
                     • {s}
@@ -174,12 +209,14 @@ export default function ImportScriptableScreen() {
             )}
             <View style={styles.actions}>
               {transactions.length === 0 ? (
-                <PrimaryButton label="Aktar" onPress={() => run('replace')} />
+                <PrimaryButton label={L('Aktar', 'Import')} onPress={() => run('replace')} />
               ) : (
                 <>
-                  <PrimaryButton label="Portföye ekle" onPress={() => run('merge')} />
+                  <PrimaryButton label={L('Portföye ekle', 'Add to portfolio')} onPress={() => run('merge')} />
                   <Pressable onPress={() => run('replace')} accessibilityRole="button" hitSlop={6}>
-                    <Text style={[Type.bodyStrong, styles.replace, { color: c.negative }]}>Portföyün yerine koy</Text>
+                    <Text style={[Type.bodyStrong, styles.replace, { color: c.negative }]}>
+                      {L('Portföyün yerine koy', 'Replace portfolio')}
+                    </Text>
                   </Pressable>
                 </>
               )}
@@ -206,54 +243,87 @@ function BridgeSection() {
   }, []);
   const copy = async (text: string, msg: string) => {
     await Clipboard.setStringAsync(text);
-    notify('Kopyalandı', msg);
+    notify(L('Kopyalandı', 'Copied'), msg);
   };
   const saveLink = () =>
     Linking.openURL(bridgeUrl(null, createURL('/'), createURL('scriptable-sync'))).catch(() =>
-      notify('Scriptable açılamadı', `Scriptable yüklü mü ve "${BRIDGE_SCRIPT_NAME}" scripti var mı?`),
+      notify(
+        L('Scriptable açılamadı', 'Could not open Scriptable'),
+        L(
+          `Scriptable yüklü mü ve "${BRIDGE_SCRIPT_NAME}" scripti var mı?`,
+          `Is Scriptable installed with the "${BRIDGE_SCRIPT_NAME}" script?`,
+        ),
+      ),
     );
   return (
     <View style={[styles.preview, { backgroundColor: c.card, marginTop: 28, gap: 6 }]}>
-      <Text style={[Type.overline, { color: c.textSecondary }]}>NE ALAYIM, USD GETİRİ VE GENIUS ARASINDA EŞİTLE</Text>
+      <Text style={[Type.overline, { color: c.textSecondary }]}>
+        {L('NE ALAYIM, USD GETİRİ VE GENIUS ARASINDA EŞİTLE', 'SYNC NE ALAYIM, USD GETIRI AND GENIUS')}
+      </Text>
       <BridgeNote
-        text={`1) Köprü scriptini kopyala; Scriptable'da + ile yeni script aç, yapıştır ve adını tam olarak "${BRIDGE_SCRIPT_NAME}" yap.`}
+        text={L(
+          `1) Köprü scriptini kopyala; Scriptable'da + ile yeni script aç, yapıştır ve adını tam olarak "${BRIDGE_SCRIPT_NAME}" yap.`,
+          `1) Copy the bridge script; in Scriptable tap + for a new script, paste it and name it exactly "${BRIDGE_SCRIPT_NAME}".`,
+        )}
       />
       <BridgeButton
-        label="Köprü scriptini kopyala"
+        label={L('Köprü scriptini kopyala', 'Copy bridge script')}
         onPress={() =>
-          copy(BRIDGE_SCRIPT, `Scriptable'da yeni script aç, yapıştır ve adını "${BRIDGE_SCRIPT_NAME}" yap.`)
+          copy(
+            BRIDGE_SCRIPT,
+            L(
+              `Scriptable'da yeni script aç, yapıştır ve adını "${BRIDGE_SCRIPT_NAME}" yap.`,
+              `In Scriptable, open a new script, paste it and name it "${BRIDGE_SCRIPT_NAME}".`,
+            ),
+          )
         }
       />
 
       <Text style={[Type.headline, { color: c.text, marginTop: 14 }]}>Ne Alayım → GENIUS</Text>
       <BridgeNote
-        text={
-          "Ne Alayım'da Aldım / lotları güncelle dediğinde değişiklik USD Getiri'yle aynı anda GENIUS'a da işlenir: GENIUS açılır, alış ya da satışı seçili portföye ekler."
-        }
+        text={L(
+          "Ne Alayım'da Aldım / lotları güncelle dediğinde değişiklik USD Getiri'yle aynı anda GENIUS'a da işlenir: GENIUS açılır, alış ya da satışı seçili portföye ekler.",
+          'When you update lots in Ne Alayım, the change is sent to GENIUS at the same time as USD Getiri: GENIUS opens and adds the buy or sale to the selected portfolio.',
+        )}
       />
-      <BridgeNote text={"2) Bağlantıyı kaydet: Scriptable bir an açılır, GENIUS'un adresini saklar ve geri döner."} />
-      <BridgeButton label="Bağlantıyı Scriptable'a kaydet" onPress={saveLink} />
       <BridgeNote
-        text={
-          '3) "Ne Alayım ekini kopyala"ya bas. Scriptable\'da Ne Alayım scriptini (Portföy Dengeleme) düzenlemek için aç, kodun en altına in, son satırın altına yapıştır ve kaydet. Başka hiçbir yere dokunmana gerek yok.'
-        }
+        text={L(
+          "2) Bağlantıyı kaydet: Scriptable bir an açılır, GENIUS'un adresini saklar ve geri döner.",
+          "2) Save the link: Scriptable opens briefly, stores GENIUS's address and returns.",
+        )}
+      />
+      <BridgeButton label={L("Bağlantıyı Scriptable'a kaydet", 'Save link to Scriptable')} onPress={saveLink} />
+      <BridgeNote
+        text={L(
+          '3) "Ne Alayım ekini kopyala"ya bas. Scriptable\'da Ne Alayım scriptini (Portföy Dengeleme) düzenlemek için aç, kodun en altına in, son satırın altına yapıştır ve kaydet. Başka hiçbir yere dokunmana gerek yok.',
+          '3) Tap "Copy Ne Alayım add-on". In Scriptable, open the Ne Alayım script for editing, scroll to the very end, paste below the last line and save. Nothing else needs to change.',
+        )}
       />
       <BridgeButton
-        label="Ne Alayım ekini kopyala"
+        label={L('Ne Alayım ekini kopyala', 'Copy Ne Alayım add-on')}
         onPress={() =>
-          copy(NE_ALAYIM_SNIPPET, 'Ne Alayım scriptinin en altına, son satırın altına yapıştır ve kaydet.')
+          copy(
+            NE_ALAYIM_SNIPPET,
+            L(
+              'Ne Alayım scriptinin en altına, son satırın altına yapıştır ve kaydet.',
+              'Paste it at the very end of the Ne Alayım script, below the last line, and save.',
+            ),
+          )
         }
       />
 
-      <Text style={[Type.headline, { color: c.text, marginTop: 14 }]}>GENIUS → Ne Alayım ve USD Getiri</Text>
+      <Text style={[Type.headline, { color: c.text, marginTop: 14 }]}>
+        {L('GENIUS → Ne Alayım ve USD Getiri', 'GENIUS → Ne Alayım and USD Getiri')}
+      </Text>
       <BridgeNote
-        text={
-          "Açıkken GENIUS'ta kaydettiğin BIST, ABD, BES ve altın (XAUT) alım/satımları Ne Alayım'a ve USD Getiri'ye de işlenir."
-        }
+        text={L(
+          "Açıkken GENIUS'ta kaydettiğin BIST, ABD, BES ve altın (XAUT) alım/satımları Ne Alayım'a ve USD Getiri'ye de işlenir.",
+          'When on, BIST, US, pension fund and gold (XAUT) trades you save in GENIUS are also sent to Ne Alayım and USD Getiri.',
+        )}
       />
       <View style={styles.switchRow}>
         <Text style={[Type.body, { color: c.text, flex: 1 }]}>
-          GENIUS&apos;taki işlemleri Scriptable&apos;a da işle
+          {L("GENIUS'taki işlemleri Scriptable'a da işle", 'Send GENIUS trades to Scriptable too')}
         </Text>
         <Switch
           value={on}
@@ -263,13 +333,14 @@ function BridgeSection() {
           }}
           trackColor={{ true: c.tint }}
           thumbColor="#FFFFFF"
-          accessibilityLabel="GENIUS'taki işlemleri Scriptable'a da işle"
+          accessibilityLabel={L("GENIUS'taki işlemleri Scriptable'a da işle", 'Send GENIUS trades to Scriptable too')}
         />
       </View>
       <Text style={[Type.subhead, styles.stepText, { color: c.textTertiary }]}>
-        Yalnız yeni alım ve satımlar gönderilir; düzenlenen ya da silinen işlemleri öbür tarafta elle düzeltmen gerekir.
-        GENIUS güncellenince bağlantı değişebilir: Ne Alayım&apos;dan gelmiyorsa 2. adımı tekrarla (GENIUS&apos;tan her
-        işlem gönderildiğinde bağlantı kendiliğinden de yenilenir).
+        {L(
+          "Yalnız yeni alım ve satımlar gönderilir; düzenlenen ya da silinen işlemleri öbür tarafta elle düzeltmen gerekir. GENIUS güncellenince bağlantı değişebilir: Ne Alayım'dan gelmiyorsa 2. adımı tekrarla (GENIUS'tan her işlem gönderildiğinde bağlantı kendiliğinden de yenilenir).",
+          'Only new buys and sales are sent; fix edited or deleted transactions on the other side by hand. The link can change when GENIUS updates: if trades from Ne Alayım stop arriving, repeat step 2 (the link also refreshes each time GENIUS sends a trade).',
+        )}
       </Text>
     </View>
   );

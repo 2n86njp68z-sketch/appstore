@@ -1,10 +1,13 @@
 import { displaySymbol } from '../lib/assets';
 import { formatMoney, formatPct } from '../lib/format';
+import { isEn, L } from '../lib/i18n';
 import type { DisplayCurrency, Holding, PortfolioSummary } from '../lib/types';
 
 /** Widget'a giden hazır metinler (widget kendisi biçimlendirme yapmaz). */
 export interface PortfolioWidgetProps {
   empty: boolean;
+  /** Uygulama İngilizce mi (widget'taki sabit yazılar için). */
+  en?: boolean;
   /** "₺411.200" */
   value: string;
   /** "+₺6.025" */
@@ -39,6 +42,7 @@ export function buildWidgetProps(
   if (open.length === 0 || !(t.value > 0)) {
     return {
       empty: true,
+      en: isEn(),
       value: '',
       day: '',
       dayPct: '',
@@ -59,6 +63,7 @@ export function buildWidgetProps(
     }));
   return {
     empty: false,
+    en: isEn(),
     value: formatMoney(t.value, currency, { decimals: 0 }),
     day: formatMoney(t.dayChange, currency, { signed: true, decimals: 0 }),
     dayPct: formatPct(t.dayChangePct),
@@ -66,7 +71,7 @@ export function buildWidgetProps(
     totalPct: formatPct(t.pnlPct),
     totalUp: t.pnl >= 0,
     yearly: t.xirr ? formatPct(t.xirr.rate * 100, { signed: true, decimals: 1 }) : undefined,
-    updated: lastUpdated ? `Güncellendi ${hhmm(lastUpdated)}` : '',
+    updated: lastUpdated ? `${L('Güncellendi', 'Updated')} ${hhmm(lastUpdated)}` : '',
     top,
   };
 }

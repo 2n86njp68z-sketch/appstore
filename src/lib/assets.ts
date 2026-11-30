@@ -1,4 +1,5 @@
 import { CRYPTO_COINS } from '../data/crypto';
+import { L, MONTHS_SHORT as MONTHS_BY_LANG, getLang } from './i18n';
 import { EUROBONDS, type EurobondInfo } from '../data/eurobonds';
 import type { AssetKind, Currency } from './types';
 
@@ -22,83 +23,156 @@ export interface AssetKindInfo {
 export const ASSET_KINDS: AssetKindInfo[] = [
   {
     kind: 'bist',
-    label: 'Borsa İstanbul',
-    shortLabel: 'Borsa İstanbul',
+    get label() {
+      return L('Borsa İstanbul', 'Borsa Istanbul');
+    },
+    get shortLabel() {
+      return L('Borsa İstanbul', 'Borsa Istanbul');
+    },
     currency: 'TRY',
-    quantityLabel: 'Adet',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
     placeholder: 'THYAO',
     color: '#B5432F',
   },
   {
     kind: 'us',
-    label: 'NYSE ve NASDAQ',
-    shortLabel: 'NYSE ve NASDAQ',
+    get label() {
+      return L('NYSE ve NASDAQ', 'NYSE & NASDAQ');
+    },
+    get shortLabel() {
+      return L('NYSE ve NASDAQ', 'NYSE & NASDAQ');
+    },
     currency: 'USD',
-    quantityLabel: 'Adet',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
     placeholder: 'AAPL',
     color: '#2E5A87',
   },
   {
     kind: 'etf',
-    label: 'ABD ETF',
-    shortLabel: 'ABD ETF',
+    get label() {
+      return L('ABD ETF', 'US ETFs');
+    },
+    get shortLabel() {
+      return L('ABD ETF', 'US ETFs');
+    },
     currency: 'USD',
-    quantityLabel: 'Adet',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
     placeholder: 'SPY',
     color: '#5B83A6',
   },
   {
     kind: 'crypto',
-    label: 'Kripto',
-    shortLabel: 'Kripto',
+    get label() {
+      return L('Kripto', 'Crypto');
+    },
+    get shortLabel() {
+      return L('Kripto', 'Crypto');
+    },
     currency: 'USD',
-    quantityLabel: 'Miktar',
+    get quantityLabel() {
+      return L('Miktar', 'Amount');
+    },
     placeholder: 'BTC',
     color: '#2C7377',
   },
-  { kind: 'fx', label: 'Nakit', shortLabel: 'Nakit', currency: 'TRY', quantityLabel: 'Miktar', color: '#7F9459' },
+  {
+    kind: 'fx',
+    get label() {
+      return L('Nakit', 'Cash');
+    },
+    get shortLabel() {
+      return L('Nakit', 'Cash');
+    },
+    currency: 'TRY',
+    get quantityLabel() {
+      return L('Miktar', 'Amount');
+    },
+    color: '#7F9459',
+  },
   {
     kind: 'metal',
-    label: 'Emtia',
-    shortLabel: 'Emtia',
+    get label() {
+      return L('Emtia', 'Commodities');
+    },
+    get shortLabel() {
+      return L('Emtia', 'Commodities');
+    },
     currency: 'TRY',
-    quantityLabel: 'Miktar',
+    get quantityLabel() {
+      return L('Miktar', 'Amount');
+    },
     color: '#C39A3C',
   },
   {
     kind: 'fund',
-    label: 'TEFAS',
-    shortLabel: 'TEFAS',
+    get label() {
+      return L('TEFAS', 'TEFAS funds');
+    },
+    get shortLabel() {
+      return L('TEFAS', 'TEFAS funds');
+    },
     currency: 'TRY',
-    quantityLabel: 'Adet',
-    placeholder: 'Fon kodu, örn. AFT',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
+    get placeholder() {
+      return L('Fon kodu, örn. AFT', 'Fund code, e.g. AFT');
+    },
     color: '#8A4F6E',
   },
   {
     kind: 'bes',
-    label: 'BES',
-    shortLabel: 'BES',
+    get label() {
+      return L('BES', 'BES pension funds');
+    },
+    get shortLabel() {
+      return L('BES', 'BES pension funds');
+    },
     currency: 'TRY',
-    quantityLabel: 'Adet',
-    placeholder: 'Fon kodu, örn. AEA',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
+    get placeholder() {
+      return L('Fon kodu, örn. AEA', 'Fund code, e.g. AEA');
+    },
     color: '#B47E68',
   },
   {
     kind: 'eurobond',
-    label: 'Eurobond',
-    shortLabel: 'Eurobond',
+    get label() {
+      return L('Eurobond', 'Eurobonds');
+    },
+    get shortLabel() {
+      return L('Eurobond', 'Eurobonds');
+    },
     currency: 'USD',
-    quantityLabel: 'Nominal',
+    get quantityLabel() {
+      return L('Nominal', 'Nominal');
+    },
     placeholder: 'US900123DF45',
     color: '#40507E',
   },
   {
     kind: 'other',
-    label: 'Diğer',
-    shortLabel: 'Diğer',
+    get label() {
+      return L('Diğer', 'Other');
+    },
+    get shortLabel() {
+      return L('Diğer', 'Other');
+    },
     currency: 'TRY',
-    quantityLabel: 'Adet',
-    placeholder: 'Varlık adı',
+    get quantityLabel() {
+      return L('Adet', 'Shares');
+    },
+    get placeholder() {
+      return L('Varlık adı', 'Asset name');
+    },
     color: '#8A8175',
   },
 ];
@@ -153,11 +227,36 @@ export const TRY_CASH = 'TRY';
 export const isTryCash = (kind: AssetKind, symbol: string) => kind === 'fx' && symbol === TRY_CASH;
 
 export const FX_OPTIONS: FixedOption[] = [
-  { symbol: TRY_CASH, name: 'Türk Lirası' },
-  { symbol: 'USD', name: 'Amerikan Doları' },
-  { symbol: 'EUR', name: 'Euro' },
-  { symbol: 'GBP', name: 'İngiliz Sterlini' },
-  { symbol: 'CHF', name: 'İsviçre Frangı' },
+  {
+    symbol: TRY_CASH,
+    get name() {
+      return L('Türk Lirası', 'Turkish Lira');
+    },
+  },
+  {
+    symbol: 'USD',
+    get name() {
+      return L('Amerikan Doları', 'US Dollar');
+    },
+  },
+  {
+    symbol: 'EUR',
+    get name() {
+      return L('Euro', 'Euro');
+    },
+  },
+  {
+    symbol: 'GBP',
+    get name() {
+      return L('İngiliz Sterlini', 'British Pound');
+    },
+  },
+  {
+    symbol: 'CHF',
+    get name() {
+      return L('İsviçre Frangı', 'Swiss Franc');
+    },
+  },
 ];
 
 export type CommodityLook = 'gold' | 'silver' | 'platinum' | 'palladium' | 'oil';
@@ -172,16 +271,106 @@ export interface CommodityInfo extends FixedOption {
 }
 
 export const COMMODITIES: CommodityInfo[] = [
-  { symbol: 'ONS_ALTIN', name: 'Ons Altın', source: 'GC=F', currency: 'USD', unit: 'ons', look: 'gold' },
-  { symbol: 'GRAM_ALTIN', name: 'Gram Altın', source: 'GC=F', currency: 'TRY', unit: 'gram', look: 'gold' },
-  { symbol: 'ONS_GUMUS', name: 'Ons Gümüş', source: 'SI=F', currency: 'USD', unit: 'ons', look: 'silver' },
-  { symbol: 'GRAM_GUMUS', name: 'Gram Gümüş', source: 'SI=F', currency: 'TRY', unit: 'gram', look: 'silver' },
-  { symbol: 'ONS_PLATIN', name: 'Ons Platin', source: 'PL=F', currency: 'USD', unit: 'ons', look: 'platinum' },
-  { symbol: 'GRAM_PLATIN', name: 'Gram Platin', source: 'PL=F', currency: 'TRY', unit: 'gram', look: 'platinum' },
-  { symbol: 'ONS_PALADYUM', name: 'Ons Paladyum', source: 'PA=F', currency: 'USD', unit: 'ons', look: 'palladium' },
-  { symbol: 'GRAM_PALADYUM', name: 'Gram Paladyum', source: 'PA=F', currency: 'TRY', unit: 'gram', look: 'palladium' },
-  { symbol: 'BRENT', name: 'Brent Petrol', source: 'BZ=F', currency: 'USD', unit: 'varil', look: 'oil' },
-  { symbol: 'BRENT_TL', name: 'Brent Petrol (TL)', source: 'BZ=F', currency: 'TRY', unit: 'varil', look: 'oil' },
+  {
+    symbol: 'ONS_ALTIN',
+    get name() {
+      return L('Ons Altın', 'Gold (oz)');
+    },
+    source: 'GC=F',
+    currency: 'USD',
+    unit: 'ons',
+    look: 'gold',
+  },
+  {
+    symbol: 'GRAM_ALTIN',
+    get name() {
+      return L('Gram Altın', 'Gold (gram)');
+    },
+    source: 'GC=F',
+    currency: 'TRY',
+    unit: 'gram',
+    look: 'gold',
+  },
+  {
+    symbol: 'ONS_GUMUS',
+    get name() {
+      return L('Ons Gümüş', 'Silver (oz)');
+    },
+    source: 'SI=F',
+    currency: 'USD',
+    unit: 'ons',
+    look: 'silver',
+  },
+  {
+    symbol: 'GRAM_GUMUS',
+    get name() {
+      return L('Gram Gümüş', 'Silver (gram)');
+    },
+    source: 'SI=F',
+    currency: 'TRY',
+    unit: 'gram',
+    look: 'silver',
+  },
+  {
+    symbol: 'ONS_PLATIN',
+    get name() {
+      return L('Ons Platin', 'Platinum (oz)');
+    },
+    source: 'PL=F',
+    currency: 'USD',
+    unit: 'ons',
+    look: 'platinum',
+  },
+  {
+    symbol: 'GRAM_PLATIN',
+    get name() {
+      return L('Gram Platin', 'Platinum (gram)');
+    },
+    source: 'PL=F',
+    currency: 'TRY',
+    unit: 'gram',
+    look: 'platinum',
+  },
+  {
+    symbol: 'ONS_PALADYUM',
+    get name() {
+      return L('Ons Paladyum', 'Palladium (oz)');
+    },
+    source: 'PA=F',
+    currency: 'USD',
+    unit: 'ons',
+    look: 'palladium',
+  },
+  {
+    symbol: 'GRAM_PALADYUM',
+    get name() {
+      return L('Gram Paladyum', 'Palladium (gram)');
+    },
+    source: 'PA=F',
+    currency: 'TRY',
+    unit: 'gram',
+    look: 'palladium',
+  },
+  {
+    symbol: 'BRENT',
+    get name() {
+      return L('Brent Petrol', 'Brent Oil');
+    },
+    source: 'BZ=F',
+    currency: 'USD',
+    unit: 'varil',
+    look: 'oil',
+  },
+  {
+    symbol: 'BRENT_TL',
+    get name() {
+      return L('Brent Petrol (TL)', 'Brent Oil (TRY)');
+    },
+    source: 'BZ=F',
+    currency: 'TRY',
+    unit: 'varil',
+    look: 'oil',
+  },
 ];
 
 const COMMODITY_MAP = new Map(COMMODITIES.map((c) => [c.symbol, c]));
@@ -190,7 +379,7 @@ export function commodityInfo(symbol: string): CommodityInfo | undefined {
   return COMMODITY_MAP.get(symbol);
 }
 
-export const METAL_OPTIONS: FixedOption[] = COMMODITIES.map(({ symbol, name }) => ({ symbol, name }));
+export const METAL_OPTIONS: FixedOption[] = COMMODITIES;
 
 /** Emtianın kaynak vadeli kontratı. */
 export const METAL_SOURCE: Record<string, string> = Object.fromEntries(COMMODITIES.map((c) => [c.symbol, c.source]));
@@ -214,14 +403,12 @@ export function eurobondInfo(isin: string): EurobondInfo | undefined {
   return EUROBOND_MAP.get(isin);
 }
 
-const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-
 /** Eurobondun kısa adı: vade ayı, yılı ve döviz cinsi ("Oca 2028 USD"); listede yoksa ISIN. */
 export function eurobondLabel(isin: string): string {
   const e = EUROBOND_MAP.get(isin);
   if (!e) return isin;
   const [y, m] = e.maturity.split('-').map(Number);
-  return `${MONTHS_SHORT[m - 1]} ${y} ${e.currency}`;
+  return `${MONTHS_BY_LANG[getLang()][m - 1]} ${y} ${e.currency}`;
 }
 
 /**
@@ -316,16 +503,21 @@ export function displaySymbol(kind: AssetKind, symbol: string): string {
 export function quantityUnit(kind: AssetKind, symbol: string): string {
   if (isTryCash(kind, symbol)) return 'TL';
   if (kind === 'crypto' || kind === 'fx') return symbol;
-  if (kind === 'metal') return commodityInfo(symbol)?.unit ?? 'gram';
-  return kindInfo(kind).quantityLabel.toLocaleLowerCase('tr-TR');
+  if (kind === 'metal') return unitLabel(commodityInfo(symbol)?.unit ?? 'gram');
+  return kindInfo(kind).quantityLabel.toLocaleLowerCase(getLang() === 'en' ? 'en-US' : 'tr-TR');
+}
+
+/** Emtia biriminin gösterilen adı. */
+export function unitLabel(unit: 'ons' | 'gram' | 'varil'): string {
+  return unit === 'ons' ? L('ons', 'oz') : unit === 'varil' ? L('varil', 'barrel') : 'gram';
 }
 
 /** İşlem ekranındaki miktar alanının başlığı. */
 export function quantityLabelFor(kind: AssetKind, symbol: string): string {
   if (kind === 'metal') {
-    const unit = commodityInfo(symbol)?.unit ?? 'gram';
-    return unit.charAt(0).toLocaleUpperCase('tr-TR') + unit.slice(1);
+    const unit = unitLabel(commodityInfo(symbol)?.unit ?? 'gram');
+    return unit.charAt(0).toLocaleUpperCase(getLang() === 'en' ? 'en-US' : 'tr-TR') + unit.slice(1);
   }
-  if (isTryCash(kind, symbol)) return 'Tutar (₺)';
+  if (isTryCash(kind, symbol)) return L('Tutar (₺)', 'Amount (₺)');
   return kindInfo(kind).quantityLabel;
 }

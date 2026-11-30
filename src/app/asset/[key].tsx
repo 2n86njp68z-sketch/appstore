@@ -34,6 +34,9 @@ import type { AssetKind, Currency, DisplayCurrency, Holding, Transaction } from 
 import { confirmAsync } from '@/lib/dialog';
 import { ALL_PORTFOLIOS, portfolioOf } from '@/lib/portfolios';
 import { formatPeriod } from '@/lib/xirr';
+import { isEn, L } from '@/lib/i18n';
+
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function confirm(title: string, message: string, onConfirm: () => void) {
   if (Platform.OS === 'web') {
@@ -41,8 +44,8 @@ function confirm(title: string, message: string, onConfirm: () => void) {
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Vazgeç', style: 'cancel' },
-    { text: 'Sil', style: 'destructive', onPress: onConfirm },
+    { text: L('Vazgeç', 'Cancel'), style: 'cancel' },
+    { text: L('Sil', 'Delete'), style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -63,14 +66,17 @@ export default function AssetScreen() {
     return (
       <View style={[styles.missing, { backgroundColor: c.background }]}>
         <Stack.Screen options={{ title: '' }} />
-        <Text style={[styles.missingText, { color: c.textSecondary }]}>Bu varlık için işlem kalmadı.</Text>
-        <PrimaryButton label="Portföye dön" onPress={() => router.back()} />
+        <Text style={[styles.missingText, { color: c.textSecondary }]}>
+          {L('Bu varlık için işlem kalmadı.', 'No transactions left for this asset.')}
+        </Text>
+        <PrimaryButton label={L('Portföye dön', 'Back to portfolio')} onPress={() => router.back()} />
       </View>
     );
   }
 
   const info = kindInfo(h.kind);
   const title = displaySymbol(h.kind, h.symbol);
+  const usd = isEn() ? h.views.USD : undefined;
 
   function savePrice() {
     const p = parseDecimal(priceInput);
@@ -103,11 +109,11 @@ export default function AssetScreen() {
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[styles.price, { color: c.text }]}>
-                {h.priceMissing ? 'Fiyat yok' : formatAssetPrice(h.kind, h.price, h.currency)}
+                {h.priceMissing ? L('Fiyat yok', 'No price') : formatAssetPrice(h.kind, h.price, h.currency)}
               </Text>
               {h.dayChangePct != null && (
                 <Text style={[styles.change, { color: pnlColor(c, h.dayChangePct) }]}>
-                  {formatPct(h.dayChangePct)} bugün
+                  {formatPct(h.dayChangePct)} {L('bugün', 'today')}
                 </Text>
               )}
             </View>
@@ -122,13 +128,13 @@ export default function AssetScreen() {
                   onChangeText={setPriceInput}
                   keyboardType="decimal-pad"
                   autoFocus
-                  placeholder={`Güncel fiyat (${currencySymbol(h.currency)})`}
+                  placeholder={`${L('Güncel fiyat', 'Current price')} (${currencySymbol(h.currency)})`}
                   placeholderTextColor={c.textTertiary}
                   style={[styles.input, { color: c.text, backgroundColor: c.background }]}
                   onSubmitEditing={savePrice}
                 />
                 <Pressable onPress={savePrice} style={[styles.smallButton, { backgroundColor: c.tint }]}>
-                  <Text style={[styles.smallButtonText, { color: c.tintText }]}>Kaydet</Text>
+                  <Text style={[styles.smallButtonText, { color: c.tintText }]}>{L('Kaydet', 'Save')}</Text>
                 </Pressable>
               </View>
             ) : (
@@ -138,50 +144,105 @@ export default function AssetScreen() {
                   setEditingPrice(true);
                 }}
                 hitSlop={8}>
-                <Text style={[styles.link, { color: c.link }]}>Fiyatı elle güncelle</Text>
+                <Text style={[styles.link, { color: c.link }]}>
+                  {L('Fiyatı elle güncelle', 'Update price manually')}
+                </Text>
               </Pressable>
             ))}
         </Card>
 
-        <SectionTitle>Pozisyon</SectionTitle>
-        <Card style={{ paddingVertical: 8 }}>
-          <StatRow label={`Eldeki ${quantityUnit(h.kind, h.symbol)}`} value={formatQuantity(h.quantity)} />
-          {h.quantity > 0 && (
-            <>
+        <SectionTitle>{L('Pozisyon', 'Position')}</SectionTitle>
+        {usd ? (
+          // İngilizce sürüm: pozisyon dolar bazında (alışlar kendi günlerindeki kurla)
+          <Card style={{ paddingVertical: 8 }}>
+            <StatRow label={capitalize(`${quantityUnit(h.kind, h.symbol)} held`)} value={formatQuantity(h.quantity)} />
+            {h.quantity > 0 && (
+              <>
+                <StatRow
+                  label="Average cost"
+                  value={formatMoney(usd.cost / h.quantity, 'USD', {
+                    decimals: usd.cost / h.quantity >= 1 ? 2 : priceDecimals(usd.cost / h.quantity),
+                  })}
+                />
+                <StatRow label="Total cost" value={formatMoney(usd.cost, 'USD')} />
+                <StatRow label="Market value" value={formatMoney(usd.value, 'USD')} />
+                <StatRow
+                  label="Profit / Loss"
+                  value={`${formatMoney(usd.pnl, 'USD', { signed: true })} (${formatPct(usd.pnlPct)})`}
+                  valueColor={pnlColor(c, usd.pnl)}
+                />
+                {usd.xirr && (
+                  <StatRow
+                    label="Annualized (XIRR)"
+                    value={formatPct(usd.xirr.rate * 100, { signed: true, decimals: 1 })}
+                    valueColor={pnlColor(c, usd.xirr.rate)}
+                  />
+                )}
+              </>
+            )}
+            {Math.abs(usd.realized) > 0.005 && (
               <StatRow
-                label="Ortalama maliyet"
-                value={
-                  h.kind === 'eurobond'
-                    ? formatAssetPrice(h.kind, h.avgCost, h.currency)
-                    : formatMoney(h.avgCost, h.currency, { decimals: priceDecimals(h.avgCost) })
-                }
+                label="Realized P/L"
+                value={formatMoney(usd.realized, 'USD', { signed: true })}
+                valueColor={pnlColor(c, usd.realized)}
               />
-              <StatRow label="Toplam maliyet" value={formatMoney(h.costBasis, h.currency)} />
-              <StatRow label="Güncel değer" value={formatMoney(h.marketValue, h.currency)} />
+            )}
+            {usd.dividends > 0 && (
               <StatRow
-                label="Kâr / Zarar"
-                value={`${formatMoney(h.unrealizedPnl, h.currency, { signed: true })} (${formatPct(h.unrealizedPct)})`}
-                valueColor={pnlColor(c, h.unrealizedPnl)}
+                label="Dividends received (net)"
+                value={formatMoney(usd.dividends, 'USD', { signed: true })}
+                valueColor={c.positive}
               />
-            </>
-          )}
-          {Math.abs(h.realizedPnl) > 0.005 && (
+            )}
+          </Card>
+        ) : (
+          <Card style={{ paddingVertical: 8 }}>
             <StatRow
-              label="Gerçekleşen K/Z"
-              value={formatMoney(h.realizedPnl, h.currency, { signed: true })}
-              valueColor={pnlColor(c, h.realizedPnl)}
+              label={L(`Eldeki ${quantityUnit(h.kind, h.symbol)}`, `${quantityUnit(h.kind, h.symbol)} held`)}
+              value={formatQuantity(h.quantity)}
             />
-          )}
-          {h.dividends > 0 && (
-            <StatRow
-              label="Alınan temettü (net)"
-              value={formatMoney(h.dividends, h.currency, { signed: true })}
-              valueColor={c.positive}
-            />
-          )}
-        </Card>
+            {h.quantity > 0 && (
+              <>
+                <StatRow
+                  label={L('Ortalama maliyet', 'Average cost')}
+                  value={
+                    h.kind === 'eurobond'
+                      ? formatAssetPrice(h.kind, h.avgCost, h.currency)
+                      : formatMoney(h.avgCost, h.currency, { decimals: priceDecimals(h.avgCost) })
+                  }
+                />
+                <StatRow label={L('Toplam maliyet', 'Total cost')} value={formatMoney(h.costBasis, h.currency)} />
+                <StatRow label={L('Güncel değer', 'Market value')} value={formatMoney(h.marketValue, h.currency)} />
+                <StatRow
+                  label={L('Kâr / Zarar', 'Profit / Loss')}
+                  value={`${formatMoney(h.unrealizedPnl, h.currency, { signed: true })} (${formatPct(h.unrealizedPct)})`}
+                  valueColor={pnlColor(c, h.unrealizedPnl)}
+                />
+              </>
+            )}
+            {Math.abs(h.realizedPnl) > 0.005 && (
+              <StatRow
+                label={L('Gerçekleşen K/Z', 'Realized P/L')}
+                value={formatMoney(h.realizedPnl, h.currency, { signed: true })}
+                valueColor={pnlColor(c, h.realizedPnl)}
+              />
+            )}
+            {h.dividends > 0 && (
+              <StatRow
+                label={L('Alınan temettü (net)', 'Dividends received (net)')}
+                value={formatMoney(h.dividends, h.currency, { signed: true })}
+                valueColor={c.positive}
+              />
+            )}
+          </Card>
+        )}
+        {usd && (
+          <Text style={[styles.note, { color: c.textSecondary }]}>
+            Dollar figures use the exchange rate on the date of each buy, sale and dividend.
+          </Text>
+        )}
 
-        {h.quantity > 0 && <CurrencyBreakdown holding={h} />}
+        {h.quantity > 0 && !usd && <CurrencyBreakdown holding={h} />}
 
         {!isTryCash(h.kind, h.symbol) && (
           <AssetAlerts kind={h.kind} symbol={h.symbol} price={h.priceMissing ? undefined : h.price} />
@@ -191,11 +252,11 @@ export default function AssetScreen() {
 
         <View style={styles.actions}>
           <View style={{ flex: 1 }}>
-            <PrimaryButton label="Alış ekle" color={c.buy} onPress={() => addMore('buy')} />
+            <PrimaryButton label={L('Alış ekle', 'Add buy')} color={c.buy} onPress={() => addMore('buy')} />
           </View>
           <View style={{ flex: 1 }}>
             <PrimaryButton
-              label="Satış ekle"
+              label={L('Satış ekle', 'Add sale')}
               color={c.sell}
               disabled={h.quantity <= 0}
               onPress={() => addMore('sell')}
@@ -205,8 +266,13 @@ export default function AssetScreen() {
 
         {portfolios.length > 1 && <MoveAsset holding={h} />}
 
-        <SectionTitle right={<Text style={[styles.hintRight, { color: c.textTertiary }]}>Düzenlemek için dokun</Text>}>
-          İşlemler
+        <SectionTitle
+          right={
+            <Text style={[styles.hintRight, { color: c.textTertiary }]}>
+              {L('Düzenlemek için dokun', 'Tap to edit')}
+            </Text>
+          }>
+          {L('İşlemler', 'Transactions')}
         </SectionTitle>
         <Card style={styles.listCard}>
           {[...h.transactions].reverse().map((t, i, arr) => (
@@ -219,8 +285,13 @@ export default function AssetScreen() {
               kind={h.kind}
               last={i === arr.length - 1}
               onDelete={() =>
-                confirm('İşlemi sil', `${formatTrDate(t.date)} tarihli işlem silinsin mi?`, () =>
-                  deleteTransaction(t.id),
+                confirm(
+                  L('İşlemi sil', 'Delete transaction'),
+                  L(
+                    `${formatTrDate(t.date)} tarihli işlem silinsin mi?`,
+                    `Delete the transaction on ${formatTrDate(t.date)}?`,
+                  ),
+                  () => deleteTransaction(t.id),
                 )
               }
             />
@@ -231,11 +302,11 @@ export default function AssetScreen() {
   );
 }
 
-const CURRENCY_NAMES: Record<DisplayCurrency, string> = {
-  TRY: 'TL bazında',
-  USD: 'Dolar bazında',
-  EUR: 'Euro bazında',
-};
+const CURRENCY_NAMES = (): Record<DisplayCurrency, string> => ({
+  TRY: L('TL bazında', 'In TRY'),
+  USD: L('Dolar bazında', 'In USD'),
+  EUR: L('Euro bazında', 'In EUR'),
+});
 
 /** Elde tutulurken alınan temettüler ve bedelsiz/bölünmeler, yeniden eskiye. */
 function CorporateEvents({ holding: h }: { holding: Holding }) {
@@ -243,15 +314,21 @@ function CorporateEvents({ holding: h }: { holding: Holding }) {
   const rows = [
     ...h.dividendEvents.map((d) => ({
       date: d.date,
-      title: 'Temettü',
-      detail: `${formatQuantity(d.quantity)} pay × ${formatMoney(d.perShare, h.currency, { decimals: 4 })} (net)`,
+      title: L('Temettü', 'Dividend'),
+      detail: `${formatQuantity(d.quantity)} ${L('pay', 'shares')} × ${formatMoney(d.perShare, h.currency, { decimals: 4 })} (net)`,
       value: formatMoney(d.amount, h.currency, { signed: true }),
       color: c.positive,
     })),
     ...h.splitEvents.map((s) => ({
       date: s.date,
-      title: s.split > 1 ? `Bedelsiz / bölünme %${formatNumber((s.split - 1) * 100, 0, 2)}` : 'Birleşme',
-      detail: `${formatQuantity(s.before)} → ${formatQuantity(s.after)} pay`,
+      title:
+        s.split > 1
+          ? L(
+              `Bedelsiz / bölünme %${formatNumber((s.split - 1) * 100, 0, 2)}`,
+              `Bonus issue / split ${formatNumber((s.split - 1) * 100, 0, 2)}%`,
+            )
+          : L('Birleşme', 'Reverse split'),
+      detail: `${formatQuantity(s.before)} → ${formatQuantity(s.after)} ${L('pay', 'shares')}`,
       value: `×${formatNumber(s.split, 0, 4)}`,
       color: c.text,
     })),
@@ -259,7 +336,7 @@ function CorporateEvents({ holding: h }: { holding: Holding }) {
   if (rows.length === 0) return null;
   return (
     <>
-      <SectionTitle>Temettü ve bedelsiz</SectionTitle>
+      <SectionTitle>{L('Temettü ve bedelsiz', 'Dividends and splits')}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {rows.map((r, i) => (
           <View
@@ -285,11 +362,11 @@ function CorporateEvents({ holding: h }: { holding: Holding }) {
 /** Varlığın TL, dolar ve euro bazında değeri ve kâr/zararı (alış günlerindeki kurla). */
 function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
   const c = useColors();
-  const rows = DISPLAY_CURRENCIES.filter((cur) => cur !== 'EUR' && h.views[cur]);
+  const rows = DISPLAY_CURRENCIES.filter((cur) => cur !== 'EUR' && (!isEn() || cur === 'USD') && h.views[cur]);
   if (rows.length === 0) return null;
   return (
     <>
-      <SectionTitle>Para birimine göre</SectionTitle>
+      <SectionTitle>{L('Para birimine göre', 'In US dollars')}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {rows.map((cur, i) => {
           const v = h.views[cur]!;
@@ -301,11 +378,13 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
                 i < rows.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
               ]}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.fxLabel, { color: c.text }]}>{CURRENCY_NAMES[cur]}</Text>
-                <Text style={[styles.fxSub, { color: c.textSecondary }]}>Değer {formatMoney(v.value, cur)}</Text>
+                <Text style={[styles.fxLabel, { color: c.text }]}>{CURRENCY_NAMES()[cur]}</Text>
+                <Text style={[styles.fxSub, { color: c.textSecondary }]}>
+                  {L('Değer', 'Value')} {formatMoney(v.value, cur)}
+                </Text>
                 {v.xirr && (
                   <Text style={[styles.fxSub, { color: c.textSecondary }]}>
-                    Yıllık{' '}
+                    {L('Yıllık', 'Annualized')}{' '}
                     <Text style={{ color: pnlColor(c, v.xirr.rate) }}>
                       {formatPct(v.xirr.rate * 100, { signed: true, decimals: 1 })}
                     </Text>
@@ -323,9 +402,15 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
         })}
       </Card>
       <Text style={[styles.note, { color: c.textSecondary }]}>
-        Dolar bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır.
+        {L(
+          'Dolar bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır.',
+          'Dollar P/L uses the exchange rate on the date of each buy.',
+        )}
         {h.views.TRY?.xirr
-          ? ` Yıllık getiri (XIRR) alış, satış ve temettülerin tarihlerine göre yıllık bileşik orandır (${formatPeriod(h.views.TRY.xirr.days)}).`
+          ? L(
+              ` Yıllık getiri (XIRR) alış, satış ve temettülerin tarihlerine göre yıllık bileşik orandır (${formatPeriod(h.views.TRY.xirr.days)}).`,
+              ` Annualized return (XIRR) is the compound yearly rate based on the dates of buys, sales and dividends (${formatPeriod(h.views.TRY.xirr.days)}).`,
+            )
           : ''}
       </Text>
     </>
@@ -343,9 +428,12 @@ function MoveAsset({ holding: h }: { holding: Holding }) {
   const move = async (id: string, name: string) => {
     const n = h.transactions.length;
     const ok = await confirmAsync(
-      'Portföye taşı',
-      `${displaySymbol(h.kind, h.symbol)} varlığının ${n} işlemi "${name}" portföyüne taşınsın mı?`,
-      'Taşı',
+      L('Portföye taşı', 'Move to portfolio'),
+      L(
+        `${displaySymbol(h.kind, h.symbol)} varlığının ${n} işlemi "${name}" portföyüne taşınsın mı?`,
+        `Move ${n} transactions of ${displaySymbol(h.kind, h.symbol)} to "${name}"?`,
+      ),
+      L('Taşı', 'Move'),
     );
     if (!ok) return;
     moveTransactions(
@@ -360,13 +448,15 @@ function MoveAsset({ holding: h }: { holding: Holding }) {
     <Card style={styles.moveCard}>
       <View style={styles.moveHead}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.fxSub, { color: c.textSecondary }]}>Portföy</Text>
+          <Text style={[styles.fxSub, { color: c.textSecondary }]}>{L('Portföy', 'Portfolio')}</Text>
           <Text style={[styles.fxLabel, { color: c.text }]} numberOfLines={1}>
             {names}
           </Text>
         </View>
         <Pressable onPress={() => setOpen(!open)} hitSlop={8} accessibilityRole="button">
-          <Text style={[styles.link, { color: c.link }]}>{open ? 'Vazgeç' : 'Başka portföye taşı'}</Text>
+          <Text style={[styles.link, { color: c.link }]}>
+            {open ? L('Vazgeç', 'Cancel') : L('Başka portföye taşı', 'Move to another portfolio')}
+          </Text>
         </Pressable>
       </View>
       {open && (
@@ -376,7 +466,7 @@ function MoveAsset({ holding: h }: { holding: Holding }) {
               key={p.id}
               onPress={() => move(p.id, p.name)}
               accessibilityRole="button"
-              accessibilityLabel={`${p.name} portföyüne taşı`}
+              accessibilityLabel={L(`${p.name} portföyüne taşı`, `Move to ${p.name}`)}
               style={({ pressed }) => [styles.moveChip, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
               <Text style={[styles.moveChipText, { color: c.text }]}>{p.name}</Text>
             </Pressable>
@@ -410,14 +500,19 @@ function TransactionRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${buy ? 'Alış' : 'Satış'} ${formatTrDate(tx.date)}, düzenle`}
+      accessibilityLabel={L(
+        `${buy ? 'Alış' : 'Satış'} ${formatTrDate(tx.date)}, düzenle`,
+        `${buy ? 'Buy' : 'Sale'} ${formatTrDate(tx.date)}, edit`,
+      )}
       style={({ pressed }) => [
         styles.txRow,
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
         pressed && { opacity: 0.6 },
       ]}>
       <View style={[styles.txBadge, { backgroundColor: buy ? c.positiveSoft : c.negativeSoft }]}>
-        <Text style={[styles.txBadgeText, { color: buy ? c.positive : c.negative }]}>{buy ? 'AL' : 'SAT'}</Text>
+        <Text style={[styles.txBadgeText, { color: buy ? c.positive : c.negative }]}>
+          {buy ? L('AL', 'BUY') : L('SAT', 'SELL')}
+        </Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.txMain, { color: c.text }]}>
@@ -431,8 +526,12 @@ function TransactionRow({
       <Text style={[styles.txTotal, { color: c.text }]}>
         {formatMoney(tx.quantity * tx.price * priceFactor(kind), currency)}
       </Text>
-      <Pressable onPress={onDelete} hitSlop={10} accessibilityRole="button" accessibilityLabel="İşlemi sil">
-        <Text style={[styles.delete, { color: c.negative }]}>Sil</Text>
+      <Pressable
+        onPress={onDelete}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={L('İşlemi sil', 'Delete transaction')}>
+        <Text style={[styles.delete, { color: c.negative }]}>{L('Sil', 'Delete')}</Text>
       </Pressable>
     </Pressable>
   );

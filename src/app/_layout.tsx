@@ -15,7 +15,9 @@ import { useColorScheme } from 'react-native';
 
 import { GeniusLogo } from '@/components/genius-logo';
 import { Colors, Font } from '@/constants/theme';
+import { LangProvider, useLang } from '@/context/lang-context';
 import { PortfolioProvider } from '@/context/portfolio-context';
+import { L } from '@/lib/i18n';
 // Fiyat alarmı arka plan görevi uygulama açılırken tanımlanmalı
 import '@/lib/alert-task';
 
@@ -23,6 +25,15 @@ import '@/lib/alert-task';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  return (
+    <LangProvider>
+      <AppLayout />
+    </LangProvider>
+  );
+}
+
+function AppLayout() {
+  const { lang, loaded: langLoaded } = useLang();
   const scheme = useColorScheme();
   const [fontsLoaded, fontError] = useFonts({
     IBMPlexSans_400Regular,
@@ -33,7 +44,7 @@ export default function RootLayout() {
     IBMPlexSerif_500Medium,
     IBMPlexSerif_600SemiBold,
   });
-  const ready = fontsLoaded || fontError != null;
+  const ready = (fontsLoaded || fontError != null) && langLoaded;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -66,8 +77,10 @@ export default function RootLayout() {
     <PortfolioProvider>
       <ThemeProvider value={theme}>
         <Stack
+          // Dil değişince ekranlar yeni dille yeniden kurulur
+          key={lang}
           screenOptions={{
-            headerBackTitle: 'Geri',
+            headerBackTitle: L('Geri', 'Back'),
             // Başlık saydam olmasın: iOS 26'da içerik başlığın altına girip üstteki öğeler (arama, ilk satırlar)
             // görünmez ve dokunulamaz hale geliyordu.
             headerTransparent: false,
@@ -79,19 +92,22 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: c.background },
           }}>
           <Stack.Screen name="index" options={{ title: 'GENIUS', headerTitle: () => <GeniusLogo /> }} />
-          <Stack.Screen name="add" options={{ title: 'İşlem Ekle', presentation: 'modal' }} />
-          <Stack.Screen name="markets" options={{ title: 'Ekle', presentation: 'modal' }} />
-          <Stack.Screen name="scriptable-sync" options={{ title: "Ne Alayım'dan" }} />
-          <Stack.Screen name="compare" options={{ title: 'Portföy karşılaştırması' }} />
-          <Stack.Screen name="grafik" options={{ title: 'Karşılaştır', presentation: 'modal' }} />
+          <Stack.Screen name="add" options={{ title: L('İşlem Ekle', 'Add Transaction'), presentation: 'modal' }} />
+          <Stack.Screen name="markets" options={{ title: L('Ekle', 'Add'), presentation: 'modal' }} />
+          <Stack.Screen name="scriptable-sync" options={{ title: L("Ne Alayım'dan", 'From Ne Alayım') }} />
+          <Stack.Screen name="compare" options={{ title: L('Portföy karşılaştırması', 'Portfolio comparison') }} />
+          <Stack.Screen name="grafik" options={{ title: L('Karşılaştır', 'Compare'), presentation: 'modal' }} />
           <Stack.Screen name="asset/[key]" options={{ title: '' }} />
-          <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
-          <Stack.Screen name="rebalance" options={{ title: 'Ne alayım?' }} />
-          <Stack.Screen name="import-scriptable" options={{ title: "Scriptable'dan aktar" }} />
-          <Stack.Screen name="alerts" options={{ title: 'Fiyat alarmları' }} />
-          <Stack.Screen name="portfolios" options={{ title: 'Portföyler' }} />
-          <Stack.Screen name="about" options={{ title: 'Hakkında' }} />
-          <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
+          <Stack.Screen name="settings" options={{ title: L('Ayarlar', 'Settings') }} />
+          <Stack.Screen name="rebalance" options={{ title: L('Ne alayım?', 'What to buy?') }} />
+          <Stack.Screen
+            name="import-scriptable"
+            options={{ title: L("Scriptable'dan aktar", 'Import from Scriptable') }}
+          />
+          <Stack.Screen name="alerts" options={{ title: L('Fiyat alarmları', 'Price alerts') }} />
+          <Stack.Screen name="portfolios" options={{ title: L('Portföyler', 'Portfolios') }} />
+          <Stack.Screen name="about" options={{ title: L('Hakkında', 'About') }} />
+          <Stack.Screen name="privacy" options={{ title: L('Gizlilik politikası', 'Privacy policy') }} />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>

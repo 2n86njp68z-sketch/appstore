@@ -33,6 +33,7 @@ import { fetchGrafikCatalog } from '@/lib/grafik';
 import { fetchGrafikDaily } from '@/lib/grafik-data';
 import { BIST100_TR_CODE, fetchBistIndex, fetchTurkeyCpi } from '@/lib/prices';
 import type { FxSeries, Holding } from '@/lib/types';
+import { isEn, L, shortDateLabel } from '@/lib/i18n';
 
 /**
  * Portföy karşılaştırması (uygulamanın kendi ekranı): portföyün bugünkü hali, geçmişte her gün aynı ağırlıklarla
@@ -42,13 +43,25 @@ import type { FxSeries, Holding } from '@/lib/types';
 
 type LineKey = 'portfolio' | 'sp500' | 'bist100' | 'gold' | 'cpi';
 
-const LABELS: Record<LineKey, string> = {
-  portfolio: 'Portföyüm',
+const LABELS = (): Record<LineKey, string> => ({
+  portfolio: L('Portföyüm', 'My portfolio'),
   sp500: 'S&P 500 (TR)',
-  bist100: 'BIST 100 (getiri)',
-  gold: 'Altın',
-  cpi: 'Enflasyon (TÜFE)',
+  bist100: L('BIST 100 (getiri)', 'BIST 100 (total return)'),
+  gold: L('Altın', 'Gold'),
+  cpi: L('Enflasyon (TÜFE)', 'Inflation (Turkey CPI)'),
+});
+const RANGE_TEXT: Record<string, [string, string]> = {
+  '1A': ['1M', '1 month'],
+  '3A': ['3M', '3 months'],
+  '6A': ['6M', '6 months'],
+  '1Y': ['1Y', '1 year'],
+  '3Y': ['3Y', '3 years'],
+  '5Y': ['5Y', '5 years'],
+  '10Y': ['10Y', '10 years'],
+  Tümü: ['All', 'All'],
 };
+const rangeText = (label: string) => (isEn() ? (RANGE_TEXT[label]?.[0] ?? label) : label);
+const rangeA11y = (label: string, a11y: string) => (isEn() ? (RANGE_TEXT[label]?.[1] ?? a11y) : a11y);
 const COLORS: Record<'light' | 'dark', Record<LineKey, string>> = {
   light: { portfolio: '#1C1A17', sp500: '#2E5A87', bist100: '#B5432F', gold: '#B07F22', cpi: '#8A4F6E' },
   dark: { portfolio: '#EEE9DF', sp500: '#7FA6D1', bist100: '#E07A5F', gold: '#D9A25B', cpi: '#C98DAE' },
@@ -59,11 +72,7 @@ const H = 240;
 const PAD_TOP = 14;
 const PAD_BOTTOM = 22;
 const PAD_RIGHT = 52;
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const shortDate = (k: string) => {
-  const [y, m, d] = k.split('-');
-  return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
-};
+const shortDate = (k: string) => shortDateLabel(k);
 
 const fromFx = (s: FxSeries): DaySeries => ({ k: s.dates, v: s.rates });
 
@@ -148,7 +157,9 @@ export default function CompareScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState('5Y');
-  const [cur, setCur] = useState<'TRY' | 'USD'>(displayCurrency === 'USD' ? 'USD' : 'TRY');
+  const [curSel, setCur] = useState<'TRY' | 'USD'>(displayCurrency === 'USD' ? 'USD' : 'TRY');
+  // İngilizce sürüm hep dolar bazlı
+  const cur = isEn() ? 'USD' : curSel;
   const [hidden, setHidden] = useState<Partial<Record<LineKey, boolean>>>({ cpi: true });
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -209,7 +220,7 @@ export default function CompareScreen() {
     [plotW, n],
   );
 
-  const title = <Stack.Screen options={{ title: 'Portföy karşılaştırması' }} />;
+  const title = <Stack.Screen options={{ title: L('Portföy karşılaştırması', 'Portfolio comparison') }} />;
   if (error || (loaded && !view)) {
     return (
       <>
@@ -217,8 +228,11 @@ export default function CompareScreen() {
         <View style={[styles.center, { backgroundColor: c.background }]}>
           <Text style={[Type.body, { color: c.textSecondary, textAlign: 'center' }]}>
             {error
-              ? `Veriler alınamadı (${error}). İnternet bağlantını kontrol edip tekrar dene.`
-              : 'Portföyündeki varlıkların geçmiş fiyatı bulunamadı.'}
+              ? L(
+                  `Veriler alınamadı (${error}). İnternet bağlantını kontrol edip tekrar dene.`,
+                  `Could not load data (${error}). Check your connection and try again.`,
+                )
+              : L('Portföyündeki varlıkların geçmiş fiyatı bulunamadı.', 'No price history found for your assets.')}
           </Text>
         </View>
       </>
@@ -230,13 +244,17 @@ export default function CompareScreen() {
         {title}
         <View style={[styles.center, { backgroundColor: c.background }]}>
           <ActivityIndicator color={c.textSecondary} />
-          <Text style={[Type.subhead, { color: c.textSecondary, marginTop: 10 }]}>Fiyat geçmişleri yükleniyor…</Text>
+          <Text style={[Type.subhead, { color: c.textSecondary, marginTop: 10 }]}>
+            {L('Fiyat geçmişleri yükleniyor…', 'Loading price history…')}
+          </Text>
         </View>
       </>
     );
   }
 
   const keys = ORDER.filter((k) => view.lines[k]);
+  const excludedNames = loaded.excluded.map((h) => displaySymbol(h.kind, h.symbol)).join(', ');
+  const coveragePct = Math.round(loaded.coverage * 100);
   const values = keys.flatMap((k) => view.lines[k].pct).filter((v): v is number => v != null);
   let lo = Math.min(0, ...values);
   let hi = Math.max(0, ...values);
@@ -284,30 +302,32 @@ export default function CompareScreen() {
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: sel }}
-                  accessibilityLabel={`Dönem: ${r.a11y}`}
+                  accessibilityLabel={`${L('Dönem', 'Range')}: ${rangeA11y(r.label, r.a11y)}`}
                   style={[styles.segBtn, sel && { backgroundColor: c.card }]}>
                   <Text style={[Type.caption, { color: sel ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
-                    {r.label}
+                    {rangeText(r.label)}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-          <View style={[styles.seg, { backgroundColor: c.chip, alignSelf: 'flex-start' }]}>
-            {(['TRY', 'USD'] as const).map((k) => (
-              <Pressable
-                key={k}
-                onPress={() => setCur(k)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: cur === k }}
-                style={[styles.curBtn, cur === k && { backgroundColor: c.card }]}>
-                <Text
-                  style={[Type.caption, { color: cur === k ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
-                  {k === 'TRY' ? '₺ TL' : '$ USD'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          {!isEn() && (
+            <View style={[styles.seg, { backgroundColor: c.chip, alignSelf: 'flex-start' }]}>
+              {(['TRY', 'USD'] as const).map((k) => (
+                <Pressable
+                  key={k}
+                  onPress={() => setCur(k)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: cur === k }}
+                  style={[styles.curBtn, cur === k && { backgroundColor: c.card }]}>
+                  <Text
+                    style={[Type.caption, { color: cur === k ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
+                    {k === 'TRY' ? '₺ TL' : '$ USD'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
         </View>
 
         <View style={[styles.card, { backgroundColor: c.card }]}>
@@ -321,7 +341,7 @@ export default function CompareScreen() {
             onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
             {...pan.panHandlers}
             accessible
-            accessibilityLabel="Portföy karşılaştırma grafiği">
+            accessibilityLabel={L('Portföy karşılaştırma grafiği', 'Portfolio comparison chart')}>
             {width > 0 && (
               <Svg width={width} height={H}>
                 {ticks.map((t) => (
@@ -395,12 +415,14 @@ export default function CompareScreen() {
                   style={[styles.legendRow, { opacity: off ? 0.45 : 1 }]}>
                   <View style={[styles.dot, { backgroundColor: colors[k] }]} />
                   <Text style={[Type.bodyStrong, { color: c.text, flex: 1 }]} numberOfLines={1}>
-                    {LABELS[k]}
-                    {view.lines[k]?.late ? <Text style={{ color: c.textTertiary }}> · daha geç başlıyor</Text> : null}
+                    {LABELS()[k]}
+                    {view.lines[k]?.late ? (
+                      <Text style={{ color: c.textTertiary }}> · {L('daha geç başlıyor', 'starts later')}</Text>
+                    ) : null}
                   </Text>
                   <Text
                     style={[Type.bodyStrong, styles.tabular, { color: v == null ? c.textTertiary : pnlColor(c, v) }]}>
-                    {off ? 'kapalı' : v == null ? '—' : formatPct(v)}
+                    {off ? L('kapalı', 'off') : v == null ? '—' : formatPct(v)}
                   </Text>
                 </Pressable>
               );
@@ -408,16 +430,20 @@ export default function CompareScreen() {
           </View>
         </View>
 
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>PORTFÖYÜN BİLEŞİMİ</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
+          {L('PORTFÖYÜN BİLEŞİMİ', 'PORTFOLIO MIX')}
+        </Text>
         <View style={[styles.card, { backgroundColor: c.card }]}>
           {loaded.parts.map((p, i) => (
             <View
               key={p.symbol}
               style={[styles.partRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
               <Text style={[Type.body, { color: c.text, flex: 1 }]} numberOfLines={1}>
-                {p.symbol === CASH_PART ? 'Nakit (TL)' : displaySymbol(p.holdings[0].kind, p.holdings[0].symbol)}
+                {p.symbol === CASH_PART
+                  ? L('Nakit (TL)', 'Cash (TRY)')
+                  : displaySymbol(p.holdings[0].kind, p.holdings[0].symbol)}
                 {loaded.missing.includes(p.symbol) ? (
-                  <Text style={{ color: c.textTertiary }}> · geçmiş fiyatı yok</Text>
+                  <Text style={{ color: c.textTertiary }}> · {L('geçmiş fiyatı yok', 'no price history')}</Text>
                 ) : null}
               </Text>
               <Text style={[Type.body, styles.tabular, { color: c.textSecondary }]}>
@@ -427,18 +453,27 @@ export default function CompareScreen() {
           ))}
         </View>
         <Text style={[Type.subhead, styles.note, { color: c.textTertiary }]}>
-          Portföyün bugünkü ağırlıkları geçmişte her gün korunmuş (her gün yeniden dengelenmiş) gibi hesaplanır; hisse
-          ve ETF&apos;lerde temettüler dahil (toplam getiri), fon fiyatları getiriyi zaten içerir, nakit TL sabit kalır.
-          Geçmiş fiyatı olmayan varlıkların ağırlığı diğerlerine dağıtılır; bir varlık dönem başından sonra işlem
-          görmeye başladıysa o güne kadar ağırlığı diğerlerine dağıtılır.
+          {L(
+            "Portföyün bugünkü ağırlıkları geçmişte her gün korunmuş (her gün yeniden dengelenmiş) gibi hesaplanır; hisse ve ETF'lerde temettüler dahil (toplam getiri), fon fiyatları getiriyi zaten içerir, nakit TL sabit kalır. Geçmiş fiyatı olmayan varlıkların ağırlığı diğerlerine dağıtılır; bir varlık dönem başından sonra işlem görmeye başladıysa o güne kadar ağırlığı diğerlerine dağıtılır.",
+            "Your portfolio's current weights are treated as if they had been held every day in the past (rebalanced daily). Stocks and ETFs include dividends (total return), fund prices already include returns, and TRY cash stays flat. Assets without price history have their weight spread over the others, as do assets that started trading after the range begins, until their first day.",
+          )}
           {loaded.excluded.length
-            ? ` Hesaba girmeyenler (eurobond, elle girilenler): ${loaded.excluded
-                .map((h) => displaySymbol(h.kind, h.symbol))
-                .join(', ')}; sepet portföyün %${Math.round(loaded.coverage * 100)}'i.`
+            ? L(
+                ` Hesaba girmeyenler (eurobond, elle girilenler): ${excludedNames}; sepet portföyün %${coveragePct}'i.`,
+                ` Left out (Eurobonds, manually priced): ${excludedNames}; the basket covers ${coveragePct}% of the portfolio.`,
+              )
             : ''}
-          {cur === 'USD' ? ' Dolar bazında her gün o günün kuruyla çevrilir; enflasyon (TL) gösterilmez.' : ''}
-          {'\n'}Fiyat geçmişleri: Yahoo Finance, İş Yatırım (BIST temettü ve sermaye artırımları), TEFAS, Borsa
-          İstanbul, TCMB.
+          {cur === 'USD'
+            ? L(
+                ' Dolar bazında her gün o günün kuruyla çevrilir; enflasyon (TL) gösterilmez.',
+                ' Converted to USD daily at that day’s exchange rate.',
+              )
+            : ''}
+          {'\n'}
+          {L(
+            'Fiyat geçmişleri: Yahoo Finance, İş Yatırım (BIST temettü ve sermaye artırımları), TEFAS, Borsa İstanbul, TCMB.',
+            'Price history: Yahoo Finance, İş Yatırım (BIST dividends and capital increases), TEFAS, Borsa Istanbul, CBRT.',
+          )}
         </Text>
       </ScrollView>
     </>

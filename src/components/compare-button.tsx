@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { fetchGrafikCatalog, portfolioCompareLink } from '@/lib/grafik';
+import { L } from '@/lib/i18n';
 
 /** Grafik'i uygulama içinde kendi başlığıyla açar (web sürümünde yeni sekmede). */
 export function openGrafik(url: string, title: string, replace = false) {
@@ -50,12 +51,13 @@ export function CompareButton() {
   }, []);
   const link = portfolioCompareLink(holdings, catalog);
   if (!link) return null;
-  const share = link.coverage < 0.995 ? ` · portföyün %${Math.round(link.coverage * 100)}'i` : '';
+  const pct = Math.round(link.coverage * 100);
+  const share = link.coverage < 0.995 ? L(` · portföyün %${pct}'i`, ` · ${pct}% of portfolio`) : '';
   return (
     <Pressable
       onPress={() => router.push('/compare')}
       accessibilityRole="button"
-      accessibilityLabel="Portföyümü karşılaştır"
+      accessibilityLabel={L('Portföyümü karşılaştır', 'Compare my portfolio')}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 },
@@ -64,9 +66,13 @@ export function CompareButton() {
         <TrendUpIcon color={c.accent} />
       </View>
       <View style={styles.text}>
-        <Text style={[Type.bodyStrong, { color: c.text }]}>Portföyümü karşılaştır</Text>
+        <Text style={[Type.bodyStrong, { color: c.text }]}>{L('Portföyümü karşılaştır', 'Compare my portfolio')}</Text>
         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
-          Bugünkü ağırlıklarla, temettü dahil · S&P 500, BIST 100 ve altınla{share}
+          {L(
+            'Bugünkü ağırlıklarla, temettü dahil · S&P 500, BIST 100 ve altınla',
+            "Today's weights, dividends included · vs S&P 500, BIST 100 and gold",
+          )}
+          {share}
         </Text>
       </View>
       <Svg width={14} height={14} viewBox="0 0 24 24">

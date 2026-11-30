@@ -8,6 +8,7 @@ import { stockInfo } from '@/lib/markets';
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { AssetKind } from '@/lib/types';
+import { L } from '@/lib/i18n';
 
 /*
  * Yuvarlak simgeler (bayraklar, külçeler, harf rozetleri). Hepsi 100×100 alanda çizilir ve
@@ -367,7 +368,7 @@ export function FlagIcon({ code, size }: { code: string; size: number }) {
 /** Karşılaştır bölümü simgesi: koyu daire üstünde iki ayrı getiri çizgisi. */
 export function CompareMark({ size }: { size: number }) {
   return (
-    <Round size={size} label="Karşılaştır">
+    <Round size={size} label={L('Karşılaştır', 'Compare')}>
       <Rect x={0} y={0} width={100} height={100} fill="#3A3631" />
       <Path
         d="M22 70 L40 52 L54 60 L78 32"

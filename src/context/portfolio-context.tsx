@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { useLang } from '@/context/lang-context';
+
 import { assetKey, isManualPriced, quoteSymbolFor } from '@/lib/assets';
 import { makeBackup, mergeTransactions, type BackupData } from '@/lib/backup';
 import {
@@ -17,6 +19,7 @@ import {
   ALL_PORTFOLIOS,
   DEFAULT_PORTFOLIOS,
   filterByPortfolio,
+  MAIN_NAME,
   MAIN_PORTFOLIO,
   migrateTargets,
   normalizePortfolios,
@@ -27,6 +30,7 @@ import {
   type Portfolio,
   type TargetsByPortfolio,
 } from '@/lib/portfolios';
+import { L } from '@/lib/i18n';
 import { refreshPriceHistory, type PriceHistory } from '@/lib/history';
 import { computeHoldings, computeSummary, FxRates, requiredQuoteSymbols, SHOWN_CURRENCIES } from '@/lib/portfolio';
 import {
@@ -298,7 +302,10 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     actionsRef.current = corporateActions;
   }, [corporateActions]);
   const benchSeriesRef = useRef(benchSeries);
-  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>('TRY');
+  const [storedCurrency, setDisplayCurrency] = useState<DisplayCurrency>('TRY');
+  // İngilizce sürümde her şey dolar bazlıdır
+  const { lang } = useLang();
+  const displayCurrency: DisplayCurrency = lang === 'en' ? 'USD' : storedCurrency;
   // Geri çağırmaların her zaman son değeri görmesi için; değişiklik yapan işleyiciler de bunları hemen günceller.
   const fxHistoryRef = useRef(fxHistory);
   const transactionsRef = useRef(allTransactions);
@@ -353,8 +360,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
           return merged;
         });
         if (gotAny) setLastUpdated(Date.now());
-        if (!gotAny) setError('Fiyatlar alınamadı. İnternet bağlantını kontrol et.');
-        else if (failed.length > 0) setError(`Bazı fiyatlar alınamadı: ${failed.join(', ')}`);
+        if (!gotAny)
+          setError(
+            L('Fiyatlar alınamadı. İnternet bağlantını kontrol et.', 'Could not load prices. Check your connection.'),
+          );
+        else if (failed.length > 0)
+          setError(
+            L(`Bazı fiyatlar alınamadı: ${failed.join(', ')}`, `Some prices could not be loaded: ${failed.join(', ')}`),
+          );
         else setError(undefined);
         // Döviz bazında kâr/zarar için alış günlerindeki kurlar.
         const history = await refreshFxHistory(transactionsRef.current, fxHistoryRef.current).catch(() => null);
@@ -695,12 +708,13 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   );
 
   const cycleDisplayCurrency = useCallback(() => {
+    if (lang === 'en') return; // İngilizcede hep dolar
     setDisplayCurrency((prev) => {
       const next = SHOWN_CURRENCIES[(SHOWN_CURRENCIES.indexOf(prev) + 1) % SHOWN_CURRENCIES.length];
       saveDisplayCurrency(next).catch(() => {});
       return next;
     });
-  }, []);
+  }, [lang]);
 
   const actionsByKey = useMemo(
     () => Object.fromEntries(Object.entries(corporateActions).map(([k, v]) => [k, v.actions])),
@@ -762,8 +776,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ),
         displayCurrency,
         new FxRates(quotes, fxHistory).now(displayCurrency) ?? undefined,
-      ),
-    [transactions, summary, quotes, fxHistory, benchSeries, displayCurrency],
+      ).filter((r) => lang !== 'en' || r.key !== 'cpi'),
+    [transactions, summary, quotes, fxHistory, benchSeries, displayCurrency, lang],
   );
 
   // Ana ekran widget'ı (yalnız iPhone derlemesinde) son değerlerle güncellenir
@@ -771,6 +785,17 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     syncWidget(buildWidgetProps(summary, holdings, displayCurrency, lastUpdated)).catch(() => {});
   }, [ready, summary, holdings, displayCurrency, lastUpdated]);
+
+  // Varsayılan portföyün adı İngilizcede çevrilir (kayıtlı ad değişmez)
+  const shownPortfolios = useMemo(
+    () =>
+      lang === 'en'
+        ? portfolios.map((p) =>
+            p.id === MAIN_PORTFOLIO && p.name === MAIN_NAME ? { ...p, name: 'Main portfolio' } : p,
+          )
+        : portfolios,
+    [portfolios, lang],
+  );
 
   const value = useMemo<PortfolioContextValue>(
     () => ({
@@ -805,7 +830,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       removeAlert,
       setAlertActive,
       allTransactions,
-      portfolios,
+      portfolios: shownPortfolios,
       activePortfolio,
       setActivePortfolio,
       addPortfolio,
@@ -828,7 +853,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       removeAlert,
       setAlertActive,
       allTransactions,
-      portfolios,
+      shownPortfolios,
       activePortfolio,
       setActivePortfolio,
       addPortfolio,

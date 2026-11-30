@@ -44,7 +44,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
           ]}>
           {props.value}
         </Text>
-        <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>{`Bugün ${props.dayPct}`}</Text>
+        <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>{`${props.en ? 'Today' : 'Bugün'} ${props.dayPct}`}</Text>
       </VStack>
     );
   }
@@ -54,7 +54,9 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
       <VStack alignment="leading" spacing={6} modifiers={[bg, widgetURL('portfoytakip://')]}>
         <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(white)]}>GENIUS</Text>
         <Spacer />
-        <Text modifiers={[font({ size: 13 }), foregroundStyle(dim)]}>Portföyüne ilk varlığını eklemek için dokun.</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle(dim)]}>
+          {props.en ? 'Tap to add your first asset.' : 'Portföyüne ilk varlığını eklemek için dokun.'}
+        </Text>
       </VStack>
     );
   }
@@ -63,7 +65,9 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
     <VStack alignment="leading" spacing={3} modifiers={[frame({ maxWidth: 10000, alignment: 'leading' })]}>
       <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(white)]}>GENIUS</Text>
       <Spacer />
-      <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(dim)]}>Toplam değer</Text>
+      <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(dim)]}>
+        {props.en ? 'Total value' : 'Toplam değer'}
+      </Text>
       <Text
         modifiers={[
           font({ size: 25, weight: 'medium', design: 'serif' }),
@@ -82,7 +86,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
           minimumScaleFactor(0.7),
           lineLimit(1),
         ]}>
-        {`Bugün ${props.day} (${props.dayPct})`}
+        {`${props.en ? 'Today' : 'Bugün'} ${props.day} (${props.dayPct})`}
       </Text>
       <Text
         modifiers={[
@@ -92,7 +96,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
           minimumScaleFactor(0.7),
           lineLimit(1),
         ]}>
-        {`Toplam ${props.totalPct}${props.yearly ? ` · Yıllık ${props.yearly}` : ''}`}
+        {`${props.en ? 'Total' : 'Toplam'} ${props.totalPct}${props.yearly ? ` · ${props.en ? 'Annual' : 'Yıllık'} ${props.yearly}` : ''}`}
       </Text>
       <Text modifiers={[font({ size: 10 }), foregroundStyle(dim)]}>{props.updated}</Text>
     </VStack>
@@ -106,7 +110,9 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
     <HStack alignment="top" spacing={14} modifiers={[bg, widgetURL('portfoytakip://')]}>
       {summary}
       <VStack alignment="leading" spacing={7} modifiers={[frame({ maxWidth: 10000, alignment: 'leading' })]}>
-        <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(dim)]}>En büyük varlıklar</Text>
+        <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(dim)]}>
+          {props.en ? 'Largest holdings' : 'En büyük varlıklar'}
+        </Text>
         {props.top.map((r) => (
           <HStack key={r.name} spacing={6}>
             <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(white), lineLimit(1)]}>

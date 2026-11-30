@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 
 import { useColors } from '@/constants/theme';
 import { GRAFIK_URL } from '@/lib/grafik';
+import { L } from '@/lib/i18n';
 
 /**
  * Grafik sitesi (temettü dahil getiri grafikleri) uygulamanın içinde, kendi başlığıyla açılır; Safari
@@ -19,7 +20,7 @@ export default function GrafikScreen() {
   const [loading, setLoading] = useState(true);
   return (
     <>
-      <Stack.Screen options={{ title: title || 'Karşılaştır' }} />
+      <Stack.Screen options={{ title: title || L('Karşılaştır', 'Compare') }} />
       <View style={[styles.fill, { backgroundColor: c.background }]}>
         <WebView
           source={{ uri: target }}
