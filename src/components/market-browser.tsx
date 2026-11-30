@@ -15,9 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { AssetIcon, CategoryIcon, CompareMark, FlagIcon, PairIcon } from '@/components/asset-icon';
-import { openGrafik } from '@/components/compare-button';
-import { CompanyLogo } from '@/components/company-logo';
+import { AssetIcon, CategoryIcon, FlagIcon, PairIcon } from '@/components/asset-icon';
+import { openGrafik, TrendUpIcon } from '@/components/compare-button';
 import { pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { commodityInfo, displaySymbol, unitLabel } from '@/lib/assets';
@@ -107,12 +106,7 @@ interface OverviewRowItem {
 }
 
 /** Karşılaştır bölümündeki site bağlantısı. */
-interface LinkRowItem {
-  key: string;
-  link: LinkItem;
-}
-
-type ListItem = StockItem | OverviewRowItem | LinkRowItem;
+type ListItem = StockItem | OverviewRowItem;
 
 interface MarketSection {
   key: string;
@@ -127,6 +121,8 @@ interface MarketSection {
   market?: MarketKey;
   /** Başlıkta görünen kalem sayısı. */
   total?: number;
+  /** Açılır liste yerine doğrudan bir ekran açan bölüm (Grafik). */
+  open?: () => void;
   data: ListItem[];
 }
 
@@ -139,15 +135,13 @@ type SectionDef = { subtitle: string; group: string } & (
 const SECTION_DEFS: SectionDef[] = [
   {
     key: 'compare',
-    get title() {
-      return COMPARE_LINKS.title;
-    },
+    title: 'Grafik',
     links: true,
     get group() {
       return L('Araçlar', 'Tools');
     },
     get subtitle() {
-      return L('Getirileri aynı grafikte gör', 'See returns on one chart');
+      return COMPARE_LINKS.items[0].name;
     },
   },
   {
@@ -278,9 +272,6 @@ const OVERVIEW_ROWS = Object.fromEntries(
   ]),
 ) as Record<OverviewKey, OverviewRowItem[]>;
 
-// Portföy karşılaştırması ana sayfada; burada yalnız Grafik bağlantısı
-const LINK_ROWS: ListItem[] = COMPARE_LINKS.items.map((link) => ({ key: `link:${link.url}`, link }));
-
 /** Her piyasanın satır nesneleri bir kez oluşturulur (arama sonuçları da aynı nesneleri kullanır). */
 const itemCache = new Map<MarketKey, { list: StockItem[]; byCode: Map<string, StockItem> }>();
 
@@ -364,13 +355,10 @@ export function MarketBrowser() {
       return {
         ...base,
         available: true,
-        icon: <CompareMark size={34} />,
-        total: linkResults ? linkResults.length : LINK_ROWS.length,
-        data: linkResults
-          ? LINK_ROWS.filter((r) => !('link' in r) || linkResults.includes(r.link))
-          : expanded === d.key
-            ? LINK_ROWS
-            : [],
+        icon: <GrafikMark size={34} />,
+        expanded: false,
+        open: () => openLink(COMPARE_LINKS.items[0]),
+        data: [],
       };
     }
     if (d.overview) {
@@ -532,6 +520,7 @@ export function MarketBrowser() {
           <SectionHeader
             section={section as MarketSection}
             onPress={() => {
+              if ((section as MarketSection).open) return (section as MarketSection).open!();
               if (!section.available || searching) return;
               setExpanded((prev) => (prev === section.key ? null : section.key));
             }}
@@ -548,8 +537,7 @@ export function MarketBrowser() {
         }) => {
           const last = index === section.data.length - 1;
           let row: ReactNode;
-          if ('link' in item) row = <LinkRow item={item.link} />;
-          else if ('overview' in item) {
+          if ('overview' in item) {
             row = (
               <OverviewRow
                 item={item.overview}
@@ -614,7 +602,7 @@ function SectionHeader({ section, onPress }: { section: MarketSection; onPress: 
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${section.title}, ${section.subtitle}${section.total != null ? `, ${section.total}` : ''}`}
-        accessibilityState={{ expanded: section.expanded }}
+        accessibilityState={section.open ? undefined : { expanded: section.expanded }}
         style={({ pressed }) => [
           styles.sectionCard,
           { backgroundColor: c.card },
@@ -640,7 +628,7 @@ function SectionHeader({ section, onPress }: { section: MarketSection; onPress: 
           width={14}
           height={14}
           viewBox="0 0 24 24"
-          style={{ transform: [{ rotate: section.expanded ? '90deg' : '0deg' }] }}>
+          style={{ transform: [{ rotate: section.expanded && !section.open ? '90deg' : '0deg' }] }}>
           <Path
             d="M9 5 L16 12 L9 19"
             stroke={c.textTertiary}
@@ -674,46 +662,29 @@ function PriceCell({ value, change, note }: { value?: string; change?: number; n
   );
 }
 
-function ExternalIcon({ color }: { color: string }) {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" accessibilityLabel={L('Tarayıcıda açılır', 'Opens in browser')}>
-      <Path
-        d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
-        stroke={color}
-        strokeWidth={2.2}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
+/** Site bağlantısı: Grafik uygulama içinde, diğerleri uygulama içi tarayıcıda (iOS'ta Safari penceresi) açılır. */
+function openLink(item: LinkItem) {
+  if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code, true);
+  else void WebBrowser.openBrowserAsync(item.url);
 }
 
-/** Site bağlantısı: uygulama içi tarayıcıda (iOS'ta Safari penceresi) açılır. */
-const LinkRow = memo(function LinkRow({ item }: { item: LinkItem }) {
+/** Grafik simgesi: ana sayfadaki "Portföyümü karşılaştır" düğmesiyle aynı, uygulamanın renklerinde. */
+function GrafikMark({ size }: { size: number }) {
   const c = useColors();
   return (
-    <Pressable
-      onPress={() => {
-        if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code, true);
-        else void WebBrowser.openBrowserAsync(item.url);
-      }}
-      accessibilityRole="link"
-      accessibilityLabel={`${item.code}: ${item.name}`}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-      <CompanyLogo logoUrl={item.logo} label={item.code} color="#5E5A52" size={34} />
-      <View style={styles.rowMain}>
-        <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
-          {item.code}
-        </Text>
-        <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
-          {item.name}
-        </Text>
-      </View>
-      <ExternalIcon color={c.textTertiary} />
-    </Pressable>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: c.tintSoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <TrendUpIcon size={Math.round(size * 0.53)} color={c.accent} />
+    </View>
   );
-});
+}
 
 const OverviewRow = memo(function OverviewRow({
   item,

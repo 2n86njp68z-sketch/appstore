@@ -91,7 +91,7 @@ export const COMPARE_LINKS: { title: string; items: readonly LinkItem[] } = {
     {
       code: 'Grafik',
       get name() {
-        return L('Temettü dahil getiri grafikleri, TL/USD, karşılaştırma', 'Total return charts, TRY/USD, comparisons');
+        return L('Temettü dahil getiri grafikleri', 'Total return charts');
       },
       // GENIUS teması: uygulamanın renkleri ve yazı tipi (liste ve arama durur)
       url: 'https://2n86njp68z-sketch.github.io/Grafik/#skin=genius',
