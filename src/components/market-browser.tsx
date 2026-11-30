@@ -318,6 +318,11 @@ export function MarketBrowser() {
       data = results[m].map((stock) => byCode.get(stock.code)!);
     } else if (m && expanded === d.key) {
       data = itemsFor(m).list;
+      // Eurobondlar getiriye göre (en yüksekten en düşüğe); getirisi bilinmeyenler sonda
+      if (m === 'eurobond') {
+        const y = (it: StockItem) => quotes[MARKETS.eurobond.quoteKeys(it.stock.code)[0]]?.yieldPct ?? -Infinity;
+        data = [...data].sort((a, b) => y(b) - y(a));
+      }
     }
     return {
       ...base,
@@ -371,6 +376,10 @@ export function MarketBrowser() {
       for (const stock of list.slice(0, budget)) symbols.push(...MARKETS[m].quoteKeys(stock.code));
       budget -= Math.min(budget, list.length);
       if (budget === 0) break;
+    }
+    // Eurobondlar getiriye göre sıralandığı için hepsinin fiyatı birden istenir
+    if (!results && expanded === 'eurobond') {
+      for (const stock of MARKETS.eurobond.stocks) symbols.push(...MARKETS.eurobond.quoteKeys(stock.code));
     }
     if (symbols.length) request(symbols);
   }, [results, overviewResults, expanded, request]);

@@ -15,6 +15,7 @@ import { computeHoldings, requiredQuoteSymbols, resolveAssetQuote } from '../src
 import {
   fetchAnyQuotes,
   fetchCoinGecko,
+  setCoinGeckoRetryMs,
   fetchTefasQuotes,
   parseCoinGecko,
   parseTefasRows,
@@ -172,6 +173,35 @@ test('fetchAnyQuotes: CG anahtarları CoinGecko, diğerleri Yahoo', async () => 
   calls.length = 0;
   await fetchCoinGecko(many, fn);
   assert.equal(calls.length, 2);
+});
+
+test("kripto: CoinGecko 429 verirse bir kez yeniden denenir, yine gelmezse büyük coinler Yahoo'dan", async () => {
+  setCoinGeckoRetryMs(0);
+  const calls: string[] = [];
+  const fn = async (url: string) => {
+    calls.push(url);
+    if (url.includes('coingecko')) return { ok: false, status: 429, json: async () => ({}), text: async () => '' };
+    const syms = decodeURIComponent(url.match(/symbols=([^&]+)/)![1]).split(',');
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        spark: {
+          result: syms.map((s) => ({
+            symbol: s,
+            response: [{ meta: { regularMarketPrice: 90000, chartPreviousClose: 88000 } }],
+          })),
+        },
+      }),
+      text: async () => '',
+    };
+  };
+  const q = await fetchAnyQuotes(['CG:bitcoin', 'CG:obscure-coin-xyz'], fn);
+  assert.equal(calls.filter((u) => u.includes('coingecko')).length, 2);
+  assert.ok(calls.some((u) => u.includes('BTC-USD')));
+  assert.equal(q['CG:bitcoin'].price, 90000);
+  assert.equal(q['CG:obscure-coin-xyz'], undefined);
+  setCoinGeckoRetryMs(2500);
 });
 
 const TEFAS_JSON = (rows: [string, string, number][]) => ({

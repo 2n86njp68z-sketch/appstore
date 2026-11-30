@@ -61,6 +61,15 @@ export default function PortfolioScreen() {
     valueChart,
   } = usePortfolio();
   const [openKind, setOpenKind] = useState<AssetKind>();
+  // Dağılım listesinde açılmış kategoriler (hisseler satırın altında listelenir)
+  const [expanded, setExpanded] = useState<Set<AssetKind>>(new Set());
+  const toggleExpanded = (kind: AssetKind) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
   const [selectedAsset, setSelectedAsset] = useState<string>();
 
   const cur = displayCurrency;
@@ -274,12 +283,6 @@ export default function PortfolioScreen() {
                 </Pressable>
               )}
 
-              {!openCat && valueChart && valueChart.dates.length > 1 && (
-                <ValueChartCard chart={valueChart} currency={cur} />
-              )}
-
-              {!openCat && <BenchmarkCard results={benchmarks} />}
-
               <View style={styles.listHeader}>
                 <Text style={[Type.title, { color: c.text }]}>
                   {openCat ? kindInfo(openCat.kind).label : 'Dağılım'}
@@ -289,7 +292,7 @@ export default function PortfolioScreen() {
                     <Text style={[Type.bodyStrong, { color: c.link }]}>‹ Tüm portföy</Text>
                   </Pressable>
                 ) : (
-                  <Text style={[Type.subhead, { color: c.textTertiary }]}>{categories.length} kategori</Text>
+                  <DayChange amount={totals.dayChange} pct={totals.dayChangePct} currency={cur} label="Bugün" />
                 )}
               </View>
 
@@ -304,16 +307,40 @@ export default function PortfolioScreen() {
                         last={i === openCat.assets.length - 1}
                       />
                     ))
-                  : categories.map((cat, i) => (
-                      <CategoryRow
-                        key={cat.kind}
-                        category={cat}
-                        currency={cur}
-                        last={i === categories.length - 1}
-                        onPress={() => openCategory(cat.kind)}
-                      />
-                    ))}
+                  : categories.map((cat, i) => {
+                      const open = expanded.has(cat.kind);
+                      return (
+                        <View key={cat.kind}>
+                          <CategoryRow
+                            category={cat}
+                            currency={cur}
+                            last={i === categories.length - 1 && !open}
+                            open={open}
+                            onPress={() => toggleExpanded(cat.kind)}
+                          />
+                          {open && (
+                            <View style={[styles.nested, { borderLeftColor: c.border }]}>
+                              {cat.assets.map((a, j) => (
+                                <AssetRow
+                                  key={a.key}
+                                  asset={a}
+                                  currency={cur}
+                                  highlighted={false}
+                                  last={j === cat.assets.length - 1 && i === categories.length - 1}
+                                />
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })}
               </View>
+
+              {!openCat && <BenchmarkCard results={benchmarks} />}
+
+              {!openCat && valueChart && valueChart.dates.length > 1 && (
+                <ValueChartCard chart={valueChart} currency={cur} />
+              )}
 
               {closed.length > 0 && !openCat && (
                 <>
@@ -454,11 +481,14 @@ function Row({
   changeColor,
   last,
   highlighted,
+  day,
   onPress,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
+  /** Günlük kâr/zarar (alt satırın başında, renkli). */
+  day?: { amount: number; pct: number; currency: DisplayCurrency };
   pct?: string;
   value: string;
   change: string;
@@ -479,8 +509,14 @@ function Row({
         <Text style={[Type.headline, { color: c.text }]} numberOfLines={1}>
           {title}
         </Text>
-        {subtitle ? (
+        {subtitle || day ? (
           <Text style={[Type.subhead, styles.rowSub, { color: c.textSecondary }]} numberOfLines={1}>
+            {day ? (
+              <Text style={{ color: pnlColor(c, day.amount) }}>
+                {`${formatMoney(day.amount, day.currency, { signed: true, decimals: 0 })} (${formatPct(day.pct)}) bugün`}
+              </Text>
+            ) : null}
+            {day && subtitle ? ' · ' : ''}
             {subtitle}
           </Text>
         ) : null}
@@ -502,15 +538,40 @@ function Row({
 
 const ICON_SIZE = 40;
 
+/** Dağılım başlığının sağında: toplam günlük kâr/zarar. */
+function DayChange({
+  amount,
+  pct,
+  currency,
+  label,
+}: {
+  amount: number;
+  pct: number;
+  currency: DisplayCurrency;
+  label: string;
+}) {
+  const c = useColors();
+  return (
+    <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary }]}>
+      {label}{' '}
+      <Text style={{ color: pnlColor(c, amount), fontFamily: Font.semibold }}>
+        {`${formatMoney(amount, currency, { signed: true, decimals: 0 })} (${formatPct(pct)})`}
+      </Text>
+    </Text>
+  );
+}
+
 function CategoryRow({
   category: cat,
   currency,
   last,
+  open,
   onPress,
 }: {
   category: ChartCategory;
   currency: DisplayCurrency;
   last: boolean;
+  open: boolean;
   onPress: () => void;
 }) {
   const c = useColors();
@@ -518,8 +579,9 @@ function CategoryRow({
   return (
     <Row
       icon={<CategoryIcon kind={cat.kind} size={ICON_SIZE} />}
-      title={kindInfo(cat.kind).label}
-      subtitle={`${cat.assets.length} varlık`}
+      title={`${kindInfo(cat.kind).label} ${open ? '▾' : '▸'}`}
+      subtitle={t ? undefined : `${cat.assets.length} varlık`}
+      day={t ? { amount: t.dayChange, pct: t.dayChangePct, currency } : undefined}
       pct={formatPct(cat.pct, { signed: false, decimals: 1 })}
       value={t ? formatMoney(t.value, currency, { decimals: 0 }) : '—'}
       change={t ? formatPct(t.pnlPct) : ''}
@@ -544,8 +606,14 @@ function AssetRow({
   const c = useColors();
   const h = a.holding;
   const v = h.views[currency];
+  const dayBase = v && v.dayChange != null ? v.value - v.dayChange : 0;
   return (
     <Row
+      day={
+        v && v.dayChange != null && dayBase > 0
+          ? { amount: v.dayChange, pct: (v.dayChange / dayBase) * 100, currency }
+          : undefined
+      }
       icon={<AssetIcon kind={h.kind} symbol={h.symbol} label={a.label} color={a.color} size={ICON_SIZE} ring />}
       title={a.label}
       subtitle={`${formatQuantity(h.quantity)} ${quantityUnit(h.kind, h.symbol)} · ${
@@ -721,6 +789,11 @@ const styles = StyleSheet.create({
   pnlValue: {
     fontFamily: Font.serifSemibold,
     fontSize: 17,
+  },
+  nested: {
+    marginLeft: 18,
+    paddingLeft: 10,
+    borderLeftWidth: StyleSheet.hairlineWidth,
   },
   listHeader: {
     flexDirection: 'row',

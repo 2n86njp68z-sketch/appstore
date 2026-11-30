@@ -1,3 +1,4 @@
+import { CRYPTO_COINS } from '../data/crypto';
 import type { CorporateAction, FxSeries, RawQuote } from './types';
 
 /**
@@ -297,6 +298,17 @@ export async function fetchQuotesBatched(
 
 const COINGECKO = 'https://api.coingecko.com/api/v3/simple/price';
 const CG_CHUNK = 100;
+/** 429'dan sonra yeniden denemeden önce bekleme (ms); testlerde 0. */
+export let CG_RETRY_MS = 2500;
+export function setCoinGeckoRetryMs(ms: number) {
+  CG_RETRY_MS = ms;
+}
+
+/**
+ * CoinGecko'dan gelmeyen coinler için yedek: Yahoo'daki dolar karşılığı ("BTC-USD"). Sembol çakışması riski
+ * (Yahoo'da aynı kısaltmalı başka bir coin) düşük olsun diye yalnız piyasa değerine göre ilk 100 coin.
+ */
+const YAHOO_CRYPTO_FALLBACK = new Map(CRYPTO_COINS.slice(0, 100).map((c) => [c.id, `${c.code}-USD`]));
 
 /** CoinGecko simple/price yanıtını "CG:<kimlik>" anahtarlı fiyatlara çevirir. */
 export function parseCoinGecko(json: unknown, now: number = Date.now()): Record<string, RawQuote> {
@@ -325,14 +337,22 @@ export async function fetchCoinGecko(
   const unique = [...new Set(ids)];
   for (let i = 0; i < unique.length; i += CG_CHUNK) {
     const part = unique.slice(i, i + CG_CHUNK);
-    try {
-      const res = await fetchWithTimeout(
-        fetchFn,
-        `${COINGECKO}?ids=${encodeURIComponent(part.join(','))}&vs_currencies=usd&include_24hr_change=true`,
-      );
-      if (res.ok) Object.assign(out, parseCoinGecko(await res.json()));
-    } catch {
-      // ağ hatası: bu grup atlanır
+    // Ücretsiz servis dakikalık istek sınırını aşınca 429 döner: kısa bekleyip bir kez daha denenir
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchWithTimeout(
+          fetchFn,
+          `${COINGECKO}?ids=${encodeURIComponent(part.join(','))}&vs_currencies=usd&include_24hr_change=true`,
+        );
+        if (res.ok) {
+          Object.assign(out, parseCoinGecko(await res.json()));
+          break;
+        }
+        if (res.status !== 429) break;
+      } catch {
+        break; // ağ hatası: bu grup atlanır
+      }
+      await new Promise((r) => setTimeout(r, CG_RETRY_MS));
     }
   }
   return out;
@@ -349,11 +369,21 @@ export async function fetchAnyQuotes(
   const tf = keys.filter((k) => k.startsWith('TEFAS:'));
   const yahoo = keys.filter((k) => !k.startsWith('CG:') && !k.startsWith('EB:') && !k.startsWith('TEFAS:'));
   const [a, b, e, t] = await Promise.all([
-    cg.length ? fetchCoinGecko(cg, fetchFn) : Promise.resolve({}),
+    cg.length ? fetchCoinGecko(cg, fetchFn) : Promise.resolve({} as Record<string, RawQuote>),
     yahoo.length ? fetchQuotesBatched(yahoo, fetchFn, fallbackLimit) : Promise.resolve({}),
     eb.length ? fetchEurobondQuotes(eb, fetchFn).catch(() => ({})) : Promise.resolve({}),
     tf.length ? fetchTefasQuotes(tf, fetchFn).catch(() => ({})) : Promise.resolve({}),
   ]);
+  // CoinGecko'dan gelmeyen büyük coinler Yahoo'dan
+  const missing = cg.filter((id) => !a[`CG:${id}`] && YAHOO_CRYPTO_FALLBACK.has(id));
+  if (missing.length && !WEB_DATA_BASE) {
+    const ySyms = missing.map((id) => YAHOO_CRYPTO_FALLBACK.get(id)!);
+    const got = await fetchQuotesBatched(ySyms, fetchFn, fallbackLimit).catch(() => ({}) as Record<string, RawQuote>);
+    missing.forEach((id, i) => {
+      const q = got[ySyms[i]];
+      if (q) a[`CG:${id}`] = q;
+    });
+  }
   return { ...a, ...b, ...e, ...t };
 }
 
