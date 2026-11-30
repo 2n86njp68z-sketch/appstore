@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { refreshPriceHistory } from '../src/lib/history';
-import { buildBistActions, buildTefasHistory, mergeSeries, REFRESH_MS, weeklyDates } from '../scripts/web-history';
+import {
+  buildBistActions,
+  buildTefasHistory,
+  mergeSeries,
+  missingWeeks,
+  REFRESH_MS,
+  weeklyDates,
+} from '../scripts/web-history';
 
 const NOW = Date.parse('2026-11-30T09:00:00Z'); // Pazartesi
 
@@ -100,4 +107,16 @@ test('geçmiş kaynağı: web verisi yoksa yalnız kripto istenir', async () => 
   await refreshPriceHistory([tx('bist', 'THYAO'), tx('crypto', 'BTC')], {}, fetchFn, new Date(NOW), 'crypto');
   assert.equal(urls.length, 1);
   assert.ok(urls[0].includes('coingecko'));
+});
+
+test('eksik haftalar: hiçbir fonda o haftadan gün yoksa eksik sayılır', () => {
+  const weeks = weeklyDates(NOW);
+  const series = new Map([
+    ['AFT', { dates: weeks.filter((_, i) => i % 2 === 0), rates: weeks.filter((_, i) => i % 2 === 0).map(() => 1) }],
+    // Perşembe verisi olan hafta eksik sayılmaz
+    ['TTE', { dates: ['2026-11-26'], rates: [1] }],
+  ]);
+  const missing = missingWeeks(series, NOW);
+  assert.ok(!missing.includes('2026-11-27'));
+  assert.equal(missing.length, 26 - 1);
 });

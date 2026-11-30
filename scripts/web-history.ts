@@ -111,6 +111,23 @@ export async function buildBistHistory(outDir: string, prevDir: string | undefin
 // ---------------------------------------------------------------------------
 // TEFAS ve BES fonları: haftalık geçmiş + günlük yeni gün
 
+/** Günlük çalışmada en çok bu kadar eksik hafta yeniden istenir. */
+const MAX_GAP_FILL = 8;
+
+/**
+ * Hiçbir fonda verisi olmayan haftalar (o haftanın Pazartesi–Cuma arasında tek gün bile yoksa). Tatil
+ * haftaları da eksik sayılır ama istekleri boş döner; birkaç günde listeden düşer.
+ */
+export function missingWeeks(series: Map<string, Pick<FxSeries, 'dates' | 'rates'>>, now: number): string[] {
+  const have = new Set<string>();
+  for (const s of series.values()) for (const d of s.dates) have.add(d);
+  return weeklyDates(now).filter((friday) => {
+    const f = Date.parse(`${friday}T12:00:00Z`);
+    for (let i = 0; i < 5; i++) if (have.has(iso(f - i * DAY))) return false;
+    return true;
+  });
+}
+
 interface TefasMeta {
   backfilled: Partial<Record<TefasType, boolean>>;
   lastDaily: Partial<Record<TefasType, string>>;
@@ -142,7 +159,11 @@ export async function buildTefasHistory(
     }
     const days: string[] = [];
     if (!meta.backfilled[type]) days.push(...weeklyDates(now));
-    if (meta.lastDaily[type] !== today) for (let i = 6; i >= 0; i--) days.push(iso(now - i * DAY));
+    if (meta.lastDaily[type] !== today) {
+      for (let i = 6; i >= 0; i--) days.push(iso(now - i * DAY));
+      // Doldurmada TEFAS'ın geri çevirdiği haftalar her gün birkaçar tamamlanır
+      if (meta.backfilled[type]) days.unshift(...missingWeeks(series, now).slice(-MAX_GAP_FILL));
+    }
     const byCode = new Map<string, { date: string; price: number }[]>();
     let requests = 0;
     let ok = 0;
