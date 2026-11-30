@@ -3,7 +3,7 @@ import { Stack, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { GeniusMark } from '@/components/genius-mark';
+import { GeniusLogo } from '@/components/genius-logo';
 import { ICONS, LineIcon, SettingsRow, settingsStyles } from '@/components/settings-row';
 import { Radius, Type, useColors } from '@/constants/theme';
 import { DATA_SOURCES, DISCLAIMER, SITE_URL, SUPPORT_URL } from '@/content/legal';
@@ -17,7 +17,7 @@ export default function AboutScreen() {
       <Stack.Screen options={{ title: 'Hakkında' }} />
       <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
         <View style={styles.hero}>
-          <GeniusMark width={132} />
+          <GeniusLogo height={32} />
           <Text style={[Type.subhead, { color: c.textSecondary }]}>Portföy takibi · Sürüm {version}</Text>
         </View>
 

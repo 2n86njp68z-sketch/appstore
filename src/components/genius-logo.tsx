@@ -2,10 +2,12 @@ import { View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { LOGO_ACCENT, LOGO_FG, LOGO_SKEW, LOGO_VIEWBOX } from '@/components/genius-logo-paths';
-import { WORDMARK_TILT } from '@/components/mascot-art';
 import { useColors } from '@/constants/theme';
 
-// Yazı sol alttan sağ üste hafifçe yükselir; çizim alanı dönmüş yazıyı tam içine alacak kadar büyütülür.
+/** Yazının eğimi (derece): sol alttan sağ üste hafifçe yükselir. */
+export const WORDMARK_TILT = -4;
+
+// Çizim alanı dönmüş yazıyı tam içine alacak kadar büyütülür.
 const [VX, VY, VW, VH] = LOGO_VIEWBOX.split(' ').map(Number);
 const RAD = (Math.abs(WORDMARK_TILT) * Math.PI) / 180;
 const BOX_W = VW * Math.cos(RAD) + VH * Math.sin(RAD);
