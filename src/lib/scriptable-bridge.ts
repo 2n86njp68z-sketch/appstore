@@ -118,6 +118,16 @@ async function main() {
   const t = String(q.t || "").toUpperCase();
   const dl = Number(q.dl);
   const price = Number(q.p);
+  // Elle (▶ ile) çalıştırıldıysa: GENIUS'tan bilgi gelmez, yalnız kurulumun tamam olduğu söylenir
+  if (!q.b && !q.t && !q.dl) {
+    const a = new Alert();
+    a.title = "Kurulum tamam";
+    a.message = "Bu scripti elle çalıştırmana gerek yok. GENIUS'ta Ayarlar → Scriptable'dan aktar ekranındaki " +
+      "anahtarı aç; bundan sonra GENIUS'ta kaydettiğin alım/satımlar Ne Alayım'a ve USD Getiri'ye kendiliğinden işlenir.";
+    a.addAction("Tamam");
+    await a.presentAlert();
+    return;
+  }
   if (!BOOKS[book] || !t || !Number.isFinite(dl) || dl === 0) {
     await tell("GENIUS Kaydet", "Kayıt bilgisi eksik geldi; hiçbir şey değiştirilmedi.");
     return;
