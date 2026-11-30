@@ -420,8 +420,39 @@ let eurobondCache: { at: number; data: Promise<Record<string, RawQuote>> } | nul
 export async function fetchEurobondQuotes(
   keys: string[],
   fetchFn: FetchLike = fetch as unknown as FetchLike,
+  { fallback = true }: { fallback?: boolean } = {},
 ): Promise<Record<string, RawQuote>> {
   if (WEB_DATA_BASE) return webQuotes(keys, fetchFn);
+  if (!fallback) return fetchZiraatQuotes(keys, fetchFn);
+  // Ziraat tabloyu gece (ve bazen gün içinde tek tek) sıfırlıyor: alınamayanlar için GitHub'ın saatte bir
+  // kaydettiği son geçerli fiyatlar kullanılır.
+  const live = await fetchZiraatQuotes(keys, fetchFn).catch(() => ({}) as Record<string, RawQuote>);
+  const missing = keys.filter((k) => !live[k]);
+  if (missing.length === 0) return live;
+  const saved = await publicWebQuotes(missing, fetchFn).catch(() => ({}) as Record<string, RawQuote>);
+  return { ...saved, ...live };
+}
+
+let publicQuotesCache: { at: number; data: Promise<WebQuotesFile> } | null = null;
+
+/** Yayındaki web sitesinin son fiyatları (quotes.json); 10 dakika bellekte tutulur. */
+async function publicWebQuotes(symbols: string[], fetchFn: FetchLike): Promise<Record<string, RawQuote>> {
+  if (!publicQuotesCache || Date.now() - publicQuotesCache.at > WEB_TTL_MS) {
+    const data = fetchWithTimeout(fetchFn, `${PUBLIC_WEB_DATA}/quotes.json`, 20_000).then(async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as WebQuotesFile;
+    });
+    publicQuotesCache = { at: Date.now(), data };
+    data.catch(() => {
+      publicQuotesCache = null;
+    });
+  }
+  const { quotes } = await publicQuotesCache.data;
+  return Object.fromEntries(symbols.filter((s) => quotes?.[s]?.price > 0).map((s) => [s, quotes[s]]));
+}
+
+/** Ziraat Bankası'nın eurobond sayfasından canlı fiyatlar. */
+async function fetchZiraatQuotes(keys: string[], fetchFn: FetchLike): Promise<Record<string, RawQuote>> {
   if (!eurobondCache || Date.now() - eurobondCache.at > WEB_TTL_MS) {
     const data = fetchWithTimeout(fetchFn, ZIRAAT_EUROBOND, 20_000, 'text/html').then(async (res) => {
       if (!res.ok || !res.text) throw new Error(`HTTP ${res.status}`);

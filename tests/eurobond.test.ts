@@ -13,7 +13,7 @@ import { txAmountTry } from '../src/lib/benchmarks';
 import { formatAssetPrice } from '../src/lib/format';
 import { MARKETS, searchStocks, stockInfo } from '../src/lib/markets';
 import { computeHoldings, computePosition, FxRates, heldQuantity } from '../src/lib/portfolio';
-import { fetchAnyQuotes, parseZiraatEurobonds } from '../src/lib/prices';
+import { fetchAnyQuotes, fetchEurobondQuotes, parseZiraatEurobonds } from '../src/lib/prices';
 import type { RawQuote, Transaction } from '../src/lib/types';
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -134,4 +134,32 @@ test('eurobond portföyde: değer nominal × fiyat / 100, ortalama maliyet fiyat
 test('eurobond karşılaştırmada işlem tutarı da 100 nominal fiyatıyla', () => {
   const fx = new FxRates(raw, {});
   close(txAmountTry(tx({}), fx)!, 10000 * 1 * 40);
+});
+
+test('Ziraat fiyatı yoksa (gece sıfırlanan tablo) yayındaki son fiyatlar kullanılır', async () => {
+  const zero = ZIRAAT.replace('106,411833', '0,000000').replace('95,109781', '0,000000');
+  const calls: string[] = [];
+  const fn = async (url: string) => {
+    calls.push(url);
+    if (url.includes('ziraatbank')) return { ok: true, status: 200, json: async () => ({}), text: async () => zero };
+    if (url.endsWith('/quotes.json')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          generatedAt: 9,
+          quotes: {
+            'EB:US900123AL40': { price: 101.5, fetchedAt: 7, yieldPct: 6.9 },
+            'EB:XS0000000000': { price: 0, fetchedAt: 7 },
+          },
+        }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const q = await fetchEurobondQuotes(['EB:US900123AL40', 'EB:XS0000000000'], fn);
+  assert.deepEqual(Object.keys(q), ['EB:US900123AL40']);
+  close(q['EB:US900123AL40'].price, 101.5);
+  assert.equal(q['EB:US900123AL40'].fetchedAt, 7, 'kaydedildiği zaman korunur');
+  assert.ok(calls.some((u) => u.endsWith('/quotes.json')));
 });

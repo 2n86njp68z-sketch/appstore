@@ -65,7 +65,7 @@ async function fetchAll(symbols: string[]): Promise<Record<string, RawQuote>> {
   const parts = Array.from({ length: PARALLEL }, (_, i) => yahoo.slice(i * size, (i + 1) * size));
   const results = await Promise.all([
     ...parts.map((p) => fetchQuotesBatched(p, undefined, 0)),
-    fetchEurobondQuotes(eb).catch((e) => {
+    fetchEurobondQuotes(eb, undefined, { fallback: false }).catch((e) => {
       console.warn('Eurobond fiyatları alınamadı', e);
       return {};
     }),
