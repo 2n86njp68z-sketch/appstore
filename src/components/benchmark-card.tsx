@@ -26,14 +26,20 @@ function monthLabel(ym?: string): string {
   return `${MONTHS[m - 1]} ${y}`;
 }
 
+const baseLabel = (r: BenchmarkResult) => (r.currency && r.currency !== 'TRY' ? `${r.currency} bazında` : 'TL bazında');
+
 const INFO: Record<BenchKey, { title: string; sub: (r: BenchmarkResult) => string; worth: string }> = {
   bist100: {
     title: 'BIST 100',
     sub: () => 'Getiri endeksi · temettüler dahil',
     worth: 'BIST 100 alsaydın',
   },
-  sp500tr: { title: 'S&P 500', sub: () => 'Total Return · temettüler dahil · TL bazında', worth: 'S&P 500 alsaydın' },
-  gold: { title: 'Altın', sub: () => 'Total Return · ons altın · TL bazında', worth: 'Altın alsaydın' },
+  sp500tr: {
+    title: 'S&P 500',
+    sub: (r) => `Total Return · temettüler dahil · ${baseLabel(r)}`,
+    worth: 'S&P 500 alsaydın',
+  },
+  gold: { title: 'Altın', sub: (r) => `Total Return · ons altın · ${baseLabel(r)}`, worth: 'Altın alsaydın' },
   cpi: {
     title: 'Enflasyon',
     sub: (r) => `TÜİK TÜFE · ${monthLabel(r.asOf)} verisine kadar${r.partial ? ' (sonraki alışlar hariç)' : ''}`,
@@ -54,7 +60,7 @@ function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
 
 /**
  * Portföyün BIST 100, S&P 500 (temettüler dahil), altın ve TÜFE ile karşılaştırması.
- * Her alışta aynı TL tutarı o gün ölçüte yatırılmış gibi hesaplanır.
+ * Her alışta aynı tutar o gün ölçüte yatırılmış gibi hesaplanır; tutarlar seçili para biriminde.
  */
 export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
   const c = useColors();
@@ -85,7 +91,7 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
                   </Text>
                 ) : (
                   <Text style={[Type.subhead, styles.sub, styles.tabular, { color: c.textTertiary }]}>
-                    {info.worth}: {formatMoney(r.value, 'TRY', { decimals: 0 })}
+                    {info.worth}: {formatMoney(r.value, r.currency ?? 'TRY', { decimals: 0 })}
                   </Text>
                 )}
               </View>
@@ -99,8 +105,9 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
         })}
       </View>
       <Text style={[Type.subhead, styles.note, { color: c.textTertiary }]}>
-        Her alışın, aynı gün aynı TL tutarıyla bu ölçüte yatırılmış gibi hesaplanır. Yüzde, portföyünün ne kadar önde
-        (+) ya da geride (−) olduğunu gösterir.
+        Her alışın, aynı gün aynı tutarla bu ölçüte yatırılmış gibi hesaplanır. Yüzde, portföyünün ne kadar önde (+) ya
+        da geride (−) olduğunu gösterir; TL ve dolarda aynıdır (ikisi de bugünkü kurla değerlenir), tutarlar seçili para
+        biriminde.
       </Text>
     </View>
   );

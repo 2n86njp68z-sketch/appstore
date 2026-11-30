@@ -1,6 +1,6 @@
 import { assetCurrency, priceFactor } from './assets';
 import { FxRates, rateOn, sortTransactions } from './portfolio';
-import type { FxHistory, FxSeries, RawQuote, Transaction } from './types';
+import type { DisplayCurrency, FxHistory, FxSeries, RawQuote, Transaction } from './types';
 
 /**
  * Karşılaştırma ölçütleri:
@@ -41,6 +41,8 @@ export interface BenchmarkResult {
   missing?: boolean;
   /** BIST 100'de kullanılan endeks: her zaman getiri endeksi (temettüler dahil). */
   variant?: 'total';
+  /** Tutarların para birimi (yoksa TL). */
+  currency?: DisplayCurrency;
 }
 
 /** İşlemin o günkü TL tutarı (dolarlı varlıklar işlem günündeki kurla). */
@@ -68,6 +70,16 @@ export function simulate(
     else units = Math.max(0, units - amount / p);
   }
   return units * priceNow;
+}
+
+/**
+ * TL sonuçlarını başka para biriminde gösterir. Portföy de ölçüt de aynı günlerde aynı parayla alınmış ve bugün
+ * aynı kurla değerlendiği için yüzde farklar para biriminden bağımsızdır; değişen yalnız tutarlardır
+ * (bugünkü kurla). Kur yoksa TL sonuçlar döner.
+ */
+export function benchmarksIn(results: BenchmarkResult[], currency: DisplayCurrency, rateNow: number | undefined) {
+  if (currency === 'TRY' || !rateNow || !(rateNow > 0)) return results;
+  return results.map((r) => ({ ...r, value: r.value / rateNow, portfolioValue: r.portfolioValue / rateNow, currency }));
 }
 
 function last(series: FxSeries | undefined): { date: string; value: number } | undefined {

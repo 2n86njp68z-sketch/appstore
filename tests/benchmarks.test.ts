@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { quoteSymbolFor } from '../src/lib/assets';
-import { computeBenchmarks, simulate, type BenchSeries } from '../src/lib/benchmarks';
+import { benchmarksIn, computeBenchmarks, simulate, type BenchSeries } from '../src/lib/benchmarks';
 import { MARKETS, stockInfo } from '../src/lib/markets';
 import { FxRates } from '../src/lib/portfolio';
 import {
@@ -293,4 +293,15 @@ test('fetchBistIndex: büyük geçmiş yalnız yeni kapanış çıkınca iner, s
   // Hiçbir şey gelmezse hata
   const fail = async () => ({ ok: false, status: 503, json: async () => ({}) });
   await assert.rejects(fetchBistIndex('XU100_CFNNTLTL', '2026-11-25', undefined, fail));
+});
+
+test('benchmarksIn: tutarlar bugünkü kurla dolara çevrilir, yüzde aynı kalır', () => {
+  const tl = [{ key: 'sp500tr' as const, value: 4000, portfolioValue: 5000, diffPct: 25 }];
+  const usd = benchmarksIn(tl, 'USD', 40);
+  assert.equal(usd[0].value, 100);
+  assert.equal(usd[0].portfolioValue, 125);
+  assert.equal(usd[0].diffPct, 25);
+  assert.equal(usd[0].currency, 'USD');
+  assert.equal(benchmarksIn(tl, 'TRY', 40), tl);
+  assert.equal(benchmarksIn(tl, 'USD', undefined), tl);
 });

@@ -3,7 +3,13 @@ import { AppState, Platform } from 'react-native';
 
 import { assetKey, isManualPriced, quoteSymbolFor } from '@/lib/assets';
 import { makeBackup, mergeTransactions, type BackupData } from '@/lib/backup';
-import { BENCH_SYMBOLS, computeBenchmarks, type BenchmarkResult, type BenchSeries } from '@/lib/benchmarks';
+import {
+  BENCH_SYMBOLS,
+  benchmarksIn,
+  computeBenchmarks,
+  type BenchmarkResult,
+  type BenchSeries,
+} from '@/lib/benchmarks';
 import { sendAlertNotifications, syncAlertTask } from '@/lib/alert-task';
 import { alertQuoteSymbols, checkAlerts, markFired, validAlerts, type PriceAlert } from '@/lib/alerts';
 import { todayIso } from '@/lib/format';
@@ -743,16 +749,21 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   );
   const summary = useMemo(() => computeSummary(holdings), [holdings]);
   // Karşılaştırmada portföy değerine alınan temettüler de eklenir (ölçütler temettüler dahil).
+  // Dolar seçiliyken tutarlar bugünkü kurla dolar (yüzdeler para biriminden bağımsız).
   const benchmarks = useMemo(
     () =>
-      computeBenchmarks(
-        transactions,
-        summary.totals.TRY.value + summary.totals.TRY.dividends,
-        quotes,
-        fxHistory,
-        benchSeries,
+      benchmarksIn(
+        computeBenchmarks(
+          transactions,
+          summary.totals.TRY.value + summary.totals.TRY.dividends,
+          quotes,
+          fxHistory,
+          benchSeries,
+        ),
+        displayCurrency,
+        new FxRates(quotes, fxHistory).now(displayCurrency) ?? undefined,
       ),
-    [transactions, summary, quotes, fxHistory, benchSeries],
+    [transactions, summary, quotes, fxHistory, benchSeries, displayCurrency],
   );
 
   // Ana ekran widget'ı (yalnız iPhone derlemesinde) son değerlerle güncellenir
