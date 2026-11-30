@@ -29,7 +29,7 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500}
 main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 6px}
 p,li{color:var(--muted)}a{color:var(--tint)}
-.brand{font-weight:900;font-style:italic;letter-spacing:.5px;color:var(--tint)}
+.brand{display:inline-block;transform:rotate(-4deg);font-weight:900;font-style:italic;letter-spacing:.5px;color:var(--tint)}
 .note{background:var(--card);border-radius:8px;padding:14px 16px;margin-top:20px}
 .updated{font-size:14px;color:var(--muted)}
 </style>

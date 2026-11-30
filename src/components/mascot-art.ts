@@ -48,19 +48,24 @@ export const MASCOT_ART = `
 <path d="M200 252 C188 246 168 248 160 260 C170 266 188 264 200 258 C212 264 230 266 240 260 C232 248 212 246 200 252 Z" fill="{HAIR}" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 `;
 
+/** GENIUS yazısının eğimi (derece): sol alttan sağ üste hafifçe yükselir. */
+export const WORDMARK_TILT = -4;
+
 /** Madalyon + GENIUS yazısı tek logo (viewBox 0 0 600 680). */
 export const LOCKUP_VIEWBOX = { width: 600, height: 680 };
 
 export function lockupSvg({ fg, accent, disc }: { fg: string; accent: string; disc: string }): string {
   const art = MASCOT_ART.replace(/\{(\w+)\}/g, (_, k: string) => MASCOT_COLORS[k as keyof typeof MASCOT_COLORS] ?? k);
-  const [vx, vy, vw] = LOGO_VIEWBOX.split(' ').map(Number);
-  const ww = 300;
+  const [vx, vy, vw, vh] = LOGO_VIEWBOX.split(' ').map(Number);
+  // Yazı madalyonun altında ortalanır ve kendi merkezi etrafında hafifçe döndürülür
+  const ww = 320;
   const k = ww / vw;
-  const top = 598;
+  const wh = vh * k;
+  const cy = 628;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 680">
 <defs><clipPath id="genius-disc"><circle cx="300" cy="290" r="280"/></clipPath></defs>
 <circle cx="300" cy="290" r="280" fill="${disc}"/>
 <g clip-path="url(#genius-disc)"><g transform="translate(10 -25.5) scale(1.45)">${art}</g></g>
-<g transform="translate(${300 - ww / 2} ${top}) scale(${k}) translate(${-vx} ${-vy})"><g transform="skewX(${LOGO_SKEW})"><path d="${LOGO_FG}" fill="${fg}"/><path d="${LOGO_ACCENT}" fill="${accent}"/></g></g>
+<g transform="translate(300 ${cy}) rotate(${WORDMARK_TILT}) translate(${-ww / 2} ${-wh / 2}) scale(${k}) translate(${-vx} ${-vy})"><g transform="skewX(${LOGO_SKEW})"><path d="${LOGO_FG}" fill="${fg}"/><path d="${LOGO_ACCENT}" fill="${accent}"/></g></g>
 </svg>`;
 }
