@@ -29,10 +29,10 @@ function monthLabel(ym?: string): string {
 const INFO: Record<BenchKey, { title: string; sub: (r: BenchmarkResult) => string; worth: string }> = {
   bist100: {
     title: 'BIST 100',
-    sub: (r) => (r.variant === 'total' ? 'Getiri endeksi · temettüler dahil' : 'Fiyat endeksi · temettüler hariç'),
+    sub: () => 'Getiri endeksi · temettüler dahil',
     worth: 'BIST 100 alsaydın',
   },
-  sp500tr: { title: 'S&P 500', sub: () => 'Temettüler dahil · TL bazında', worth: 'S&P 500 alsaydın' },
+  sp500tr: { title: 'S&P 500', sub: () => 'Total Return · temettüler dahil · TL bazında', worth: 'S&P 500 alsaydın' },
   cpi: {
     title: 'Enflasyon',
     sub: (r) => `TÜİK TÜFE · ${monthLabel(r.asOf)} verisine kadar${r.partial ? ' (sonraki alışlar hariç)' : ''}`,
@@ -77,7 +77,9 @@ export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
                 <Text style={[Type.subhead, styles.sub, { color: c.textSecondary }]}>{info.sub(r)}</Text>
                 {r.missing ? (
                   <Text style={[Type.subhead, styles.sub, { color: c.textTertiary }]}>
-                    Alışların bu tarihten sonra; enflasyon verisi henüz yok
+                    {r.key === 'cpi'
+                      ? 'Alışların bu tarihten sonra; enflasyon verisi henüz yok'
+                      : 'Getiri endeksi verisi şu an alınamadı; yenileyince gelir'}
                   </Text>
                 ) : (
                   <Text style={[Type.subhead, styles.sub, styles.tabular, { color: c.textTertiary }]}>

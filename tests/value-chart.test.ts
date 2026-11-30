@@ -122,7 +122,7 @@ test('dolar bazında: her gün kendi kuruyla; gram altın kontrat × kur / 31,1'
 
 test('ölçütler: aynı paralar aynı gün endekse; enflasyon aylık', () => {
   const bench = {
-    'XU100.IS': series([
+    XU100TR: series([
       ['2026-01-05', 10000],
       ['2026-01-08', 11000],
       ['2026-01-14', 12000],
@@ -142,7 +142,8 @@ test('ölçütler: aynı paralar aynı gün endekse; enflasyon aylık', () => {
   const b = c.bench.bist100!;
   assert.equal(b[0], 1000);
   assert.equal(b[c.dates.indexOf('2026-01-09')], 1100);
-  assert.equal(b[b.length - 1], 1250);
+  // Bugün: getiri endeksinin son değeri
+  assert.equal(b[b.length - 1], 1200);
   // Ocak alışı, son açıklanan ay Ocak: değişmez
   assert.ok(c.bench.cpi!.every((v) => Math.abs(v - 1000) < 1e-9));
   assert.equal(c.bench.sp500tr, undefined);

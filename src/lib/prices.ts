@@ -41,6 +41,9 @@ export function parseYahooChart(json: unknown, now: number = Date.now()): RawQuo
 
 export const WEB_DATA_BASE: string | null = process.env.EXPO_PUBLIC_WEB_DATA || null;
 
+/** Yayındaki web verisi (telefonda bir kaynağa ulaşılamazsa yedek). */
+export const PUBLIC_WEB_DATA = 'https://2n86njp68z-sketch.github.io/appstore/data';
+
 /** Geçmiş dosyasının adı: "USDTRY=X" → "USDTRY_X", "^SP500TR" → "_SP500TR". */
 export function webDataFileName(symbol: string): string {
   return symbol.replace(/[^A-Za-z0-9.-]/g, '_');
@@ -620,6 +623,18 @@ export async function fetchBistIndex(
       if (res.ok) series = parseBistIndexHistory(await res.json(), start) ?? series;
     } catch {
       // Geçmiş inmezse eldeki seriyle devam edilir.
+    }
+  }
+  // Borsa İstanbul'a ulaşılamazsa GitHub'ın saatte bir hazırladığı yayındaki seri
+  if (!series || (live == null && lastCached != null && Date.now() - Date.parse(lastCached) > 4 * 86_400_000)) {
+    try {
+      const res = await fetchWithTimeout(fetchFn, `${PUBLIC_WEB_DATA}/bench.json`, 20_000);
+      if (res.ok) {
+        const s = ((await res.json()) as WebBenchFile).series?.[code];
+        if (s && s.dates.length) return { ...s, fetchedAt: Date.now() };
+      }
+    } catch {
+      // yedek de yoksa eldekiyle devam
     }
   }
   if (!series) throw new Error(`${code} endeks verisi alınamadı`);

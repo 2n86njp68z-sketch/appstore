@@ -71,10 +71,6 @@ function benchFns(
   const staleBefore = fromDay(toDay(today) - STALE_DAYS);
   if (tr && trLast && tr.dates[0] <= earliest && trLast.date >= staleBefore) {
     out.push({ key: 'bist100', on: (d) => rateOn(tr, d), now: trLast.value });
-  } else {
-    const xu = bench['XU100.IS'];
-    const now = raw[BENCH_SYMBOLS.bist100]?.price ?? lastPoint(xu)?.value;
-    if (xu && now) out.push({ key: 'bist100', on: (d) => rateOn(xu, d), now });
   }
   const sp = bench['^SP500TR'];
   const spNow = raw[BENCH_SYMBOLS.sp500tr]?.price ?? lastPoint(sp)?.value;

@@ -37,8 +37,8 @@ export interface BenchmarkResult {
   partial?: boolean;
   /** Hiçbir işlem için veri yok (tüm alışlar son açıklanan aydan sonra); value ve diffPct anlamsız. */
   missing?: boolean;
-  /** BIST 100'de kullanılan endeks: getiri (temettüler dahil) ya da fiyat (temettüler hariç). */
-  variant?: 'total' | 'price';
+  /** BIST 100'de kullanılan endeks: her zaman getiri endeksi (temettüler dahil). */
+  variant?: 'total';
 }
 
 /** İşlemin o günkü TL tutarı (dolarlı varlıklar işlem günündeki kurla). */
@@ -109,15 +109,15 @@ export function computeBenchmarks(
       { variant: 'total' },
     );
   } else {
-    const xu = bench['XU100.IS'];
-    const xuNow = raw[BENCH_SYMBOLS.bist100]?.price ?? last(xu)?.value;
-    if (xu && xuNow) {
-      push(
-        'bist100',
-        simulate(transactions, fx, (d) => rateOn(xu, d), xuNow),
-        { variant: 'price' },
-      );
-    }
+    // Fiyat endeksine (temettüler hariç) düşülmez: getiri endeksi gelene kadar "veri yok" gösterilir.
+    out.push({
+      key: 'bist100',
+      value: 0,
+      portfolioValue: portfolioValueTry,
+      diffPct: 0,
+      missing: true,
+      variant: 'total',
+    });
   }
 
   // S&P 500 Total Return (USD → TL, günlük kurla)

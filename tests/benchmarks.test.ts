@@ -45,6 +45,7 @@ const raw: Record<string, RawQuote> = {
 const fxHistory: FxHistory = { USD: series({ '2026-01-05': 30, '2026-03-02': 35 }) };
 const bench: BenchSeries = {
   'XU100.IS': series({ '2026-01-05': 10000, '2026-03-02': 8000 }),
+  XU100TR: series({ '2025-10-01': 10000, '2026-01-05': 10000, '2026-11-25': 12000 }),
   '^SP500TR': series({ '2026-01-05': 12000, '2026-03-02': 15000 }),
   CPI: series({ '2025-10-01': 100, '2025-11-01': 110, '2025-12-01': 121 }),
 };
@@ -81,14 +82,14 @@ test('computeBenchmarks: BIST 100, S&P 500 TR (TL bazında) ve TÜFE', () => {
   const txs = [tx({ quantity: 10, price: 100, date: '2026-01-05' })]; // 1000 TL
   // TÜFE için 2025'te bir alış daha
   const withOld = [...txs, tx({ quantity: 10, price: 100, date: '2025-10-15' })];
-  const res = computeBenchmarks(withOld, 3000, raw, fxHistory, bench);
+  const res = computeBenchmarks(withOld, 3000, raw, fxHistory, bench, '2026-11-27');
   const by = Object.fromEntries(res.map((r) => [r.key, r]));
   assert.deepEqual(
     res.map((r) => r.key),
     ['bist100', 'sp500tr', 'cpi'],
   );
 
-  // BIST 100: 2025-10-15 serinin başından önce → ilk fiyat (10000); bugün 12000
+  // BIST 100 getiri endeksi: 2025-10-15 → 10000; son değer 12000
   close(by.bist100.value, (1000 / 10000 + 1000 / 10000) * 12000);
   close(by.bist100.diffPct, (3000 / by.bist100.value - 1) * 100);
 
@@ -112,16 +113,12 @@ test('computeBenchmarks: tüm alışlar son TÜFE ayından sonraysa enflasyon "v
 
 test('computeBenchmarks: işlem yoksa veya seri eksikse ölçüt gösterilmez', () => {
   assert.deepEqual(computeBenchmarks([], 0, raw, fxHistory, bench), []);
+  // Yalnız fiyat endeksi varsa BIST 100 "veri yok" (fiyat endeksine düşülmez)
   const res = computeBenchmarks([tx({})], 100, raw, fxHistory, { 'XU100.IS': bench['XU100.IS'] });
   assert.deepEqual(
-    res.map((r) => r.key),
-    ['bist100'],
+    res.map((r) => [r.key, r.missing]),
+    [['bist100', true]],
   );
-  // Güncel fiyat yoksa serinin son değeri kullanılır
-  const { 'XU100.IS': _x, ...noNow } = raw;
-  void _x;
-  const [r] = computeBenchmarks([tx({})], 100, noNow, fxHistory, { 'XU100.IS': bench['XU100.IS'] });
-  close(r.value, (100 / 10000) * 8000);
 });
 
 const CSV = `DATAFLOW,REF_AREA,FREQ,METHODOLOGY,MEASURE,UNIT_MEASURE,EXPENDITURE,ADJUSTMENT,TRANSFORMATION,TIME_PERIOD,OBS_VALUE,OBS_STATUS
@@ -216,23 +213,21 @@ test('ABD ETF listesi: binlerce fon, Yahoo sembolü, ihraççı sitesi', () => {
   assert.equal(MARKETS.etf.currencyOf('SPY'), 'USD');
 });
 
-test('BIST 100 getiri endeksi varsa ve güncelse o kullanılır, yoksa fiyat endeksi', () => {
+test('BIST 100 yalnız getiri endeksiyle; yoksa fiyat endeksine düşülmez, "veri yok"', () => {
   const txs = [tx({ quantity: 10, price: 100, date: '2026-01-05' })];
   const XU100TR = series({ '2026-01-02': 20000, '2026-01-05': 20000, '2026-11-26': 25000 });
   const withTr = computeBenchmarks(txs, 1500, raw, fxHistory, { ...bench, XU100TR }, '2026-11-27');
   const b = withTr.find((r) => r.key === 'bist100')!;
   assert.equal(b.variant, 'total');
+  assert.ok(!b.missing);
   close(b.value, (1000 / 20000) * 25000);
 
-  // Seri eskimiş (10 günden uzun güncellenmemiş) → fiyat endeksi
+  // Seri eskimiş (10 günden uzun güncellenmemiş) ya da ilk alışı kapsamıyor → veri yok
   const old = computeBenchmarks(txs, 1500, raw, fxHistory, { ...bench, XU100TR }, '2026-12-20');
-  assert.equal(old.find((r) => r.key === 'bist100')!.variant, 'price');
-  // Seri ilk alışı kapsamıyor → fiyat endeksi
+  assert.equal(old.find((r) => r.key === 'bist100')!.missing, true);
   const late = series({ '2026-02-02': 21000, '2026-11-26': 25000 });
   const notCovered = computeBenchmarks(txs, 1500, raw, fxHistory, { ...bench, XU100TR: late }, '2026-11-27');
-  const p = notCovered.find((r) => r.key === 'bist100')!;
-  assert.equal(p.variant, 'price');
-  close(p.value, (1000 / 10000) * 12000);
+  assert.equal(notCovered.find((r) => r.key === 'bist100')!.missing, true);
 });
 
 const BIST_HISTORY = {
