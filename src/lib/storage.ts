@@ -28,6 +28,7 @@ const KEYS = {
   targetsV2: 'portfoy/targets/v2',
   corporateActions: 'portfoy/corporateActions/v1',
   targets: 'portfoy/targets/v1',
+  scriptableBridge: 'portfoy/scriptableBridge/v1',
   displayCurrency: 'portfoy/displayCurrency/v1',
 } as const;
 
@@ -164,4 +165,17 @@ export function saveActivePortfolio(id: string) {
 
 export function saveTargetsByPortfolio(targets: TargetsByPortfolio) {
   return AsyncStorage.setItem(KEYS.targetsV2, JSON.stringify(targets));
+}
+
+/** Ne Alayım / USD Getiri köprüsü açık mı (GENIUS'taki alım/satımlar Scriptable'a da işlensin mi). */
+export async function loadBridgeEnabled(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(KEYS.scriptableBridge)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveBridgeEnabled(on: boolean) {
+  return AsyncStorage.setItem(KEYS.scriptableBridge, on ? '1' : '0');
 }

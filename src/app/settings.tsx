@@ -90,7 +90,7 @@ export default function SettingsScreen() {
           <SettingsRow
             icon={<LineIcon d={ICONS.import} />}
             title="Scriptable'dan aktar"
-            subtitle="Ne Alayım ve USD Getiri'deki lotlar, alım-satım geçmişi ve hedef oranlar"
+            subtitle="Ne Alayım ve USD Getiri'deki geçmişi al; GENIUS'taki alım-satımları onlara da işle"
             onPress={() => router.push('/import-scriptable')}
             last
           />

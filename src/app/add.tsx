@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
+import { createURL } from 'expo-linking';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -51,8 +53,10 @@ import {
 import { MARKETS, searchStocks, stockInfo, type MarketKey, type MarketStock } from '@/lib/markets';
 import { computePosition, firstOversell, resolveAssetQuote } from '@/lib/portfolio';
 import { filterByPortfolio, portfolioOf, targetPortfolio } from '@/lib/portfolios';
-import { confirmAsync } from '@/lib/dialog';
+import { confirmAsync, notify } from '@/lib/dialog';
 import { fetchAnyQuotes } from '@/lib/prices';
+import { bridgeTrade, bridgeUrl } from '@/lib/scriptable-bridge';
+import { loadBridgeEnabled } from '@/lib/storage';
 import type { AssetKind, RawQuote, Transaction, TransactionSide } from '@/lib/types';
 
 const SYMBOL_PATTERN = /^[A-Z0-9.\-_^=]{1,20}$/;
@@ -95,6 +99,7 @@ export default function AddTransactionScreen() {
     actionsByKey,
     portfolios,
     activePortfolio,
+    usdTryOn,
   } = usePortfolio();
   // Düzenleme: varlık sayfasında bir işleme dokunulunca açılır (kimliği "edit" parametresinde)
   const [editing] = useState(() => (params.edit ? allTransactions.find((t) => t.id === params.edit) : undefined));
@@ -310,6 +315,15 @@ export default function AddTransactionScreen() {
     addTransaction({ kind, symbol, side, quantity: qty, price: unitPrice, date: iso, portfolioId });
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     router.back();
+    // Ne Alayım / USD Getiri köprüsü açıksa işlem Scriptable'a da işlenir
+    if (Platform.OS !== 'web') {
+      const trade = bridgeTrade(candidate, usdTryOn(iso));
+      if (trade) {
+        loadBridgeEnabled()
+          .then((on) => (on ? Linking.openURL(bridgeUrl(trade, createURL('/'))) : undefined))
+          .catch(() => notify('Scriptable açılamadı', 'Scriptable yüklü mü ve "GENIUS Kaydet" scripti var mı?'));
+      }
+    }
   }
 
   async function remove() {

@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/ui';
 import { Radius, Type, useColors } from '@/constants/theme';
@@ -9,8 +9,10 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { pickJsonFiles } from '@/lib/backup-io';
 import { confirmAsync, notify } from '@/lib/dialog';
 import { formatNumber } from '@/lib/format';
+import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME } from '@/lib/scriptable-bridge';
 import { SCRIPTABLE_EXPORT_SCRIPT } from '@/lib/scriptable-export-script';
 import { describeCounts, parseScriptableTexts, type ScriptableImport } from '@/lib/scriptable-import';
+import { loadBridgeEnabled, saveBridgeEnabled } from '@/lib/storage';
 
 const trDate = (iso?: string) => (iso ? iso.split('-').reverse().join('.') : '');
 
@@ -183,8 +185,66 @@ export default function ImportScriptableScreen() {
             </View>
           </View>
         )}
+        {Platform.OS !== 'web' && <BridgeSection />}
       </ScrollView>
     </>
+  );
+}
+
+/**
+ * GENIUS → Ne Alayım / USD Getiri: GENIUS'ta kaydedilen alım/satım Scriptable'daki köprü scriptiyle Ne Alayım'a
+ * ve USD Getiri'ye de işlenir (Ne Alayım'da "Aldım" demekle aynı).
+ */
+function BridgeSection() {
+  const c = useColors();
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    loadBridgeEnabled()
+      .then(setOn)
+      .catch(() => {});
+  }, []);
+  const copy = async () => {
+    await Clipboard.setStringAsync(BRIDGE_SCRIPT);
+    notify('Kopyalandı', `Scriptable'da + ile yeni script aç, yapıştır ve adını "${BRIDGE_SCRIPT_NAME}" yap.`);
+  };
+  return (
+    <View style={[styles.preview, { backgroundColor: c.card, marginTop: 28 }]}>
+      <Text style={[Type.overline, { color: c.textSecondary }]}>NE ALAYIM VE USD GETİRİ İLE EŞİTLE</Text>
+      <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary, marginTop: 6 }]}>
+        Açıkken GENIUS&apos;ta kaydettiğin BIST, ABD, BES ve altın (XAUT) alım/satımları Ne Alayım&apos;a ve USD
+        Getiri&apos;ye de işlenir; Ne Alayım&apos;da &quot;Aldım&quot; demekle aynı. Kaydedince Scriptable bir an
+        açılır, işler ve GENIUS&apos;a geri döner.
+      </Text>
+      <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>
+        Bir kez: köprü scriptini kopyala, Scriptable&apos;da + ile yeni script aç, yapıştır ve adını tam olarak &quot;
+        {BRIDGE_SCRIPT_NAME}&quot; yap.
+      </Text>
+      <Pressable
+        onPress={copy}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.ghost, { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 }]}>
+        <Text style={[Type.bodyStrong, { color: c.text }]}>Köprü scriptini kopyala</Text>
+      </Pressable>
+      <View style={styles.switchRow}>
+        <Text style={[Type.body, { color: c.text, flex: 1 }]}>
+          GENIUS&apos;taki işlemleri Scriptable&apos;a da işle
+        </Text>
+        <Switch
+          value={on}
+          onValueChange={(v) => {
+            setOn(v);
+            saveBridgeEnabled(v).catch(() => {});
+          }}
+          trackColor={{ true: c.tint }}
+          thumbColor="#FFFFFF"
+          accessibilityLabel="GENIUS'taki işlemleri Scriptable'a da işle"
+        />
+      </View>
+      <Text style={[Type.subhead, styles.stepText, { color: c.textTertiary }]}>
+        Yalnız yeni alım ve satımlar gönderilir; GENIUS&apos;ta bir işlemi düzenler ya da silersen Ne Alayım&apos;da da
+        elle düzeltmen gerekir.
+      </Text>
+    </View>
   );
 }
 
