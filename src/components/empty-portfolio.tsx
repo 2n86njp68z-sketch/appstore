@@ -17,8 +17,8 @@ const GHOSTS: { kind: AssetKind; share: number }[] = [
 ];
 /** "Hızlı başla" kutucukları: dokununca o türde ekleme ekranı açılır. */
 const QUICK: { kind: AssetKind; title: string; sub: string }[] = [
-  { kind: 'bist', title: 'Türk Market', sub: 'BIST hisseleri' },
-  { kind: 'us', title: 'ABD Market', sub: 'Hisse ve ETF' },
+  { kind: 'bist', title: 'Borsa İstanbul', sub: 'Türk hisseleri' },
+  { kind: 'us', title: 'NYSE ve NASDAQ', sub: 'ABD hisseleri' },
   { kind: 'metal', title: 'Altın', sub: 'Gram, ons, gümüş' },
   { kind: 'crypto', title: 'Kripto', sub: 'Bitcoin, Ethereum' },
 ];

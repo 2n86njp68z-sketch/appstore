@@ -7,7 +7,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 
 ## Özellikler
 
-- **Halka grafik:** Ana sayfanın ortasında portföy türlere göre (Türk Market, ABD Market, Emtia…) dilim dilim görünür.
+- **Halka grafik:** Ana sayfanın ortasında portföy türlere göre (Borsa İstanbul, NYSE ve NASDAQ, Emtia…) dilim dilim görünür.
   - Her dilimin portföydeki payı halkanın kenarında yazar.
   - Bir dilime dokununca o dilim yerinde içindeki varlıklara ayrılır, her biri farklı renkte. Diğer dilimler soluklaşır.
   - Ayrılan bir varlığa dokununca ortada onun değeri yazar.
@@ -16,18 +16,18 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Ana sayfadaki tüm tutarlar ve kâr/zarar seçilen para biriminde görünür. Seçim hatırlanır.
   - Dolar ve euro bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır. Bu yüzden TL'de kârda olan bir varlık dolar bazında zararda görünebilir.
 - **Simgeler:** Yuvarlak bayrak ve resimler.
-  - Türk Market için Türk bayrağı, ABD Market için ABD bayrağı, Emtia için altın külçe.
+  - Borsa İstanbul için Türk bayrağı, NYSE ve NASDAQ için ABD bayrağı, Emtia için altın külçe.
   - Dövizlerde bayrak çifti (ör. USD/TRY), gümüş için gümüş külçe.
   - Hisse ve kriptolarda dilim rengiyle harf rozeti.
 - **Ekle sayfası (ana sayfanın alt ortasındaki + düğmesi):** Eskiden sol menüde olan her şey burada.
   - En üstte arama çubuğu var. Kod ya da şirket adı yazdıkça sonuçlar anında süzülür, Türkçe harf farkı önemli değildir.
-  - Bölümler: en üstte Karşılaştır; Türk Market, TEFAS, BES, Eurobond; ABD Market, ABD ETF; Emtia, Kripto; Nakit.
+  - Bölümler: en üstte Karşılaştır; Borsa İstanbul, TEFAS, BES, Eurobond; NYSE ve NASDAQ, ABD ETF; Emtia, Kripto; Nakit.
   - Bölümler gruplar halinde (Araçlar, Türkiye, ABD, Emtia ve kripto, Nakit ve döviz); sade kartlar: simge, ad, kısa açıklama, kalem sayısı.
   - Bölüme dokununca kalemler kartın içinde liste olarak açılır. Aynı anda tek bölüm açık kalır.
   - Günlük değişim yükselende yeşil, düşende kırmızı yazar. Bir kaleme dokununca işlem ekleme ekranı açılır; kaydedince ana sayfaya dönülür.
-  - Türk Market, TEFAS ve BES'te Türk bayrağı; ABD Market ve ABD ETF'te ABD bayrağı.
-    - Türk Market: BIST'teki 629 hisse
-    - ABD Market: NASDAQ, NYSE ve NYSE American'daki 5.866 hisse (ADR'ler dahil; ETF, varant ve imtiyazlı paylar hariç)
+  - Borsa İstanbul, TEFAS ve BES'te Türk bayrağı; NYSE ve NASDAQ ile ABD ETF'te ABD bayrağı.
+    - Borsa İstanbul: BIST'teki 629 hisse
+    - NYSE ve NASDAQ: NASDAQ, NYSE ve NYSE American'daki 5.866 hisse (ADR'ler dahil; ETF, varant ve imtiyazlı paylar hariç)
     - Emtia: altın, gümüş, platin, paladyum ve Brent petrol; her biri dolar bazında ($/ons, Brent $/varil) ve TL bazında (₺/gram, Brent ₺/varil)
     - TEFAS: 2.145 yatırım fonu, günlük fiyat ve değişimiyle
     - BES: 400 emeklilik yatırım fonu, günlük fiyat ve değişimiyle
@@ -68,8 +68,8 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - S&P 500: S&P 500 Total Return, temettüler dahil getiri endeksi (^SP500TR), her günün dolar kuruyla TL'ye çevrilir.
   - Enflasyon: TÜİK TÜFE, TCMB'nin enflasyon sayfasından (güncel, anahtar gerekmez). Sayfadaki aylık % değişimler art arda çarpılarak endeks kurulur. Son açıklanan aydan sonraki alışlar için enflasyon henüz bilinmediğinden tutar olduğu gibi alınır; kartta verinin hangi aya kadar olduğu yazar.
 - **Varlık türleri:**
-  - Türk Market: Borsa İstanbul hisseleri (THYAO, ASELS…)
-  - ABD Market: ABD hisseleri (AAPL, BRK.B…)
+  - Borsa İstanbul: Türk hisseleri (THYAO, ASELS…)
+  - NYSE ve NASDAQ: ABD hisseleri (AAPL, BRK.B…)
   - Kripto (BTC, ETH…)
   - Nakit: Türk lirası (TL; fiyat sorulmaz, miktar TL tutarı olarak girilir, fiyatı hep 1 ₺) ve döviz (USD, EUR, GBP, CHF)
   - Emtia: altın, gümüş, platin, paladyum, Brent petrol (dolar ve TL bazında)
@@ -110,7 +110,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - "Scripti kopyala" ile küçük bir aktarma scripti panoya kopyalanır. Scriptable'da yeni scripte yapıştırıp çalıştırınca ne_alayim.json, lot_log.json ve usd_getiri.json tek dosyada toplanır ve Dosyalar'a (iCloud Drive) kaydedilir. GENIUS'ta "Dosyayı seç" ile bu dosya (ya da üç dosyanın kendisi) seçilir.
   - İşlemler: USD Getiri'nin kaydettiği her alım/satım kendi zamanı ve fiyatıyla; onun henüz işlemediği lot_log kayıtları farklarıyla; Ne Alayım'daki güncel lotlarla kalan fark son bilinen fiyatla. Takibin başladığı gün eldeki lotlar o günün fiyatıyla alınmış sayılır (USD Getiri'deki gibi).
   - Bedelsizler USD Getiri'nin bölünme kayıtlarıyla ayıklanır (alış sayılmaz); GENIUS bedelsiz ve temettüyü kendisi işler.
-  - ABD hisseleri ABD Market'e, ETF'ler ABD ETF'e, BES fonları BES'e, "ALTIN" (Tether Gold) kripto XAUT'a (dolar fiyatıyla) aktarılır.
+  - ABD hisseleri NYSE ve NASDAQ'a, ETF'ler ABD ETF'e, BES fonları BES'e, "ALTIN" (Tether Gold) kripto XAUT'a (dolar fiyatıyla) aktarılır.
   - Ne Alayım'ın BIST + altın hedef oranları "Ne alayım?" ekranına alınabilir. Önizlemede işlem sayısı, tarih aralığı ve notlar görünür; "Portföye ekle" ya da "Portföyün yerine koy" seçilir. Aynı dosya tekrar eklenirse işlemler çift yazılmaz.
 - **Görünüm:** Telefonun ayarına göre gündüz kırık beyaz (kağıt), gece kömür siyahı. Yazı tipleri IBM Plex Sans (metin) ve IBM Plex Serif (büyük rakamlar, başlıklar); ikisi de ₺ ve Türkçe harf destekli. Renkler kağıt, mürekkep ve pirinç tonlarında.
 

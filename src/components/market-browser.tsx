@@ -39,7 +39,7 @@ import type { AssetKind, AssetQuote, RawQuote } from '@/lib/types';
 
 /**
  * Piyasalar: ana sayfanın altındaki "+" düğmesiyle açılan sayfanın içeriği. Arama, bölümler (Karşılaştır,
- * Türk Market, TEFAS, BES, Eurobond, ABD Market, ABD ETF, Emtia, Kripto, Nakit) ve satırlar. Bir kaleme
+ * Borsa İstanbul, TEFAS, BES, Eurobond, NYSE ve NASDAQ, ABD ETF, Emtia, Kripto, Nakit) ve satırlar. Bir kaleme
  * dokununca işlem ekleme ekranı açılır.
  */
 
@@ -150,11 +150,11 @@ const SECTION_DEFS: SectionDef[] = [
   },
   {
     key: 'bist',
-    title: 'Türk Market',
+    title: 'Borsa İstanbul',
     kind: 'bist',
     market: 'bist',
     group: 'Türkiye',
-    subtitle: 'Borsa İstanbul hisseleri',
+    subtitle: 'Türk hisseleri',
   },
   { key: 'fund', title: 'TEFAS', kind: 'fund', market: 'fund', group: 'Türkiye', subtitle: 'Yatırım fonları' },
   { key: 'bes', title: 'BES', kind: 'bes', market: 'bes', group: 'Türkiye', subtitle: 'Emeklilik fonları' },
@@ -166,7 +166,7 @@ const SECTION_DEFS: SectionDef[] = [
     group: 'Türkiye',
     subtitle: 'T.C. Hazine tahvilleri',
   },
-  { key: 'us', title: 'ABD Market', kind: 'us', market: 'us', group: 'ABD', subtitle: 'NASDAQ ve NYSE' },
+  { key: 'us', title: 'NYSE ve NASDAQ', kind: 'us', market: 'us', group: 'ABD', subtitle: 'ABD hisseleri' },
   { key: 'etf', title: 'ABD ETF', kind: 'etf', market: 'etf', group: 'ABD', subtitle: 'Borsa yatırım fonları' },
   {
     key: 'metal',

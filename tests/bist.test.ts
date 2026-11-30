@@ -49,7 +49,7 @@ test('logo adayları: önce sitenin büyük simgesi', () => {
   assert.equal(logoCandidates('https://metgunenerji.com.tr/')[0], 'https://metgunenerji.com.tr/apple-touch-icon.png');
 });
 
-test('portföyde Türk Market hissesi listedeki Türkçe adla görünür', () => {
+test('portföyde Borsa İstanbul hissesi listedeki Türkçe adla görünür', () => {
   const [h] = computeHoldings(
     [{ id: '1', kind: 'bist', symbol: 'THYAO', side: 'buy', quantity: 1, price: 1, date: '2026-01-01', createdAt: 1 }],
     { 'THYAO.IS': { price: 2, name: 'TURK HAVA YOLLARI', fetchedAt: 1 } },

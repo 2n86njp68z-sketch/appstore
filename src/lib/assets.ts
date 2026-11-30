@@ -22,8 +22,8 @@ export interface AssetKindInfo {
 export const ASSET_KINDS: AssetKindInfo[] = [
   {
     kind: 'bist',
-    label: 'Türk Market',
-    shortLabel: 'Türk Market',
+    label: 'Borsa İstanbul',
+    shortLabel: 'Borsa İstanbul',
     currency: 'TRY',
     quantityLabel: 'Adet',
     placeholder: 'THYAO',
@@ -31,8 +31,8 @@ export const ASSET_KINDS: AssetKindInfo[] = [
   },
   {
     kind: 'us',
-    label: 'ABD Market',
-    shortLabel: 'ABD Market',
+    label: 'NYSE ve NASDAQ',
+    shortLabel: 'NYSE ve NASDAQ',
     currency: 'USD',
     quantityLabel: 'Adet',
     placeholder: 'AAPL',

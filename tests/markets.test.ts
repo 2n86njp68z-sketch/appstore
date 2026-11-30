@@ -58,7 +58,7 @@ test('ABD aramasında ad ve kod', () => {
   assert.equal(searchStocks('v', US)[0].code, 'V');
 });
 
-test('stockInfo yalnız Türk/ABD Market için', () => {
+test('stockInfo yalnız Borsa İstanbul ve NYSE/NASDAQ için', () => {
   assert.equal(stockInfo('bist', 'THYAO')?.name, 'Türk Hava Yolları');
   assert.equal(stockInfo('us', 'THYAO'), undefined);
   assert.equal(stockInfo('fx', 'USD'), undefined);

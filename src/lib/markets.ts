@@ -73,8 +73,8 @@ function market(key: MarketKey, kind: AssetKind, title: string, stocks: readonly
 }
 
 export const MARKETS: Record<MarketKey, MarketDef> = {
-  bist: market('bist', 'bist', 'Türk Market', BIST_STOCKS),
-  us: market('us', 'us', 'ABD Market', US_STOCKS),
+  bist: market('bist', 'bist', 'Borsa İstanbul', BIST_STOCKS),
+  us: market('us', 'us', 'NYSE ve NASDAQ', US_STOCKS),
   etf: market('etf', 'etf', 'ABD ETF', US_ETFS),
   metal: market('metal', 'metal', 'Emtia', COMMODITY_STOCKS),
   fund: market('fund', 'fund', 'TEFAS', TEFAS_FUNDS),
