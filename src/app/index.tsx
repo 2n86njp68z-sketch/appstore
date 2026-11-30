@@ -36,7 +36,7 @@ import {
   trUpper,
 } from '@/lib/format';
 import { notify } from '@/lib/dialog';
-import { DISPLAY_CURRENCIES } from '@/lib/portfolio';
+import { SHOWN_CURRENCIES } from '@/lib/portfolio';
 import type { AssetKind, DisplayCurrency, Holding } from '@/lib/types';
 import { formatPeriod, XIRR_MIN_DAYS, type XirrResult } from '@/lib/xirr';
 
@@ -349,7 +349,7 @@ function CurrencySwitch({ active }: { active: DisplayCurrency }) {
   const c = useColors();
   return (
     <View style={[styles.switchRow, { backgroundColor: c.chip }]}>
-      {DISPLAY_CURRENCIES.map((k) => (
+      {SHOWN_CURRENCIES.map((k) => (
         <View key={k} style={[styles.switchItem, k === active && { backgroundColor: c.tint }]}>
           <Text style={[Type.caption, { color: k === active ? c.tintText : c.textSecondary }]}>
             {currencySymbol(k)}
@@ -417,7 +417,7 @@ function YearlyCell({ result, cur }: { result?: XirrResult; cur: DisplayCurrency
         (result && result.days < 365
           ? '\n\nDönem 1 yıldan kısa olduğu için oran yıllığa çevrildi; kısa sürede çok dalgalanabilir.'
           : '') +
-        '\n\nDolar veya euro bazında görmek için halkanın ortasına dokun.',
+        '\n\nDolar bazında görmek için halkanın ortasına dokun.',
     );
   return (
     <Pressable

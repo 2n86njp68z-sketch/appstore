@@ -22,7 +22,7 @@ import {
   type TargetsByPortfolio,
 } from '@/lib/portfolios';
 import { refreshPriceHistory, type PriceHistory } from '@/lib/history';
-import { computeHoldings, computeSummary, DISPLAY_CURRENCIES, FxRates, requiredQuoteSymbols } from '@/lib/portfolio';
+import { computeHoldings, computeSummary, FxRates, requiredQuoteSymbols, SHOWN_CURRENCIES } from '@/lib/portfolio';
 import {
   BIST100_TR_CODE,
   fetchAnyQuotes,
@@ -690,7 +690,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   const cycleDisplayCurrency = useCallback(() => {
     setDisplayCurrency((prev) => {
-      const next = DISPLAY_CURRENCIES[(DISPLAY_CURRENCIES.indexOf(prev) + 1) % DISPLAY_CURRENCIES.length];
+      const next = SHOWN_CURRENCIES[(SHOWN_CURRENCIES.indexOf(prev) + 1) % SHOWN_CURRENCIES.length];
       saveDisplayCurrency(next).catch(() => {});
       return next;
     });

@@ -36,6 +36,8 @@ import { type CashFlow, xirr } from './xirr';
 
 const EPSILON = 1e-9;
 export const DISPLAY_CURRENCIES: DisplayCurrency[] = ['TRY', 'USD', 'EUR'];
+/** Ana sayfada seçilebilen para birimleri (euro gösterilmez). */
+export const SHOWN_CURRENCIES: DisplayCurrency[] = ['TRY', 'USD'];
 
 export function sortTransactions(transactions: Transaction[]): Transaction[] {
   return [...transactions].sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt : a.date < b.date ? -1 : 1));

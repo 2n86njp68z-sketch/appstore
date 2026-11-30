@@ -100,7 +100,8 @@ export async function loadAll(): Promise<StoredData> {
     targetsByPortfolio: migrateTargets(targetsV2, targets),
     corporateActions,
     targets,
-    displayCurrency: ['TRY', 'USD', 'EUR'].includes(displayCurrency) ? displayCurrency : 'TRY',
+    // Euro artık seçilemiyor: eski kayıtta euro varsa TL
+    displayCurrency: displayCurrency === 'USD' ? 'USD' : 'TRY',
   };
 }
 

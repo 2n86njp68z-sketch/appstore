@@ -12,7 +12,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Bir dilime dokununca o dilim yerinde içindeki varlıklara ayrılır, her biri farklı renkte. Diğer dilimler soluklaşır.
   - Ayrılan bir varlığa dokununca ortada onun değeri yazar.
   - "‹ Tüm portföy" düğmesiyle ya da halkanın dışına dokunarak geri dönülür.
-- **Para birimi:** Halkanın ortasına her dokunuşta TL → Dolar → Euro → TL arasında geçilir.
+- **Para birimi:** Halkanın ortasına her dokunuşta TL ile Dolar arasında geçilir.
   - Ana sayfadaki tüm tutarlar ve kâr/zarar seçilen para biriminde görünür. Seçim hatırlanır.
   - Dolar ve euro bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır. Bu yüzden TL'de kârda olan bir varlık dolar bazında zararda görünebilir.
 - **Simgeler:** Yuvarlak bayrak ve resimler.
@@ -42,7 +42,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Fiyatlar yalnız ekranda görünen kalemler için 20'li gruplar halinde çekilir.
   - Hisseye dokununca güncel fiyatı dolu işlem ekleme ekranı açılır. Eklenen hisse portföyde de logosuyla görünür.
 - **Kâr/zarar:** Halkanın altındaki ince kartta yan yana "Bugün" (günlük) ve "Toplam" kâr/zarar, tutar ve yüzde olarak; yanında "Yıllık" getiri.
-- **Portföy değeri grafiği (ana sayfa):** Portföyün zaman içindeki değeri, seçili para biriminde (TL, dolar, euro). Her gün elde olan miktar × o günün kapanışı; son nokta güncel fiyat (ana sayfadaki toplamla aynı).
+- **Portföy değeri grafiği (ana sayfa):** Portföyün zaman içindeki değeri, seçili para biriminde (TL ya da dolar). Her gün elde olan miktar × o günün kapanışı; son nokta güncel fiyat (ana sayfadaki toplamla aynı).
   - Dönem: 1A, 3A, 6A, 1Y, Tümü. Grafikte parmağını gezdirince o günün tarihi, değeri ve kârı (değer − yatırılan) yazar; açık çizgilerin o günkü değerleri lejantta görünür.
   - Çizgiler: Portföy, Yatırılan (alışlar − satışlar, işlem günündeki kurla; kesikli gri) ve dokunarak açılan ölçütler: BIST 100, S&P 500, Enflasyon (aynı paralar aynı günlerde bunlara yatırılsaydı / enflasyon kadar artsaydı).
   - Geçmiş fiyatlar: hisse, ETF, döviz ve emtia Yahoo'dan; kripto CoinGecko'dan (son 365 gün); TEFAS ve BES fonları TEFAS'tan (site bir istekte en çok 1 ay verdiği için aylık parçalarla, sonra yalnız yeni günler; en çok 8 fon). Yarım günde bir yenilenir, telefonda saklanır.
@@ -56,10 +56,10 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - İlk alarmda bildirim izni istenir; reddedildiyse alarmlar ekranından Ayarlar'a gidilir. Web sürümünde bildirim yok, alarm sayfa açıkken uyarı olarak çıkar.
   - Alarmlar yedeğe girer.
 - **Ana ekran widget'ı (iPhone):** Expo'nun resmi widget modülüyle (expo-widgets, SwiftUI). Üç boyut: küçük (toplam değer, bugün ve toplam kâr/zarar, yıllık getiri, güncellenme saati), orta (yanında en büyük üç varlık ve günlük değişimleri) ve kilit ekranı (değer ve günlük %). Dokununca uygulama açılır.
-  - Seçili para biriminde (TL, dolar, euro) gösterir. Uygulama fiyatları her yenilediğinde widget hazır metinlerle güncellenir; widget kendisi internete çıkmaz.
+  - Seçili para biriminde (TL ya da dolar) gösterir. Uygulama fiyatları her yenilediğinde widget hazır metinlerle güncellenir; widget kendisi internete çıkmaz.
   - Widget, App Group (group.com.portfoytakip.app) ve ayrı bir uzantı (com.portfoytakip.app.widgets) gerektirdiği için Expo Go'da görünmez; EAS ile alınan geliştirme ya da App Store derlemesinde çıkar (Apple Developer hesabı gerekir). Ayar app.json'daki expo-widgets eklentisinde; kod src/widgets/.
 - **Yıllık getiri (XIRR):** Her alış, satış ve temettü kendi tarihiyle hesaba girer; bugünkü değer bugünkü akış sayılır. Çıkan oran mevduat faizi gibi yıllık oranlarla kıyaslanabilir.
-  - Ana sayfadaki "Yıllık" hücresi portföyün tamamı içindir (satılıp kapanan varlıklar dahil); dokununca açıklaması çıkar. Seçili para biriminde (TL, dolar, euro) hesaplanır.
+  - Ana sayfadaki "Yıllık" hücresi portföyün tamamı içindir (satılıp kapanan varlıklar dahil); dokununca açıklaması çıkar. Seçili para biriminde (TL ya da dolar) hesaplanır.
   - Varlık detayında "Para birimine göre" kartında her para birimi için ayrı yazar.
   - En az 30 günlük geçmiş gerekir (daha kısa sürede yıllığa çevirmek yanıltıcıdır); 1 yıldan kısa dönemde oran yıllığa çevrilmiştir.
 - **Karşılaştırma:** Portföy üç ölçütle karşılaştırılır. Her alış, aynı gün aynı TL tutarıyla ölçüte yatırılmış gibi hesaplanır, satışlar da aynı şekilde düşülür (yalnız bir günü değil, tüm geçmişi karşılaştırır).
