@@ -33,7 +33,7 @@ export function TrendUpIcon({ size = 20, color }: { size?: number; color: string
 
 /**
  * Dağılım'ın altındaki "Portföyümü karşılaştır" düğmesi: portföyün bugünkü hali tek bir sepet olarak Grafik'te
- * (uygulamanın içinde) açılır; 5 yıl, temettü dahil, S&P 500 ve gram altınla.
+ * (uygulamanın içinde) açılır; temettü dahil, S&P 500 ve gram altınla (dönem orada seçilir).
  */
 export function CompareButton() {
   const c = useColors();
@@ -70,7 +70,7 @@ export function CompareButton() {
       <View style={styles.text}>
         <Text style={[Type.bodyStrong, { color: c.text }]}>Portföyümü karşılaştır</Text>
         <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={2}>
-          Bugünkü ağırlıklarla 5 yıl, temettü dahil · S&P 500 ve altınla{share}
+          Bugünkü ağırlıklarla, temettü dahil · S&P 500 ve altınla{share}
         </Text>
       </View>
       <Svg width={14} height={14} viewBox="0 0 24 24">

@@ -616,7 +616,7 @@ function PortfolioCompareRow() {
   }, []);
   const link = portfolioCompareLink(holdings, catalog);
   const subtitle = link
-    ? `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · 5 yıl, temettü dahil, S&P 500 ve altınla${
+    ? `${link.holdings.length} varlık tek portföy olarak, bugünkü ağırlıklarla · temettü dahil, S&P 500 ve altınla${
         link.coverage < 0.995 ? ` · portföyün %${Math.round(link.coverage * 100)}'i` : ''
       }`
     : holdings.length === 0
