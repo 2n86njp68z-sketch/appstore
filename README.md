@@ -217,7 +217,7 @@ curl -sL -o /tmp/eurobondpro.html https://eurobondpro.com/hazine-eurobond-listes
 python3 -I scripts/build-eurobond-data.py /tmp/ziraat-eurobond.html /tmp/eurobondpro.html > src/data/eurobonds.ts
 ```
 
-Uygulama simgeleri (iOS, açılış ekranı, web'in "Ana Ekrana Ekle" simgesi, Android, favicon) logodaki italik G'den üretilir (Playwright gerekir):
+Uygulama simgeleri (iOS, açılış ekranı, web'in "Ana Ekrana Ekle" simgesi, Android) logodaki gibi hafif eğik GENIUS yazısından, küçük favicon ve Android tek renk simgesi italik G'den üretilir (Playwright gerekir):
 
 ```bash
 node scripts/build-app-icons.mjs

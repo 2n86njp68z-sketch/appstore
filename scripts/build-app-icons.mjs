@@ -1,6 +1,8 @@
 // Uygulama simgelerini üretir: assets/icon.png (iOS), splash-icon.png, apple-touch-icon.png (web'de
 // "Ana Ekrana Ekle"), Android uyarlanabilir simge parçaları ve favicon.png. Simge: düz mürekkep (sıcak
-// siyah) zemin üstünde krem renkli italik "G"; ortadaki çubuk logodaki gibi pirinç renginde.
+// siyah) zemin üstünde krem renkli GENIUS yazısı, uygulamadaki gibi sol alttan sağ üste hafifçe eğik; G'nin
+// çubuğu ve oklu I pirinç renginde. Yazının okunmadığı küçük boyutlarda (favicon, Android tek renk simgesi)
+// yalnız italik "G" kullanılır.
 //
 // Kullanım (Playwright gerekir; çizim tarayıcıda yapılır):
 //   node scripts/build-app-icons.mjs
@@ -17,7 +19,11 @@ const accent = paths.match(/LOGO_ACCENT =\s*'([^']*)'/)[1];
 const gOuter = fg.slice(0, fg.indexOf('M', 1));
 const gBar = accent.slice(0, accent.indexOf('M', 1));
 
-// İtalik "G": yerleşimi tarayıcıda ölçülerek ortalanır (data-scale: simgedeki genişlik/yükseklik oranı).
+// Yazının eğimi uygulamadaki logoyla aynı (src/components/genius-logo.tsx)
+const logoSrc = readFileSync(new URL('../src/components/genius-logo.tsx', import.meta.url), 'utf8');
+const TILT = Number(logoSrc.match(/WORDMARK_TILT = (-?[\d.]+)/)[1]);
+
+// İşaretler tarayıcıda ölçülerek ortalanır (data-scale: simgedeki en büyük kenarın simgeye oranı).
 const INK = '#1C1A17';
 const CREAM = '#F2EDE3';
 const BRASS = '#D9A25B';
@@ -25,6 +31,10 @@ const BRASS = '#D9A25B';
 function gMark({ scale, fill, accent = true }) {
   const bar = accent ? BRASS : fill;
   return `<g class="mark" data-scale="${scale}"><g transform="skewX(-10)"><path d="${gOuter}" fill="${fill}"/><path d="${gBar}" fill="${bar}"/></g></g>`;
+}
+
+function wordMark({ scale, fill }) {
+  return `<g class="mark" data-scale="${scale}"><g transform="rotate(${TILT})"><g transform="skewX(-10)"><path d="${fg}" fill="${fill}"/><path d="${accent}" fill="${BRASS}"/></g></g></g>`;
 }
 
 const svg = (
@@ -36,21 +46,21 @@ ${bg ? `<rect width="${size}" height="${size}" fill="${INK}"/>` : ''}${body}</sv
 
 const outputs = [
   // iOS: tam kare, saydamlık yok (köşeleri iOS yuvarlar)
-  { file: 'assets/icon.png', size: 1024, svg: svg(1024, gMark({ scale: 0.56, fill: CREAM })) },
+  { file: 'assets/icon.png', size: 1024, svg: svg(1024, wordMark({ scale: 0.76, fill: CREAM })) },
   // Web: iPhone'da "Ana Ekrana Ekle" simgesi
-  { file: 'assets/apple-touch-icon.png', size: 180, svg: svg(180, gMark({ scale: 0.56, fill: CREAM })) },
-  // Açılış ekranı: koyu zemin üstünde (app.json backgroundColor) saydam G
+  { file: 'assets/apple-touch-icon.png', size: 180, svg: svg(180, wordMark({ scale: 0.76, fill: CREAM })) },
+  // Açılış ekranı: koyu zemin üstünde (app.json backgroundColor) saydam yazı
   {
     file: 'assets/splash-icon.png',
     size: 512,
-    svg: svg(512, gMark({ scale: 0.9, fill: CREAM }), false),
+    svg: svg(512, wordMark({ scale: 0.96, fill: CREAM }), false),
     transparent: true,
   },
   // Android uyarlanabilir simge: güvenli alan ortadaki %66
   {
     file: 'assets/android-icon-foreground.png',
     size: 512,
-    svg: svg(512, gMark({ scale: 0.44, fill: CREAM }), false),
+    svg: svg(512, wordMark({ scale: 0.62, fill: CREAM }), false),
     transparent: true,
   },
   { file: 'assets/android-icon-background.png', size: 512, svg: svg(512, '') },
