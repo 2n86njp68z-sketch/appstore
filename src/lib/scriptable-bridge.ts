@@ -2,7 +2,7 @@ import type { Transaction } from './types';
 
 /**
  * GENIUS → Ne Alayım / USD Getiri köprüsü. GENIUS'ta bir alım ya da satım kaydedilince Scriptable'daki "GENIUS
- * Kaydet" scripti bir bağlantıyla çalıştırılır (x-callback-url). Script, Ne Alayım'ın "Aldım/Yaptım" dediğinde
+ * Kaydet" scripti bir bağlantıyla çalıştırılır (scriptable:///run/…). Script, Ne Alayım'ın "Aldım/Yaptım" dediğinde
  * yaptığının aynısını yapar: ne_alayim.json'daki lotu günceller ve lot_log.json'a o anki fiyatlarla bir kayıt
  * düşer; USD Getiri alım/satımı oradan okur. İş bitince Scriptable GENIUS'a geri döner.
  *
@@ -49,12 +49,13 @@ export function bridgeTrade(t: Transaction, usdTry: number | undefined, now: num
 }
 
 /**
- * Scriptable'da köprü scriptini çalıştıran bağlantı; bitince returnUrl'e (GENIUS) döner. geniusLink verilirse
- * script onu saklar (Ne Alayım lot değişikliklerini GENIUS'a bu bağlantıyla gönderir).
+ * Scriptable'da köprü scriptini çalıştıran bağlantı (Scriptable'ın "scripti bağlantıyla çalıştır" biçimi:
+ * scriptable:///run/Ad?…). Parametreler scriptte args.queryParameters ile okunur; script bitince r'deki adresi
+ * (GENIUS) açarak geri döner. geniusLink verilirse script onu saklar (Ne Alayım lot değişikliklerini GENIUS'a bu
+ * bağlantıyla gönderir).
  */
 export function bridgeUrl(trade: BridgeTrade | null, returnUrl: string, geniusLink?: string): string {
   const q = [
-    ['scriptName', BRIDGE_SCRIPT_NAME],
     ...(trade
       ? [
           ['b', trade.book],
@@ -65,18 +66,18 @@ export function bridgeUrl(trade: BridgeTrade | null, returnUrl: string, geniusLi
         ]
       : []),
     ...(geniusLink ? [['g', geniusLink]] : []),
-    ['x-success', returnUrl],
-    ['x-error', returnUrl],
+    ['r', returnUrl],
   ]
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
     .join('&');
-  return `scriptable:///x-callback-url/run?${q}`;
+  return `scriptable:///run/${encodeURIComponent(BRIDGE_SCRIPT_NAME)}?${q}`;
 }
 
 /** Scriptable'a yapıştırılacak köprü scripti ("GENIUS Kaydet" adıyla). */
 export const BRIDGE_SCRIPT = `// GENIUS Kaydet — GENIUS'ta kaydettiğin alım/satımı Ne Alayım'a ve USD Getiri'ye işler.
 // Bu scripti Scriptable'da tam olarak "GENIUS Kaydet" adıyla kaydet. Elle çalıştırmana gerek yok:
 // GENIUS'ta işlem kaydedince GENIUS onu kendisi çalıştırır, iş bitince GENIUS'a geri dönersin.
+// (GENIUS bu scripti scriptable:///run/GENIUS%20Kaydet?… bağlantısıyla çalıştırır.)
 // Ne Alayım'da "Aldım/Yaptım" deyince olanın aynısı olur: ne_alayim.json'daki lot güncellenir ve
 // lot_log.json'a o anki fiyatlarla bir kayıt düşer; USD Getiri alım/satımı oradan okur.
 
@@ -179,6 +180,10 @@ async function main() {
 }
 
 await main();
+// GENIUS'a geri dön
+if (q.r) {
+  try { Safari.open(String(q.r)); } catch (e) {}
+}
 Script.complete();
 `;
 

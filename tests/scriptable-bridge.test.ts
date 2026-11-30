@@ -41,14 +41,14 @@ test('köprü: Ne Alayım defterleri, satışta eksi lot, bugünkü işlem şu a
   assert.equal(bridgeTrade(tx({ kind: 'crypto', symbol: 'BTC' }), 40, now), null);
 });
 
-test('köprü bağlantısı: x-callback ile script adı, parametreler ve dönüş adresi', () => {
+test('köprü bağlantısı: script adı, parametreler ve dönüş adresi', () => {
   const url = bridgeUrl({ book: 'us', ticker: 'BRK.B', dl: -1.5, price: 500, ms: 1 }, 'exp://u.expo.dev/x/--/');
-  assert.ok(url.startsWith('scriptable:///x-callback-url/run?'));
+  assert.ok(url.startsWith(`scriptable:///run/${encodeURIComponent(BRIDGE_SCRIPT_NAME)}?`));
+  assert.ok(url.startsWith('scriptable:///run/GENIUS%20Kaydet?'));
   const q = new URLSearchParams(url.split('?')[1]);
-  assert.equal(q.get('scriptName'), BRIDGE_SCRIPT_NAME);
   assert.equal(q.get('t'), 'BRK.B');
   assert.equal(q.get('dl'), '-1.5');
-  assert.equal(q.get('x-success'), 'exp://u.expo.dev/x/--/');
+  assert.equal(q.get('r'), 'exp://u.expo.dev/x/--/');
 });
 
 test('Ne Alayım → GENIUS: bağlantıdaki farklar çözülür, bozuklar atlanır; İstanbul günü', () => {
