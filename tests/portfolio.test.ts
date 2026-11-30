@@ -266,3 +266,28 @@ test('Türk lirası nakit: fiyat 1 ₺, kaynaktan istenmez, değişim yok', asyn
   assert.equal(h.dayChange, 0);
   assert.equal(h.views.USD!.value, 25000 / 40);
 });
+
+test('firstOversell: hiçbir tarihte eldekinden fazla satılmamalı', async () => {
+  const { firstOversell } = await import('../src/lib/portfolio');
+  const t = (side: 'buy' | 'sell', quantity: number, date: string, createdAt = 1) => ({
+    id: `${side}${quantity}${date}`,
+    kind: 'bist' as const,
+    symbol: 'THYAO',
+    side,
+    quantity,
+    price: 10,
+    date,
+    createdAt,
+  });
+  assert.equal(firstOversell([t('buy', 100, '2026-01-01'), t('sell', 100, '2026-02-01')]), undefined);
+  // Alış 100'den 50'ye düzenlenirse sonraki 80'lik satış açıkta kalır
+  const sell = t('sell', 80, '2026-02-01');
+  assert.equal(firstOversell([t('buy', 50, '2026-01-01'), sell]), sell);
+  // Satışı alıştan önceye almak da hata
+  const early = t('sell', 10, '2025-12-31');
+  assert.equal(firstOversell([t('buy', 100, '2026-01-01'), early]), early);
+  // Aynı gün: oluşturulma sırasına göre
+  assert.equal(firstOversell([t('buy', 10, '2026-01-01', 1), t('sell', 10, '2026-01-01', 2)]), undefined);
+  // Kesirli miktarlarda yuvarlama payı
+  assert.equal(firstOversell([t('buy', 0.1 + 0.2, '2026-01-01'), t('sell', 0.3, '2026-01-02')]), undefined);
+});

@@ -31,6 +31,7 @@ import {
 } from '@/lib/format';
 import { DISPLAY_CURRENCIES } from '@/lib/portfolio';
 import type { AssetKind, Currency, DisplayCurrency, Holding, Transaction } from '@/lib/types';
+import { confirmAsync } from '@/lib/dialog';
 import { ALL_PORTFOLIOS, portfolioOf } from '@/lib/portfolios';
 import { formatPeriod } from '@/lib/xirr';
 
@@ -202,12 +203,17 @@ export default function AssetScreen() {
           </View>
         </View>
 
-        <SectionTitle>İşlemler</SectionTitle>
+        {portfolios.length > 1 && <MoveAsset holding={h} />}
+
+        <SectionTitle right={<Text style={[styles.hintRight, { color: c.textTertiary }]}>Düzenlemek için dokun</Text>}>
+          İşlemler
+        </SectionTitle>
         <Card style={styles.listCard}>
           {[...h.transactions].reverse().map((t, i, arr) => (
             <TransactionRow
               key={t.id}
               tx={t}
+              onPress={() => router.push({ pathname: '/add', params: { edit: t.id } })}
               portfolio={portfolioName(t)}
               currency={h.currency}
               kind={h.kind}
@@ -326,8 +332,64 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
   );
 }
 
+/** Varlığın bu görünümdeki bütün işlemlerini başka bir portföye taşır. */
+function MoveAsset({ holding: h }: { holding: Holding }) {
+  const c = useColors();
+  const { portfolios, activePortfolio, moveTransactions } = usePortfolio();
+  const [open, setOpen] = useState(false);
+  const inPortfolios = [...new Set(h.transactions.map((t) => portfolioOf(t)))];
+  const names = inPortfolios.map((id) => portfolios.find((p) => p.id === id)?.name ?? id).join(', ');
+  const targets = portfolios.filter((p) => !(inPortfolios.length === 1 && inPortfolios[0] === p.id));
+  const move = async (id: string, name: string) => {
+    const n = h.transactions.length;
+    const ok = await confirmAsync(
+      'Portföye taşı',
+      `${displaySymbol(h.kind, h.symbol)} varlığının ${n} işlemi "${name}" portföyüne taşınsın mı?`,
+      'Taşı',
+    );
+    if (!ok) return;
+    moveTransactions(
+      h.transactions.map((t) => t.id),
+      id,
+    );
+    setOpen(false);
+    // Seçili görünümden çıktıysa ana sayfaya dön
+    if (activePortfolio !== ALL_PORTFOLIOS && activePortfolio !== id) router.back();
+  };
+  return (
+    <Card style={styles.moveCard}>
+      <View style={styles.moveHead}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.fxSub, { color: c.textSecondary }]}>Portföy</Text>
+          <Text style={[styles.fxLabel, { color: c.text }]} numberOfLines={1}>
+            {names}
+          </Text>
+        </View>
+        <Pressable onPress={() => setOpen(!open)} hitSlop={8} accessibilityRole="button">
+          <Text style={[styles.link, { color: c.link }]}>{open ? 'Vazgeç' : 'Başka portföye taşı'}</Text>
+        </Pressable>
+      </View>
+      {open && (
+        <View style={styles.moveChips}>
+          {targets.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => move(p.id, p.name)}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name} portföyüne taşı`}
+              style={({ pressed }) => [styles.moveChip, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[styles.moveChipText, { color: c.text }]}>{p.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </Card>
+  );
+}
+
 function TransactionRow({
   tx,
+  onPress,
   portfolio,
   currency,
   kind,
@@ -335,6 +397,7 @@ function TransactionRow({
   onDelete,
 }: {
   tx: Transaction;
+  onPress: () => void;
   portfolio?: string;
   currency: Currency;
   kind: AssetKind;
@@ -344,7 +407,15 @@ function TransactionRow({
   const c = useColors();
   const buy = tx.side === 'buy';
   return (
-    <View style={[styles.txRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${buy ? 'Alış' : 'Satış'} ${formatTrDate(tx.date)}, düzenle`}
+      style={({ pressed }) => [
+        styles.txRow,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+        pressed && { opacity: 0.6 },
+      ]}>
       <View style={[styles.txBadge, { backgroundColor: buy ? c.positiveSoft : c.negativeSoft }]}>
         <Text style={[styles.txBadgeText, { color: buy ? c.positive : c.negative }]}>{buy ? 'AL' : 'SAT'}</Text>
       </View>
@@ -363,11 +434,17 @@ function TransactionRow({
       <Pressable onPress={onDelete} hitSlop={10} accessibilityRole="button" accessibilityLabel="İşlemi sil">
         <Text style={[styles.delete, { color: c.negative }]}>Sil</Text>
       </Pressable>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  hintRight: { fontSize: 12, fontFamily: Font.medium },
+  moveCard: { paddingVertical: 12, gap: 10 },
+  moveHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  moveChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  moveChip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  moveChipText: { fontSize: 14, fontFamily: Font.semibold },
   content: {
     padding: 16,
     paddingBottom: 48,

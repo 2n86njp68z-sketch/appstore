@@ -205,6 +205,10 @@ interface PortfolioContextValue {
   cycleDisplayCurrency: () => void;
   refresh: () => Promise<void>;
   addTransaction: (t: NewTransaction) => void;
+  /** Bir işlemin yönünü, miktarını, fiyatını, tarihini ya da portföyünü değiştirir (kimlik aynı kalır). */
+  updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt' | 'kind' | 'symbol'>>) => void;
+  /** İşlemleri başka bir portföye taşır. */
+  moveTransactions: (ids: string[], portfolioId: string) => void;
   deleteTransaction: (id: string) => void;
   setManualPrice: (kind: AssetKind, symbol: string, price: number) => void;
   /** Elle girilen güncel fiyatlar (anahtar: "tür:sembol"). */
@@ -451,6 +455,27 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     },
     [refresh],
   );
+
+  const updateTransaction = useCallback(
+    (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt' | 'kind' | 'symbol'>>) => {
+      const before = transactionsRef.current.find((t) => t.id === id);
+      const next = transactionsRef.current.map((t) => (t.id === id ? { ...t, ...patch } : t));
+      transactionsRef.current = next;
+      setTransactions(next);
+      saveTransactions(next).catch(() => {});
+      // Tarih en eskiden de eskiye alındıysa kur ve geçmiş fiyatlar yeniden istenir
+      if (before && patch.date && patch.date < before.date) refresh();
+    },
+    [refresh],
+  );
+
+  const moveTransactions = useCallback((ids: string[], portfolioId: string) => {
+    const set = new Set(ids);
+    const next = transactionsRef.current.map((t) => (set.has(t.id) ? { ...t, portfolioId } : t));
+    transactionsRef.current = next;
+    setTransactions(next);
+    saveTransactions(next).catch(() => {});
+  }, []);
 
   const deleteTransaction = useCallback((id: string) => {
     const next = transactionsRef.current.filter((t) => t.id !== id);
@@ -740,6 +765,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       cycleDisplayCurrency,
       refresh,
       addTransaction,
+      updateTransaction,
+      moveTransactions,
       deleteTransaction,
       setManualPrice,
       manualPrices,
@@ -799,6 +826,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       error,
       refresh,
       addTransaction,
+      updateTransaction,
+      moveTransactions,
       deleteTransaction,
       setManualPrice,
     ],

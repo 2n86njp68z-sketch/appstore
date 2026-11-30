@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -50,8 +50,9 @@ import {
   trUpper,
 } from '@/lib/format';
 import { MARKETS, searchStocks, stockInfo, type MarketKey, type MarketStock } from '@/lib/markets';
-import { computePosition, resolveAssetQuote } from '@/lib/portfolio';
-import { filterByPortfolio, targetPortfolio } from '@/lib/portfolios';
+import { computePosition, firstOversell, resolveAssetQuote } from '@/lib/portfolio';
+import { filterByPortfolio, portfolioOf, targetPortfolio } from '@/lib/portfolios';
+import { confirmAsync } from '@/lib/dialog';
 import { fetchAnyQuotes } from '@/lib/prices';
 import type { AssetKind, RawQuote, Transaction, TransactionSide } from '@/lib/types';
 
@@ -84,28 +85,39 @@ function unitsForAmount(kind: AssetKind, amount: number, unitPrice: number): num
 
 export default function AddTransactionScreen() {
   const c = useColors();
-  const params = useLocalSearchParams<{ kind?: string; symbol?: string; side?: string }>();
-  const { allTransactions, addTransaction, quotes, manualPrices, actionsByKey, portfolios, activePortfolio } =
-    usePortfolio();
-  const [portfolioId, setPortfolioId] = useState(targetPortfolio(activePortfolio));
+  const params = useLocalSearchParams<{ kind?: string; symbol?: string; side?: string; edit?: string }>();
+  const {
+    allTransactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+    quotes,
+    manualPrices,
+    actionsByKey,
+    portfolios,
+    activePortfolio,
+  } = usePortfolio();
+  // Düzenleme: varlık sayfasında bir işleme dokunulunca açılır (kimliği "edit" parametresinde)
+  const [editing] = useState(() => (params.edit ? allTransactions.find((t) => t.id === params.edit) : undefined));
+  const [portfolioId, setPortfolioId] = useState(editing ? portfolioOf(editing) : targetPortfolio(activePortfolio));
   const transactions = useMemo(() => filterByPortfolio(allTransactions, portfolioId), [allTransactions, portfolioId]);
 
-  const initialKind = ASSET_KINDS.some((k) => k.kind === params.kind) ? (params.kind as AssetKind) : 'bist';
-  const lockedAsset = Boolean(params.kind && params.symbol);
+  const paramKind = editing?.kind ?? params.kind;
+  const paramSymbol = editing?.symbol ?? params.symbol;
+  const initialKind = ASSET_KINDS.some((k) => k.kind === paramKind) ? (paramKind as AssetKind) : 'bist';
+  const lockedAsset = Boolean(paramKind && paramSymbol);
 
   const [kind, setKind] = useState<AssetKind>(initialKind);
-  const [symbolInput, setSymbolInput] = useState(params.symbol ?? '');
+  const [symbolInput, setSymbolInput] = useState(paramSymbol ?? '');
   const [picked, setPicked] = useState(lockedAsset);
-  const [fxSymbol, setFxSymbol] = useState(initialKind === 'fx' && params.symbol ? params.symbol : 'USD');
-  const [metalSymbol, setMetalSymbol] = useState(
-    initialKind === 'metal' && params.symbol ? params.symbol : 'GRAM_ALTIN',
-  );
-  const [side, setSide] = useState<TransactionSide>(params.side === 'sell' ? 'sell' : 'buy');
+  const [fxSymbol, setFxSymbol] = useState(initialKind === 'fx' && paramSymbol ? paramSymbol : 'USD');
+  const [metalSymbol, setMetalSymbol] = useState(initialKind === 'metal' && paramSymbol ? paramSymbol : 'GRAM_ALTIN');
+  const [side, setSide] = useState<TransactionSide>(editing ? editing.side : params.side === 'sell' ? 'sell' : 'buy');
   const [byAmount, setByAmount] = useState(false);
-  const [quantity, setQuantity] = useState('');
+  const [quantity, setQuantity] = useState(editing ? toInputString(editing.quantity) : '');
   const [amount, setAmount] = useState('');
-  const [price, setPrice] = useState('');
-  const [date, setDate] = useState(formatTrDate(todayIso()));
+  const [price, setPrice] = useState(editing ? toInputString(editing.price) : '');
+  const [date, setDate] = useState(formatTrDate(editing?.date ?? todayIso()));
   const [error, setError] = useState<string>();
   const [fetchingPrice, setFetchingPrice] = useState(false);
   const [fresh, setFresh] = useState<Record<string, RawQuote>>({});
@@ -127,10 +139,11 @@ export default function AddTransactionScreen() {
       ? ((live.price - live.previousClose) / live.previousClose) * 100
       : undefined;
 
-  // Seçili portföydeki pozisyon (bedelsizler uygulanmış)
+  // Seçili portföydeki pozisyon (bedelsizler uygulanmış; düzenlenen işlem hariç)
+  const actions = actionsByKey[`${kind}:${symbol}`] ?? [];
   const assetTxs = applySplits(
-    transactions.filter((t) => t.kind === kind && t.symbol === symbol),
-    actionsByKey[`${kind}:${symbol}`] ?? [],
+    transactions.filter((t) => t.kind === kind && t.symbol === symbol && t.id !== editing?.id),
+    actions,
   );
   const position = computePosition(assetTxs);
   const held = position.quantity;
@@ -185,7 +198,7 @@ export default function AddTransactionScreen() {
 
   // Menüden bir varlık seçilerek gelindiyse güncel fiyatı kendiliğinden doldur.
   useEffect(() => {
-    if (!lockedAsset || isManualPriced(kind) || isTryCash(kind, symbol)) return;
+    if (!lockedAsset || editing || isManualPriced(kind) || isTryCash(kind, symbol)) return;
     const t = setTimeout(() => fillCurrentPrice(), 0);
     return () => clearTimeout(t);
     // Yalnız ilk açılışta.
@@ -253,11 +266,63 @@ export default function AddTransactionScreen() {
     const iso = parseTrDate(date);
     if (!iso) return setError('Tarihi GG.AA.YYYY biçiminde yaz.');
     if (iso > todayIso()) return setError('Tarih ileri bir gün olamaz.');
-    if (side === 'sell' && qty > held + 1e-9) {
-      return setError(held > 0 ? `En fazla ${formatQuantity(held)} satabilirsin.` : 'Elinde bu varlıktan yok.');
+    // Satışlar hiçbir tarihte eldekini aşmamalı (geriye tarihli ya da düzenlenen işlemler dahil)
+    const candidate: Transaction = {
+      id: editing?.id ?? 'yeni',
+      kind,
+      symbol,
+      side,
+      quantity: qty,
+      price: unitPrice,
+      date: iso,
+      // Yeni işlem aynı gündekilerin en sonuna eklenir
+      createdAt: editing?.createdAt ?? Number.MAX_SAFE_INTEGER,
+    };
+    const bad = firstOversell(applySplits([...assetTxs, candidate], actions));
+    if (bad) {
+      if (bad === candidate || bad.id === candidate.id) {
+        const before = computePosition(
+          applySplits(
+            assetTxs.filter((t) => t.date < iso || (t.date === iso && t.createdAt < candidate.createdAt)),
+            actions,
+          ),
+        ).quantity;
+        return setError(
+          before > 0
+            ? `${formatTrDate(iso)} tarihinde en fazla ${formatQuantity(before)} satabilirsin.`
+            : 'O tarihte elinde bu varlıktan yok.',
+        );
+      }
+      return setError(`Bu işlemle ${formatTrDate(bad.date)} tarihli satış eldeki miktarı aşıyor.`);
+    }
+    // Portföy değiştirilen alış, eski portföydeki sonraki satışları açıkta bırakmamalı
+    if (editing && portfolioOf(editing) !== portfolioId) {
+      const rest = allTransactions.filter(
+        (t) => portfolioOf(t) === portfolioOf(editing) && t.kind === kind && t.symbol === symbol && t.id !== editing.id,
+      );
+      const left = firstOversell(applySplits(rest, actions));
+      if (left) return setError(`Taşınırsa eski portföydeki ${formatTrDate(left.date)} tarihli satış açıkta kalır.`);
+    }
+    if (editing) {
+      updateTransaction(editing.id, { side, quantity: qty, price: unitPrice, date: iso, portfolioId });
+      router.back();
+      return;
     }
     addTransaction({ kind, symbol, side, quantity: qty, price: unitPrice, date: iso, portfolioId });
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    router.back();
+  }
+
+  async function remove() {
+    if (!editing) return;
+    const ok = await confirmAsync(
+      'İşlemi sil',
+      `${formatTrDate(editing.date)} tarihli ${editing.side === 'buy' ? 'alış' : 'satış'} silinsin mi?`,
+      'Sil',
+      true,
+    );
+    if (!ok) return;
+    deleteTransaction(editing.id);
     router.back();
   }
 
@@ -272,510 +337,526 @@ export default function AddTransactionScreen() {
       : (listed?.name ?? (kind === 'other' ? 'Elle fiyatlanan varlık' : info.label));
 
   return (
-    <ScrollView
-      style={{ backgroundColor: c.background }}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      automaticallyAdjustKeyboardInsets>
-      {/* Varlık türü */}
-      {!lockedAsset && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.kindRow}
-          style={styles.kindScroll}
-          keyboardShouldPersistTaps="handled">
-          {ASSET_KINDS.map((k) => {
-            const sel = k.kind === kind;
-            return (
-              <Pressable
-                key={k.kind}
-                onPress={() => chooseKind(k.kind)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: sel }}
-                style={({ pressed }) => [
-                  styles.kindPill,
-                  {
-                    backgroundColor: sel ? alpha(k.color, 0.18) : c.card,
-                    borderColor: sel ? k.color : c.border,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}>
-                <CategoryIcon kind={k.kind} size={22} />
-                <Text style={[Type.bodyStrong, { color: sel ? c.text : c.textSecondary, fontSize: 14 }]}>
-                  {k.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
-
-      {/* Varlık seçimi: arama / seçenekler */}
-      {!lockedAsset && (kind === 'fx' || kind === 'metal') && (
-        <View style={styles.optionGrid}>
-          {(kind === 'fx' ? FX_OPTIONS : METAL_OPTIONS).map((o) => {
-            const sel = symbol === o.symbol;
-            return (
-              <Pressable
-                key={o.symbol}
-                onPress={() => pickOption(o.symbol)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: sel }}
-                style={({ pressed }) => [
-                  styles.option,
-                  {
-                    backgroundColor: sel ? alpha(accent, 0.16) : c.card,
-                    borderColor: sel ? accent : c.border,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}>
-                <AssetIcon kind={kind} symbol={o.symbol} label={o.symbol} color={accent} size={26} />
-                <Text style={[Type.bodyStrong, { color: c.text, fontSize: 13.5, flex: 1 }]} numberOfLines={1}>
-                  {o.name.replace(/\s*\(.*\)$/, '')}
-                </Text>
-                <Text style={[Type.caption, { color: c.textTertiary, fontFamily: Font.semibold }]}>
-                  {currencySymbol(assetCurrency(kind, o.symbol))}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-
-      {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (!picked || kind === 'other') && (
-        <View>
-          <View style={[styles.search, { backgroundColor: c.card, borderColor: symbolInput ? accent : c.border }]}>
-            {kind !== 'other' && (
-              <Svg width={18} height={18} viewBox="0 0 24 24">
-                <Path
-                  d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"
-                  stroke={c.textTertiary}
-                  strokeWidth={2.2}
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              </Svg>
-            )}
-            <TextInput
-              value={symbolInput}
-              onChangeText={(t) => {
-                setSymbolInput(t);
-                setPicked(false);
-              }}
-              placeholder={
-                kind === 'other'
-                  ? 'Varlık adı (ör. Mevduat)'
-                  : kind === 'fund' || kind === 'bes'
-                    ? 'Fon kodu ya da adı'
-                    : kind === 'eurobond'
-                      ? 'ISIN ya da vade (ör. 2030)'
-                      : `Kod ya da ad (ör. ${info.placeholder})`
-              }
-              placeholderTextColor={c.textTertiary}
-              autoCapitalize={kind === 'other' ? 'sentences' : 'characters'}
-              autoCorrect={false}
-              accessibilityLabel="Varlık ara"
-              style={[styles.searchInput, { color: c.text }]}
-            />
-          </View>
-          {suggestions.length > 0 && (
-            <View style={[styles.suggest, { backgroundColor: c.card, borderColor: c.border }]}>
-              {suggestions.map((s, i) => (
-                <Pressable
-                  key={s.code}
-                  onPress={() => pickStock(s)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${s.code} ${s.name}`}
-                  style={({ pressed }) => [
-                    styles.suggestRow,
-                    i < suggestions.length - 1 && {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: c.border,
-                    },
-                    pressed && { backgroundColor: c.chip },
-                  ]}>
-                  <AssetIcon kind={kind} symbol={s.code} label={s.code} color={accent} size={34} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
-                      {displaySymbol(kind, s.code)}
-                    </Text>
-                    <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={1}>
-                      {s.name}
-                    </Text>
-                  </View>
-                  <Svg width={14} height={14} viewBox="0 0 24 24">
-                    <Path
-                      d="M9 5l7 7-7 7"
-                      stroke={c.textTertiary}
-                      strokeWidth={2.6}
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  </Svg>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          {kind !== 'other' && symbolInput.trim().length >= 2 && suggestions.length === 0 && !picked && (
-            <Pressable onPress={() => pickStock({ code: symbol, name: symbol })} style={styles.useTyped}>
-              <Text style={[Type.subhead, { color: c.link, fontSize: 13 }]}>
-                Listede yok: &quot;{symbol}&quot; kodunu yine de kullan
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
-
-      {/* Varlık kartı */}
-      {hasAsset && kind !== 'other' && (
-        <View style={[styles.hero, { borderColor: alpha(accent, 0.55) }]}>
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            <Defs>
-              <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={accent} stopOpacity={0.34} />
-                <Stop offset="1" stopColor={accent} stopOpacity={0.06} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#hero)" />
-          </Svg>
-          <View style={styles.heroTop}>
-            <AssetIcon kind={kind} symbol={symbol} label={symbol} color={accent} size={52} ring />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[Type.overline, { color: c.textSecondary }]}>{trUpper(info.label)}</Text>
-              <Text style={[Type.title, { color: c.text, fontSize: 24 }]} numberOfLines={1}>
-                {displaySymbol(kind, symbol)}
-              </Text>
-              <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12.5 }]} numberOfLines={1}>
-                {name}
-              </Text>
-            </View>
-            {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (
-              <Pressable
-                onPress={() => {
-                  setPicked(false);
-                  setPrice('');
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Varlığı değiştir">
-                <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>Değiştir</Text>
-              </Pressable>
-            )}
-          </View>
-          <View style={styles.heroBottom}>
-            <View>
-              <Text style={[styles.heroLabel, { color: c.textSecondary }]}>{tryCash ? 'Değer' : 'Güncel fiyat'}</Text>
-              <View style={styles.heroPriceRow}>
-                {fetchingPrice && !live ? (
-                  <ActivityIndicator size="small" />
-                ) : (
-                  <Text style={[styles.heroPrice, { color: c.text }]}>
-                    {live ? formatAssetPrice(kind, live.price, currency) : '—'}
-                  </Text>
-                )}
-                {liveChange != null && !tryCash && (
-                  <View style={[styles.changePill, { backgroundColor: pnlSoft(c, liveChange) }]}>
-                    <Text style={[Type.caption, { color: pnlColor(c, liveChange), fontFamily: Font.semibold }]}>
-                      {formatPct(liveChange)}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </View>
-            {held > 0 && (
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[styles.heroLabel, { color: c.textSecondary }]}>Elinde</Text>
-                <Text style={[Type.bodyStrong, styles.tabular, { color: c.text }]}>
-                  {formatQuantity(held)} {unit}
-                </Text>
-                {!tryCash && (
-                  <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12 }]}>
-                    ort. {formatAssetPrice(kind, position.avgCost, currency)}
-                  </Text>
-                )}
-              </View>
-            )}
-          </View>
-        </View>
-      )}
-
-      {hasAsset && (
-        <>
-          {/* Alış / satış */}
-          <View style={[styles.sideToggle, { backgroundColor: c.card }]}>
-            {(['buy', 'sell'] as const).map((s) => {
-              const sel = side === s;
-              const col = s === 'buy' ? c.buy : c.sell;
+    <>
+      {editing && <Stack.Screen options={{ title: 'İşlemi düzenle' }} />}
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets>
+        {/* Varlık türü */}
+        {!lockedAsset && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.kindRow}
+            style={styles.kindScroll}
+            keyboardShouldPersistTaps="handled">
+            {ASSET_KINDS.map((k) => {
+              const sel = k.kind === kind;
               return (
                 <Pressable
-                  key={s}
-                  onPress={() => setSide(s)}
-                  accessibilityRole="button"
+                  key={k.kind}
+                  onPress={() => chooseKind(k.kind)}
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: sel }}
-                  style={[styles.sideBtn, sel && { backgroundColor: col }]}>
-                  <Svg width={16} height={16} viewBox="0 0 24 24">
-                    <Path
-                      d={s === 'buy' ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'}
-                      stroke={sel ? '#FFFFFF' : c.textSecondary}
-                      strokeWidth={2.6}
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                  <Text style={[Type.headline, { color: sel ? '#FFFFFF' : c.textSecondary, fontSize: 16 }]}>
-                    {s === 'buy' ? 'Alış' : 'Satış'}
+                  style={({ pressed }) => [
+                    styles.kindPill,
+                    {
+                      backgroundColor: sel ? alpha(k.color, 0.18) : c.card,
+                      borderColor: sel ? k.color : c.border,
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}>
+                  <CategoryIcon kind={k.kind} size={22} />
+                  <Text style={[Type.bodyStrong, { color: sel ? c.text : c.textSecondary, fontSize: 14 }]}>
+                    {k.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* Varlık seçimi: arama / seçenekler */}
+        {!lockedAsset && (kind === 'fx' || kind === 'metal') && (
+          <View style={styles.optionGrid}>
+            {(kind === 'fx' ? FX_OPTIONS : METAL_OPTIONS).map((o) => {
+              const sel = symbol === o.symbol;
+              return (
+                <Pressable
+                  key={o.symbol}
+                  onPress={() => pickOption(o.symbol)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: sel }}
+                  style={({ pressed }) => [
+                    styles.option,
+                    {
+                      backgroundColor: sel ? alpha(accent, 0.16) : c.card,
+                      borderColor: sel ? accent : c.border,
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}>
+                  <AssetIcon kind={kind} symbol={o.symbol} label={o.symbol} color={accent} size={26} />
+                  <Text style={[Type.bodyStrong, { color: c.text, fontSize: 13.5, flex: 1 }]} numberOfLines={1}>
+                    {o.name.replace(/\s*\(.*\)$/, '')}
+                  </Text>
+                  <Text style={[Type.caption, { color: c.textTertiary, fontFamily: Font.semibold }]}>
+                    {currencySymbol(assetCurrency(kind, o.symbol))}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
+        )}
 
-          {/* Miktar */}
-          <View style={[styles.card, { backgroundColor: c.card }]}>
-            <View style={styles.cardHead}>
-              <Text style={[styles.label, { color: c.textSecondary }]}>
-                {tryCash ? quantityLabelFor(kind, symbol) : buy ? 'Ne kadar alıyorsun?' : 'Ne kadar satıyorsun?'}
-              </Text>
-              {!tryCash && unitPrice > 0 && (
-                <View style={[styles.modeSwitch, { backgroundColor: c.chip }]}>
-                  {[false, true].map((m) => (
-                    <Pressable
-                      key={String(m)}
-                      onPress={() => m !== byAmount && toggleAmountMode()}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: byAmount === m }}
-                      style={[styles.modeBtn, byAmount === m && { backgroundColor: c.background }]}>
-                      <Text
-                        style={[
-                          Type.caption,
-                          { color: byAmount === m ? c.text : c.textSecondary, fontFamily: Font.semibold },
-                        ]}>
-                        {m ? 'Tutar' : quantityLabelFor(kind, symbol)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
+        {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (!picked || kind === 'other') && (
+          <View>
+            <View style={[styles.search, { backgroundColor: c.card, borderColor: symbolInput ? accent : c.border }]}>
+              {kind !== 'other' && (
+                <Svg width={18} height={18} viewBox="0 0 24 24">
+                  <Path
+                    d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"
+                    stroke={c.textTertiary}
+                    strokeWidth={2.2}
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                </Svg>
               )}
-            </View>
-            <View style={styles.bigRow}>
-              {byAmount && <Text style={[styles.bigUnit, { color: c.textTertiary }]}>{currencySymbol(currency)}</Text>}
               <TextInput
-                value={byAmount ? amount : quantity}
-                onChangeText={byAmount ? setAmount : setQuantity}
-                placeholder="0"
+                value={symbolInput}
+                onChangeText={(t) => {
+                  setSymbolInput(t);
+                  setPicked(false);
+                }}
+                placeholder={
+                  kind === 'other'
+                    ? 'Varlık adı (ör. Mevduat)'
+                    : kind === 'fund' || kind === 'bes'
+                      ? 'Fon kodu ya da adı'
+                      : kind === 'eurobond'
+                        ? 'ISIN ya da vade (ör. 2030)'
+                        : `Kod ya da ad (ör. ${info.placeholder})`
+                }
                 placeholderTextColor={c.textTertiary}
-                keyboardType="decimal-pad"
-                accessibilityLabel={byAmount ? 'Tutar' : quantityLabelFor(kind, symbol)}
-                style={[styles.bigInput, { color: c.text }]}
+                autoCapitalize={kind === 'other' ? 'sentences' : 'characters'}
+                autoCorrect={false}
+                accessibilityLabel="Varlık ara"
+                style={[styles.searchInput, { color: c.text }]}
               />
-              {!byAmount && <Text style={[styles.bigUnit, { color: c.textTertiary }]}>{unit}</Text>}
             </View>
-            {byAmount && qty > 0 && (
-              <Text style={[Type.subhead, { color: c.textSecondary }]}>
-                ≈ {formatQuantity(qty)} {unit}
-                {total != null && ` · ${formatMoney(total, currency)}`}
-              </Text>
-            )}
-            {side === 'sell' && held > 0 && (
-              <View style={styles.quickRow}>
-                {[
-                  { f: 0.25, l: '%25' },
-                  { f: 0.5, l: '%50' },
-                  { f: 1, l: 'Tümü' },
-                ].map((q) => (
+            {suggestions.length > 0 && (
+              <View style={[styles.suggest, { backgroundColor: c.card, borderColor: c.border }]}>
+                {suggestions.map((s, i) => (
                   <Pressable
-                    key={q.l}
-                    onPress={() => setShare(q.f)}
+                    key={s.code}
+                    onPress={() => pickStock(s)}
                     accessibilityRole="button"
-                    style={({ pressed }) => [styles.quick, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
-                    <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>{q.l}</Text>
+                    accessibilityLabel={`${s.code} ${s.name}`}
+                    style={({ pressed }) => [
+                      styles.suggestRow,
+                      i < suggestions.length - 1 && {
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: c.border,
+                      },
+                      pressed && { backgroundColor: c.chip },
+                    ]}>
+                    <AssetIcon kind={kind} symbol={s.code} label={s.code} color={accent} size={34} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[Type.bodyStrong, { color: c.text, fontSize: 15 }]} numberOfLines={1}>
+                        {displaySymbol(kind, s.code)}
+                      </Text>
+                      <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]} numberOfLines={1}>
+                        {s.name}
+                      </Text>
+                    </View>
+                    <Svg width={14} height={14} viewBox="0 0 24 24">
+                      <Path
+                        d="M9 5l7 7-7 7"
+                        stroke={c.textTertiary}
+                        strokeWidth={2.6}
+                        fill="none"
+                        strokeLinecap="round"
+                      />
+                    </Svg>
                   </Pressable>
                 ))}
               </View>
             )}
-            {side === 'sell' && held <= 0 && (
-              <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
-                Bu portföyde bu varlıktan yok.
-              </Text>
+            {kind !== 'other' && symbolInput.trim().length >= 2 && suggestions.length === 0 && !picked && (
+              <Pressable onPress={() => pickStock({ code: symbol, name: symbol })} style={styles.useTyped}>
+                <Text style={[Type.subhead, { color: c.link, fontSize: 13 }]}>
+                  Listede yok: &quot;{symbol}&quot; kodunu yine de kullan
+                </Text>
+              </Pressable>
             )}
           </View>
+        )}
 
-          {/* Fiyat */}
-          {!tryCash && (
-            <View style={[styles.card, { backgroundColor: c.card }]}>
-              <View style={styles.cardHead}>
-                <Text style={[styles.label, { color: c.textSecondary }]}>
-                  {kind === 'eurobond'
-                    ? `Fiyat (100 nominal, ${currencySymbol(currency)})`
-                    : `${buy ? 'Alış' : 'Satış'} fiyatı (${currencySymbol(currency)})`}
+        {/* Varlık kartı */}
+        {hasAsset && kind !== 'other' && (
+          <View style={[styles.hero, { borderColor: alpha(accent, 0.55) }]}>
+            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+              <Defs>
+                <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+                  <Stop offset="0" stopColor={accent} stopOpacity={0.34} />
+                  <Stop offset="1" stopColor={accent} stopOpacity={0.06} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#hero)" />
+            </Svg>
+            <View style={styles.heroTop}>
+              <AssetIcon kind={kind} symbol={symbol} label={symbol} color={accent} size={52} ring />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[Type.overline, { color: c.textSecondary }]}>{trUpper(info.label)}</Text>
+                <Text style={[Type.title, { color: c.text, fontSize: 24 }]} numberOfLines={1}>
+                  {displaySymbol(kind, symbol)}
                 </Text>
-                {!manual && (
-                  <Pressable
-                    onPress={() => fillCurrentPrice()}
-                    disabled={fetchingPrice}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel="Güncel fiyatı kullan"
-                    style={[styles.livePill, { backgroundColor: alpha(accent, 0.16) }]}>
-                    {fetchingPrice ? (
-                      <ActivityIndicator size="small" />
-                    ) : (
-                      <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>
-                        {live ? `Güncel ${formatAssetPrice(kind, live.price, currency)}` : 'Güncel fiyat'} ↻
-                      </Text>
-                    )}
-                  </Pressable>
-                )}
-              </View>
-              <View style={styles.bigRow}>
-                <Text style={[styles.midUnit, { color: c.textTertiary }]}>{currencySymbol(currency)}</Text>
-                <TextInput
-                  value={price}
-                  onChangeText={setPrice}
-                  placeholder="0,00"
-                  placeholderTextColor={c.textTertiary}
-                  keyboardType="decimal-pad"
-                  accessibilityLabel="Birim fiyat"
-                  style={[styles.midInput, { color: c.text }]}
-                />
-              </View>
-              {(kind === 'fund' || kind === 'bes') && (
-                <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
-                  Fon fiyatları TEFAS&apos;tan her gün gelir. İşlem gününün fon fiyatını gir.
+                <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12.5 }]} numberOfLines={1}>
+                  {name}
                 </Text>
+              </View>
+              {!lockedAsset && kind !== 'fx' && kind !== 'metal' && (
+                <Pressable
+                  onPress={() => {
+                    setPicked(false);
+                    setPrice('');
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Varlığı değiştir">
+                  <Text style={[Type.caption, { color: c.link, fontFamily: Font.semibold }]}>Değiştir</Text>
+                </Pressable>
               )}
             </View>
-          )}
+            <View style={styles.heroBottom}>
+              <View>
+                <Text style={[styles.heroLabel, { color: c.textSecondary }]}>{tryCash ? 'Değer' : 'Güncel fiyat'}</Text>
+                <View style={styles.heroPriceRow}>
+                  {fetchingPrice && !live ? (
+                    <ActivityIndicator size="small" />
+                  ) : (
+                    <Text style={[styles.heroPrice, { color: c.text }]}>
+                      {live ? formatAssetPrice(kind, live.price, currency) : '—'}
+                    </Text>
+                  )}
+                  {liveChange != null && !tryCash && (
+                    <View style={[styles.changePill, { backgroundColor: pnlSoft(c, liveChange) }]}>
+                      <Text style={[Type.caption, { color: pnlColor(c, liveChange), fontFamily: Font.semibold }]}>
+                        {formatPct(liveChange)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+              {held > 0 && (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[styles.heroLabel, { color: c.textSecondary }]}>Elinde</Text>
+                  <Text style={[Type.bodyStrong, styles.tabular, { color: c.text }]}>
+                    {formatQuantity(held)} {unit}
+                  </Text>
+                  {!tryCash && (
+                    <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12 }]}>
+                      ort. {formatAssetPrice(kind, position.avgCost, currency)}
+                    </Text>
+                  )}
+                </View>
+              )}
+            </View>
+          </View>
+        )}
 
-          {/* Tarih ve portföy */}
-          <View style={[styles.card, { backgroundColor: c.card }]}>
-            <Text style={[styles.label, { color: c.textSecondary }]}>Tarih</Text>
-            <View style={styles.dateRow}>
-              {[
-                { l: 'Bugün', d: daysAgo(0) },
-                { l: 'Dün', d: daysAgo(1) },
-              ].map((q) => {
-                const sel = isoDate === q.d;
+        {hasAsset && (
+          <>
+            {/* Alış / satış */}
+            <View style={[styles.sideToggle, { backgroundColor: c.card }]}>
+              {(['buy', 'sell'] as const).map((s) => {
+                const sel = side === s;
+                const col = s === 'buy' ? c.buy : c.sell;
                 return (
                   <Pressable
-                    key={q.l}
-                    onPress={() => setDate(formatTrDate(q.d))}
+                    key={s}
+                    onPress={() => setSide(s)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: sel }}
-                    style={[styles.dateChip, { backgroundColor: sel ? alpha(sideColor, 0.18) : c.chip }]}>
-                    <Text style={[Type.caption, { color: sel ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
-                      {q.l}
+                    style={[styles.sideBtn, sel && { backgroundColor: col }]}>
+                    <Svg width={16} height={16} viewBox="0 0 24 24">
+                      <Path
+                        d={s === 'buy' ? 'M12 5v14M6 13l6 6 6-6' : 'M12 19V5M6 11l6-6 6 6'}
+                        stroke={sel ? '#FFFFFF' : c.textSecondary}
+                        strokeWidth={2.6}
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </Svg>
+                    <Text style={[Type.headline, { color: sel ? '#FFFFFF' : c.textSecondary, fontSize: 16 }]}>
+                      {s === 'buy' ? 'Alış' : 'Satış'}
                     </Text>
                   </Pressable>
                 );
               })}
-              <TextInput
-                value={date}
-                onChangeText={setDate}
-                placeholder="GG.AA.YYYY"
-                placeholderTextColor={c.textTertiary}
-                keyboardType="numbers-and-punctuation"
-                accessibilityLabel="Tarih (GG.AA.YYYY)"
-                style={[styles.dateInput, { color: c.text, borderColor: c.border, backgroundColor: c.background }]}
-              />
             </View>
-            {portfolios.length > 1 && (
-              <>
-                <Text style={[styles.label, { color: c.textSecondary, marginTop: 14 }]}>Portföy</Text>
-                <View style={styles.dateRow}>
-                  {portfolios.map((p) => {
-                    const sel = portfolioId === p.id;
-                    return (
+
+            {/* Miktar */}
+            <View style={[styles.card, { backgroundColor: c.card }]}>
+              <View style={styles.cardHead}>
+                <Text style={[styles.label, { color: c.textSecondary }]}>
+                  {tryCash ? quantityLabelFor(kind, symbol) : buy ? 'Ne kadar alıyorsun?' : 'Ne kadar satıyorsun?'}
+                </Text>
+                {!tryCash && unitPrice > 0 && (
+                  <View style={[styles.modeSwitch, { backgroundColor: c.chip }]}>
+                    {[false, true].map((m) => (
                       <Pressable
-                        key={p.id}
-                        onPress={() => setPortfolioId(p.id)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: sel }}
-                        style={[styles.dateChip, { backgroundColor: sel ? c.tint : c.chip }]}>
+                        key={String(m)}
+                        onPress={() => m !== byAmount && toggleAmountMode()}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: byAmount === m }}
+                        style={[styles.modeBtn, byAmount === m && { backgroundColor: c.background }]}>
                         <Text
                           style={[
                             Type.caption,
-                            { color: sel ? '#FFFFFF' : c.textSecondary, fontFamily: Font.semibold },
+                            { color: byAmount === m ? c.text : c.textSecondary, fontFamily: Font.semibold },
                           ]}>
-                          {p.name}
+                          {m ? 'Tutar' : quantityLabelFor(kind, symbol)}
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            )}
-          </View>
-
-          {/* Özet */}
-          {total != null && after && (
-            <View
-              style={[styles.summary, { borderColor: alpha(sideColor, 0.5), backgroundColor: alpha(sideColor, 0.08) }]}>
-              <SummaryLine
-                label={buy ? 'Ödenecek' : 'Alınacak'}
-                value={formatMoney(total, currency)}
-                strong
-                note={
-                  tryCash
-                    ? undefined
-                    : `${formatQuantity(qty)} ${unit} × ${formatAssetPrice(kind, unitPrice, currency)}`
-                }
-              />
-              {buy ? (
-                <SummaryLine
-                  label="İşlem sonrası"
-                  value={`${formatQuantity(after.quantity)} ${unit}`}
-                  note={tryCash ? undefined : `ort. maliyet ${formatAssetPrice(kind, after.avgCost, currency)}`}
+                    ))}
+                  </View>
+                )}
+              </View>
+              <View style={styles.bigRow}>
+                {byAmount && (
+                  <Text style={[styles.bigUnit, { color: c.textTertiary }]}>{currencySymbol(currency)}</Text>
+                )}
+                <TextInput
+                  value={byAmount ? amount : quantity}
+                  onChangeText={byAmount ? setAmount : setQuantity}
+                  placeholder="0"
+                  placeholderTextColor={c.textTertiary}
+                  keyboardType="decimal-pad"
+                  accessibilityLabel={byAmount ? 'Tutar' : quantityLabelFor(kind, symbol)}
+                  style={[styles.bigInput, { color: c.text }]}
                 />
-              ) : (
-                <>
-                  {!tryCash && (
-                    <SummaryLine
-                      label="Gerçekleşen kâr/zarar"
-                      value={formatMoney(after.realized, currency, { signed: true })}
-                      valueColor={pnlColor(c, after.realized)}
-                      note={
-                        position.avgCost > 0
-                          ? formatPct((unitPrice / position.avgCost - 1) * 100, { signed: true, decimals: 1 })
-                          : undefined
-                      }
-                    />
+                {!byAmount && <Text style={[styles.bigUnit, { color: c.textTertiary }]}>{unit}</Text>}
+              </View>
+              {byAmount && qty > 0 && (
+                <Text style={[Type.subhead, { color: c.textSecondary }]}>
+                  ≈ {formatQuantity(qty)} {unit}
+                  {total != null && ` · ${formatMoney(total, currency)}`}
+                </Text>
+              )}
+              {side === 'sell' && held > 0 && (
+                <View style={styles.quickRow}>
+                  {[
+                    { f: 0.25, l: '%25' },
+                    { f: 0.5, l: '%50' },
+                    { f: 1, l: 'Tümü' },
+                  ].map((q) => (
+                    <Pressable
+                      key={q.l}
+                      onPress={() => setShare(q.f)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.quick, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
+                      <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>{q.l}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {side === 'sell' && held <= 0 && (
+                <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
+                  Bu portföyde bu varlıktan yok.
+                </Text>
+              )}
+            </View>
+
+            {/* Fiyat */}
+            {!tryCash && (
+              <View style={[styles.card, { backgroundColor: c.card }]}>
+                <View style={styles.cardHead}>
+                  <Text style={[styles.label, { color: c.textSecondary }]}>
+                    {kind === 'eurobond'
+                      ? `Fiyat (100 nominal, ${currencySymbol(currency)})`
+                      : `${buy ? 'Alış' : 'Satış'} fiyatı (${currencySymbol(currency)})`}
+                  </Text>
+                  {!manual && (
+                    <Pressable
+                      onPress={() => fillCurrentPrice()}
+                      disabled={fetchingPrice}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Güncel fiyatı kullan"
+                      style={[styles.livePill, { backgroundColor: alpha(accent, 0.16) }]}>
+                      {fetchingPrice ? (
+                        <ActivityIndicator size="small" />
+                      ) : (
+                        <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>
+                          {live ? `Güncel ${formatAssetPrice(kind, live.price, currency)}` : 'Güncel fiyat'} ↻
+                        </Text>
+                      )}
+                    </Pressable>
                   )}
-                  <SummaryLine label="Kalan" value={`${formatQuantity(after.quantity)} ${unit}`} />
+                </View>
+                <View style={styles.bigRow}>
+                  <Text style={[styles.midUnit, { color: c.textTertiary }]}>{currencySymbol(currency)}</Text>
+                  <TextInput
+                    value={price}
+                    onChangeText={setPrice}
+                    placeholder="0,00"
+                    placeholderTextColor={c.textTertiary}
+                    keyboardType="decimal-pad"
+                    accessibilityLabel="Birim fiyat"
+                    style={[styles.midInput, { color: c.text }]}
+                  />
+                </View>
+                {(kind === 'fund' || kind === 'bes') && (
+                  <Text style={[Type.subhead, { color: c.textTertiary, fontSize: 12.5 }]}>
+                    Fon fiyatları TEFAS&apos;tan her gün gelir. İşlem gününün fon fiyatını gir.
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {/* Tarih ve portföy */}
+            <View style={[styles.card, { backgroundColor: c.card }]}>
+              <Text style={[styles.label, { color: c.textSecondary }]}>Tarih</Text>
+              <View style={styles.dateRow}>
+                {[
+                  { l: 'Bugün', d: daysAgo(0) },
+                  { l: 'Dün', d: daysAgo(1) },
+                ].map((q) => {
+                  const sel = isoDate === q.d;
+                  return (
+                    <Pressable
+                      key={q.l}
+                      onPress={() => setDate(formatTrDate(q.d))}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: sel }}
+                      style={[styles.dateChip, { backgroundColor: sel ? alpha(sideColor, 0.18) : c.chip }]}>
+                      <Text
+                        style={[Type.caption, { color: sel ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
+                        {q.l}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                <TextInput
+                  value={date}
+                  onChangeText={setDate}
+                  placeholder="GG.AA.YYYY"
+                  placeholderTextColor={c.textTertiary}
+                  keyboardType="numbers-and-punctuation"
+                  accessibilityLabel="Tarih (GG.AA.YYYY)"
+                  style={[styles.dateInput, { color: c.text, borderColor: c.border, backgroundColor: c.background }]}
+                />
+              </View>
+              {portfolios.length > 1 && (
+                <>
+                  <Text style={[styles.label, { color: c.textSecondary, marginTop: 14 }]}>Portföy</Text>
+                  <View style={styles.dateRow}>
+                    {portfolios.map((p) => {
+                      const sel = portfolioId === p.id;
+                      return (
+                        <Pressable
+                          key={p.id}
+                          onPress={() => setPortfolioId(p.id)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: sel }}
+                          style={[styles.dateChip, { backgroundColor: sel ? c.tint : c.chip }]}>
+                          <Text
+                            style={[
+                              Type.caption,
+                              { color: sel ? '#FFFFFF' : c.textSecondary, fontFamily: Font.semibold },
+                            ]}>
+                            {p.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </>
               )}
             </View>
-          )}
 
-          {error && <Text style={[styles.error, { color: c.negative }]}>{error}</Text>}
-
-          <Pressable
-            onPress={save}
-            accessibilityRole="button"
-            accessibilityLabel={buy ? 'Alışı kaydet' : 'Satışı kaydet'}
-            style={({ pressed }) => [styles.saveBtn, { backgroundColor: sideColor, opacity: pressed ? 0.85 : 1 }]}>
-            <Text style={[Type.headline, styles.saveText]}>{buy ? 'Alışı kaydet' : 'Satışı kaydet'}</Text>
-            {total != null && (
-              <Text style={[Type.subhead, styles.saveSub]}>
-                {formatMoney(total, currency)}
-                {isoDate && isoDate !== todayIso() ? ` · ${formatTrDate(isoDate)}` : ''}
-              </Text>
+            {/* Özet */}
+            {total != null && after && (
+              <View
+                style={[
+                  styles.summary,
+                  { borderColor: alpha(sideColor, 0.5), backgroundColor: alpha(sideColor, 0.08) },
+                ]}>
+                <SummaryLine
+                  label={buy ? 'Ödenecek' : 'Alınacak'}
+                  value={formatMoney(total, currency)}
+                  strong
+                  note={
+                    tryCash
+                      ? undefined
+                      : `${formatQuantity(qty)} ${unit} × ${formatAssetPrice(kind, unitPrice, currency)}`
+                  }
+                />
+                {buy ? (
+                  <SummaryLine
+                    label="İşlem sonrası"
+                    value={`${formatQuantity(after.quantity)} ${unit}`}
+                    note={tryCash ? undefined : `ort. maliyet ${formatAssetPrice(kind, after.avgCost, currency)}`}
+                  />
+                ) : (
+                  <>
+                    {!tryCash && (
+                      <SummaryLine
+                        label="Gerçekleşen kâr/zarar"
+                        value={formatMoney(after.realized, currency, { signed: true })}
+                        valueColor={pnlColor(c, after.realized)}
+                        note={
+                          position.avgCost > 0
+                            ? formatPct((unitPrice / position.avgCost - 1) * 100, { signed: true, decimals: 1 })
+                            : undefined
+                        }
+                      />
+                    )}
+                    <SummaryLine label="Kalan" value={`${formatQuantity(after.quantity)} ${unit}`} />
+                  </>
+                )}
+              </View>
             )}
-          </Pressable>
-        </>
-      )}
 
-      {!hasAsset && (
-        <Text style={[Type.subhead, styles.empty, { color: c.textTertiary }]}>
-          {kind === 'other'
-            ? 'Mevduat, gayrimenkul gibi fiyatını elle gireceğin bir varlık için ad yaz.'
-            : `${info.label} listesinde ara ve eklemek istediğin varlığı seç.`}
-        </Text>
-      )}
-    </ScrollView>
+            {error && <Text style={[styles.error, { color: c.negative }]}>{error}</Text>}
+
+            <Pressable
+              onPress={save}
+              accessibilityRole="button"
+              accessibilityLabel={editing ? 'Değişiklikleri kaydet' : buy ? 'Alışı kaydet' : 'Satışı kaydet'}
+              style={({ pressed }) => [styles.saveBtn, { backgroundColor: sideColor, opacity: pressed ? 0.85 : 1 }]}>
+              <Text style={[Type.headline, styles.saveText]}>
+                {editing ? 'Değişiklikleri kaydet' : buy ? 'Alışı kaydet' : 'Satışı kaydet'}
+              </Text>
+              {total != null && (
+                <Text style={[Type.subhead, styles.saveSub]}>
+                  {formatMoney(total, currency)}
+                  {isoDate && isoDate !== todayIso() ? ` · ${formatTrDate(isoDate)}` : ''}
+                </Text>
+              )}
+            </Pressable>
+            {editing && (
+              <Pressable onPress={remove} accessibilityRole="button" hitSlop={8} style={styles.deleteBtn}>
+                <Text style={[Type.bodyStrong, { color: c.negative }]}>İşlemi sil</Text>
+              </Pressable>
+            )}
+          </>
+        )}
+
+        {!hasAsset && (
+          <Text style={[Type.subhead, styles.empty, { color: c.textTertiary }]}>
+            {kind === 'other'
+              ? 'Mevduat, gayrimenkul gibi fiyatını elle gireceğin bir varlık için ad yaz.'
+              : `${info.label} listesinde ara ve eklemek istediğin varlığı seç.`}
+          </Text>
+        )}
+      </ScrollView>
+    </>
   );
 }
 
@@ -919,5 +1000,6 @@ const styles = StyleSheet.create({
   saveBtn: { borderRadius: Radius.lg, paddingVertical: 15, alignItems: 'center', gap: 2 },
   saveText: { color: '#FFFFFF', fontSize: 17 },
   saveSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5 },
+  deleteBtn: { alignSelf: 'center', paddingVertical: 6 },
   empty: { textAlign: 'center', marginTop: 24, paddingHorizontal: 24, lineHeight: 20 },
 });

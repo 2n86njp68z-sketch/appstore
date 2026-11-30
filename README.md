@@ -82,6 +82,9 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Fiyat kendiliğinden gelir; "Güncel ↻" ile yenilenir. Tarihte "Bugün / Dün" kısayolları.
   - Altta özet: ödenecek/alınacak tutar, alışta işlem sonrası miktar ve yeni ortalama maliyet, satışta gerçekleşecek kâr/zarar ve kalan miktar.
   - "+" ile açılınca önce varlık türü (bayrak/simgeli), sonra arama: kod ya da ad yazdıkça öneriler logolarıyla çıkar; emtia ve dövizde seçenek kartları.
+  - **Düzenleme:** Varlık sayfasında bir işleme dokununca aynı ekran "İşlemi düzenle" olarak açılır: yön, miktar, fiyat, tarih ve portföy değiştirilebilir, "İşlemi sil" de oradadır.
+  - Kaydederken her tarih için kontrol edilir: bir satış hiçbir zaman o günkü eldeki miktarı aşamaz (geriye tarihli işlem, alışı küçültmek ya da satışı öne almak dahil); aşıyorsa hangi tarihteki satışın açıkta kaldığı yazar.
+  - **Portföye taşıma:** Tek işlem, düzenleme ekranındaki portföy seçimiyle; varlığın bütün işlemleri, varlık sayfasındaki "Başka portföye taşı" ile (birden fazla portföy varsa görünür). Taşınan alış eski portföyde bir satışı açıkta bırakacaksa uyarır.
 - **Bedelsiz ve temettü:** Elde tutulan hisselerin bedelsiz sermaye artırımları/bölünmeleri ve nakit temettüleri kendiliğinden işlenir (günde bir yenilenir).
   - Bedelsiz/bölünme: hak kullanım gününden önce alınan paylar çoğalır, pay başı maliyet aynı oranda düşer; toplam maliyet değişmez. İşlem listesinde girdiğin adetler görünür.
   - Temettü: hak kullanım gününden önce eldeki pay × pay başına net temettü; kâr/zarara eklenir, varlık detayında "Temettü ve bedelsiz" listesinde görünür.

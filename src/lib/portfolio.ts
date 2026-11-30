@@ -79,6 +79,22 @@ export function computePosition(transactions: Transaction[]): Position {
   return { quantity: quantity / f, avgCost: quantity > 0 ? costBasis / quantity : 0, costBasis, realizedPnl };
 }
 
+/**
+ * Sırayla işlendiğinde eldekinden fazla satış yapılan ilk işlem; yoksa undefined. Liste tek bir varlığın,
+ * bedelsizleri uygulanmış işlemleri olmalı (tarih, aynı günde oluşturulma sırası).
+ */
+export function firstOversell(transactions: Transaction[]): Transaction | undefined {
+  let quantity = 0;
+  for (const t of sortTransactions(transactions)) {
+    if (t.side === 'buy') quantity += t.quantity;
+    else {
+      if (t.quantity > quantity + 1e-9 * Math.max(1, quantity)) return t;
+      quantity -= t.quantity;
+    }
+  }
+  return undefined;
+}
+
 /** Gereken ham sembollerin listesi (USD/TRY ve EUR/TRY kurları her zaman eklenir). */
 export function requiredQuoteSymbols(transactions: Transaction[]): string[] {
   const set = new Set<string>([USDTRY_SYMBOL, EURTRY_SYMBOL]);
