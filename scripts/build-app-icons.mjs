@@ -1,6 +1,6 @@
 // Uygulama simgelerini üretir: assets/icon.png (iOS), splash-icon.png, apple-touch-icon.png (web'de
-// "Ana Ekrana Ekle"), Android uyarlanabilir simge parçaları ve favicon.png. Simge: düz mürekkep (sıcak
-// siyah) zemin üstünde krem renkli GENIUS yazısı, uygulamadaki gibi sol alttan sağ üste hafifçe eğik; G'nin
+// "Ana Ekrana Ekle"), Android uyarlanabilir simge parçaları ve favicon.png. Simge: uygulamanın bej (kağıt)
+// zemini üstünde mürekkep renkli GENIUS yazısı, uygulamadaki gibi sol alttan sağ üste hafifçe eğik; G'nin
 // çubuğu ve oklu I pirinç renginde. Yazının okunmadığı küçük boyutlarda (favicon, Android tek renk simgesi)
 // yalnız italik "G" kullanılır.
 //
@@ -24,9 +24,10 @@ const logoSrc = readFileSync(new URL('../src/components/genius-logo.tsx', import
 const TILT = Number(logoSrc.match(/WORDMARK_TILT = (-?[\d.]+)/)[1]);
 
 // İşaretler tarayıcıda ölçülerek ortalanır (data-scale: simgedeki en büyük kenarın simgeye oranı).
+// Renkler uygulamanın gündüz temasından (src/constants/theme.ts): zemin, yazı ve pirinç vurgu
+const PAPER = '#F4F1EA';
 const INK = '#1C1A17';
-const CREAM = '#F2EDE3';
-const BRASS = '#D9A25B';
+const BRASS = '#A8671E';
 
 function gMark({ scale, fill, accent = true }) {
   const bar = accent ? BRASS : fill;
@@ -42,25 +43,25 @@ const svg = (
   body,
   bg = true,
 ) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-${bg ? `<rect width="${size}" height="${size}" fill="${INK}"/>` : ''}${body}</svg>`;
+${bg ? `<rect width="${size}" height="${size}" fill="${PAPER}"/>` : ''}${body}</svg>`;
 
 const outputs = [
   // iOS: tam kare, saydamlık yok (köşeleri iOS yuvarlar)
-  { file: 'assets/icon.png', size: 1024, svg: svg(1024, wordMark({ scale: 0.76, fill: CREAM })) },
+  { file: 'assets/icon.png', size: 1024, svg: svg(1024, wordMark({ scale: 0.76, fill: INK })) },
   // Web: iPhone'da "Ana Ekrana Ekle" simgesi
-  { file: 'assets/apple-touch-icon.png', size: 180, svg: svg(180, wordMark({ scale: 0.76, fill: CREAM })) },
-  // Açılış ekranı: koyu zemin üstünde (app.json backgroundColor) saydam yazı
+  { file: 'assets/apple-touch-icon.png', size: 180, svg: svg(180, wordMark({ scale: 0.76, fill: INK })) },
+  // Açılış ekranı: bej zemin üstünde (app.json backgroundColor) saydam yazı
   {
     file: 'assets/splash-icon.png',
     size: 512,
-    svg: svg(512, wordMark({ scale: 0.96, fill: CREAM }), false),
+    svg: svg(512, wordMark({ scale: 0.96, fill: INK }), false),
     transparent: true,
   },
   // Android uyarlanabilir simge: güvenli alan ortadaki %66
   {
     file: 'assets/android-icon-foreground.png',
     size: 512,
-    svg: svg(512, wordMark({ scale: 0.62, fill: CREAM }), false),
+    svg: svg(512, wordMark({ scale: 0.62, fill: INK }), false),
     transparent: true,
   },
   { file: 'assets/android-icon-background.png', size: 512, svg: svg(512, '') },
@@ -70,7 +71,7 @@ const outputs = [
     svg: svg(432, gMark({ scale: 0.44, fill: '#FFFFFF', accent: false }), false),
     transparent: true,
   },
-  { file: 'assets/favicon.png', size: 48, svg: svg(48, gMark({ scale: 0.66, fill: CREAM })) },
+  { file: 'assets/favicon.png', size: 48, svg: svg(48, gMark({ scale: 0.66, fill: INK })) },
 ];
 
 const browser = await chromium.launch();

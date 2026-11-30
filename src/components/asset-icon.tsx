@@ -3,21 +3,9 @@ import { Platform, Text, View } from 'react-native';
 
 import { CompanyLogo } from '@/components/company-logo';
 import { Font, useColors } from '@/constants/theme';
-import { assetCurrency, commodityInfo, isTryCash, type CommodityLook } from '@/lib/assets';
+import { assetCurrency, commodityInfo, isTryCash, kindInfo, type CommodityLook } from '@/lib/assets';
 import { stockInfo } from '@/lib/markets';
-import Svg, {
-  Circle,
-  ClipPath,
-  Defs,
-  G,
-  LinearGradient,
-  Line,
-  Path,
-  Polygon,
-  Rect,
-  Stop,
-  Text as SvgText,
-} from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { AssetKind } from '@/lib/types';
 
@@ -127,84 +115,22 @@ function SwissFlag() {
   );
 }
 
-const METAL_STYLES = {
-  gold: { bg: ['#FEF3C7', '#FCD34D'], bar: '#F59E0B', edge: '#B45309', shine: '#FDE68A' },
-  silver: { bg: ['#F1F5F9', '#CBD5E1'], bar: '#94A3B8', edge: '#475569', shine: '#E2E8F0' },
-  platinum: { bg: ['#EEF4FB', '#BFD3EA'], bar: '#7D9CC4', edge: '#36507A', shine: '#DCE7F5' },
-  palladium: { bg: ['#F3F0FA', '#D3C8EC'], bar: '#A595C7', edge: '#5B4B86', shine: '#E7E1F5' },
+/*
+ * Emtia simgeleri: koyu zemin üstünde düz renkli, üç boyutlu külçeler (ön, üst ve yan yüz). Tek varlıkta
+ * ön yüzünde element simgesi olan tek büyük külçe, Emtia bölümünde üç külçelik yığın.
+ */
+const METALS = {
+  gold: { top: '#FBE08A', front: '#EDB93F', side: '#D29A24', edge: '#8F5E0E', shine: '#FFF3C4', bg: '#3A2A14' },
+  silver: { top: '#F7F8FA', front: '#CDD2D8', side: '#AEB5BE', edge: '#5F6771', shine: '#FFFFFF', bg: '#3B424A' },
+  platinum: { top: '#EAF0F7', front: '#B9C8D9', side: '#98AAC0', edge: '#46597A', shine: '#FFFFFF', bg: '#1F2D44' },
+  palladium: { top: '#F3EEE8', front: '#D2C6BA', side: '#B5A698', edge: '#6E5F52', shine: '#FFFFFF', bg: '#43352B' },
 } as const;
-
-/** Brent petrol: kehribar zemin üzerinde petrol damlası. */
-function OilDrop() {
-  const id = 'o' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  return (
-    <>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFE8A3" />
-          <Stop offset="1" stopColor="#F59E0B" />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={100} height={100} fill={`url(#${id})`} />
-      <Path
-        d="M50 18 C50 18 27 46 27 61 C27 75 37.5 84 50 84 C62.5 84 73 75 73 61 C73 46 50 18 50 18 Z"
-        fill="#1F2937"
-      />
-      <Path
-        d="M39 62 C39 55 43 49 46 45"
-        stroke="#FFFFFF"
-        strokeOpacity={0.55}
-        strokeWidth={5}
-        strokeLinecap="round"
-        fill="none"
-      />
-    </>
-  );
-}
-
-/** Emtia simgesi: külçe ya da petrol damlası. */
-export function CommodityArt({ look }: { look: CommodityLook }) {
-  return look === 'oil' ? <OilDrop /> : <Bullion metal={look} />;
-}
-
-function Bullion({ metal }: { metal: keyof typeof METAL_STYLES }) {
-  const st = METAL_STYLES[metal];
-  const id = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const bar = (cx: number, top: number) => (
-    <G key={`${cx}-${top}`}>
-      <Polygon
-        points={`${cx - 12},${top} ${cx + 12},${top} ${cx + 16},${top + 15} ${cx - 16},${top + 15}`}
-        fill={st.bar}
-        stroke={st.edge}
-        strokeWidth={2}
-        strokeLinejoin="round"
-      />
-      <Polygon
-        points={`${cx - 10},${top + 3} ${cx + 10},${top + 3} ${cx + 11},${top + 6} ${cx - 11},${top + 6}`}
-        fill={st.shine}
-      />
-    </G>
-  );
-  return (
-    <>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={st.bg[0]} />
-          <Stop offset="1" stopColor={st.bg[1]} />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={100} height={100} fill={`url(#${id})`} />
-      <G transform="translate(50 54) scale(1.18) translate(-50 -54)">
-        {bar(32, 55)}
-        {bar(68, 55)}
-        {bar(50, 38)}
-      </G>
-    </>
-  );
-}
+type Metal = keyof typeof METALS;
+const METAL_SYMBOL: Record<Metal, string> = { gold: 'Au', silver: 'Ag', platinum: 'Pt', palladium: 'Pd' };
 
 const SVG_FONT = Platform.select({ ios: 'Helvetica', android: 'sans-serif', default: 'Arial, Helvetica, sans-serif' });
 
+/** Bilinmeyen kodlar için düz zemin üstünde harf. */
 function Glyph({ bg, text, fontSize = 52 }: { bg: string; text: string; fontSize?: number }) {
   return (
     <>
@@ -223,31 +149,207 @@ function Glyph({ bg, text, fontSize = 52 }: { bg: string; text: string; fontSize
   );
 }
 
-function CryptoMark() {
-  // ₿ benzeri: eğik B ve üst/alt çizgiler (yazı tipine bağlı kalmamak için çizildi).
+/** Bir külçe: cx ortası, b alt kenarı, w alt genişliği, h ön yüz yüksekliği, d üst yüz derinliği. */
+function Ingot({
+  metal,
+  cx,
+  b,
+  w,
+  h,
+  d,
+  stroke,
+  symbol,
+}: {
+  metal: Metal;
+  cx: number;
+  b: number;
+  w: number;
+  h: number;
+  d: number;
+  stroke: number;
+  symbol?: boolean;
+}) {
+  const m = METALS[metal];
+  const t = w * 0.7;
+  const fl = cx - w / 2;
+  const fr = cx + w / 2;
+  const tl = cx - t / 2;
+  const tr = cx + t / 2;
+  const inset = d * 0.55;
+  return (
+    <G>
+      <Polygon
+        points={`${tl},${b - h} ${tr},${b - h} ${tr - inset},${b - h - d} ${tl + inset},${b - h - d}`}
+        fill={m.top}
+        stroke={m.edge}
+        strokeWidth={stroke}
+        strokeLinejoin="round"
+      />
+      <Polygon
+        points={`${fl},${b} ${fr},${b} ${tr},${b - h} ${tl},${b - h}`}
+        fill={m.front}
+        stroke={m.edge}
+        strokeWidth={stroke}
+        strokeLinejoin="round"
+      />
+      <Polygon points={`${fr},${b} ${tr},${b - h} ${tr - w * 0.1},${b - h} ${fr - w * 0.17},${b}`} fill={m.side} />
+      <Path
+        d={`M${tl + inset + 1} ${b - h - d * 0.6} L${tr - w * 0.2} ${b - h - d * 0.6}`}
+        stroke={m.shine}
+        strokeWidth={stroke * 1.1}
+        strokeLinecap="round"
+      />
+      {symbol && (
+        <SvgText
+          x={cx - 3}
+          y={b - h * 0.27}
+          fontSize={h * 0.58}
+          fontFamily={SVG_FONT}
+          fontWeight="700"
+          fill={m.edge}
+          textAnchor="middle">
+          {METAL_SYMBOL[metal]}
+        </SvgText>
+      )}
+    </G>
+  );
+}
+
+/** Tek varlık: ön yüzünde element simgesi olan büyük külçe. */
+function MetalIngot({ metal }: { metal: Metal }) {
   return (
     <>
-      <Rect x={0} y={0} width={100} height={100} fill="#F7931A" />
-      <G transform="rotate(14 50 50)">
-        <Rect x={41} y={18} width={5} height={10} fill="#FFFFFF" />
-        <Rect x={53} y={18} width={5} height={10} fill="#FFFFFF" />
-        <Rect x={41} y={72} width={5} height={10} fill="#FFFFFF" />
-        <Rect x={53} y={72} width={5} height={10} fill="#FFFFFF" />
-        <SvgText x={51} y={69} fontSize={54} fontFamily={SVG_FONT} fontWeight="800" fill="#FFFFFF" textAnchor="middle">
-          B
-        </SvgText>
+      <Rect x={0} y={0} width={100} height={100} fill={METALS[metal].bg} />
+      <Ingot metal={metal} cx={47} b={71} w={76} h={30} d={10} stroke={2.4} symbol />
+    </>
+  );
+}
+
+/** Emtia bölümü: üç külçelik yığın. */
+function BullionStack({ metal = 'gold' }: { metal?: Metal }) {
+  const bar = { metal, w: 34, h: 13, d: 4.5, stroke: 1.6 } as const;
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill={METALS[metal].bg} />
+      <G transform="translate(50 56) scale(1.22) translate(-50 -56)">
+        <Ingot {...bar} cx={31} b={72} />
+        <Ingot {...bar} cx={69} b={72} />
+        <Ingot {...bar} cx={50} b={54.5} />
       </G>
     </>
   );
 }
 
-function FundMark({ bg = '#64748B' }: { bg?: string }) {
+/** Brent petrol: kehribar zemin üstünde parlak siyah damla. */
+function OilDrop() {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill="#D98A2B" />
+      <G transform="translate(-4 -3)">
+        <Path d="M50 17 C50 17 26 45 26 61 C26 75 37 85 50 85 C63 85 74 75 74 61 C74 45 50 17 50 17 Z" fill="#1B1714" />
+        <Path
+          d="M37 62 C37 54 41 47 45 42"
+          stroke="#FFFFFF"
+          strokeOpacity={0.6}
+          strokeWidth={5}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Circle cx={38} cy={70} r={2.6} fill="#FFFFFF" fillOpacity={0.6} />
+      </G>
+    </>
+  );
+}
+
+/** Emtia simgesi: külçe ya da petrol damlası. */
+export function CommodityArt({ look }: { look: CommodityLook }) {
+  return look === 'oil' ? <OilDrop /> : <MetalIngot metal={look} />;
+}
+
+/** Bitcoin: turuncu zemin üstünde çizilmiş ₿ (yazı tipine bağlı değil). */
+function CryptoMark() {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill="#F7931A" />
+      <G transform="rotate(14 50 50)" fill="#FFFFFF">
+        <Rect x={42} y={20} width={5} height={10} rx={1} />
+        <Rect x={53} y={20} width={5} height={10} rx={1} />
+        <Rect x={42} y={70} width={5} height={10} rx={1} />
+        <Rect x={53} y={70} width={5} height={10} rx={1} />
+        <Path
+          fillRule="evenodd"
+          d="M35 28 L56 28 C66 28 71 33 71 40 C71 45 68 48.5 64 49.5 C69 50.5 73 54.5 73 60.5 C73 68 67 73 57 73 L35 73 L35 67 L40 67 L40 34 L35 34 Z M48 35 L48 47 L55 47 C60 47 63 45 63 41 C63 37 60 35 55 35 Z M48 54 L48 66 L56 66 C61.5 66 65 64 65 60 C65 56 61.5 54 56 54 Z"
+        />
+      </G>
+    </>
+  );
+}
+
+/* Bölüm işaretleri: türün renginde zemin, beyaz düz çizim. */
+const WHITE_LINE = {
+  stroke: '#FFFFFF',
+  strokeWidth: 6,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  fill: 'none',
+} as const;
+
+/** Yatırım fonu: pasta grafik. */
+function FundGlyph({ bg }: { bg: string }) {
   return (
     <>
       <Rect x={0} y={0} width={100} height={100} fill={bg} />
-      <Rect x={28} y={58} width={10} height={16} rx={2} fill="#FFFFFF" />
-      <Rect x={45} y={44} width={10} height={30} rx={2} fill="#FFFFFF" />
-      <Rect x={62} y={30} width={10} height={44} rx={2} fill="#FFFFFF" />
+      <Path d="M47 27 A24 24 0 1 0 71 51 L47 51 Z" fill="#FFFFFF" />
+      <Path d="M54 22 A24 24 0 0 1 76 44 L54 44 Z" fill="#FFFFFF" fillOpacity={0.6} />
+    </>
+  );
+}
+
+/** Emeklilik (BES): şemsiye. */
+function BesGlyph({ bg }: { bg: string }) {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill={bg} />
+      <Path d="M22 50 A28 26 0 0 1 78 50 Q71 45 64 50 Q57 45 50 50 Q43 45 36 50 Q29 45 22 50 Z" fill="#FFFFFF" />
+      <Path d="M50 50 L50 72 Q50 79 43 79 Q37 79 37 73" {...WHITE_LINE} />
+      <Path d="M50 21 L50 25" {...WHITE_LINE} />
+    </>
+  );
+}
+
+/** Tahvil (eurobond): mühürlü belge. */
+function BondGlyph({ bg }: { bg: string }) {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill={bg} />
+      <Path d="M28 24 L64 24 L74 34 L74 76 L28 76 Z" fill="#FFFFFF" />
+      <Path d="M64 24 L64 34 L74 34" fill="#FFFFFF" fillOpacity={0.6} />
+      <Path d="M37 38 L58 38 M37 47 L64 47 M37 56 L52 56" stroke={bg} strokeWidth={4.5} strokeLinecap="round" />
+      <Circle cx={62} cy={64} r={8} fill={bg} />
+    </>
+  );
+}
+
+/** Borsa yatırım fonu (ETF): üst üste katmanlar (sepet). */
+function EtfGlyph({ bg }: { bg: string }) {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill={bg} />
+      <Path d="M50 26 L76 39 L50 52 L24 39 Z" fill="#FFFFFF" />
+      <Path d="M24 50 L50 63 L76 50" {...WHITE_LINE} strokeOpacity={0.8} />
+      <Path d="M24 61 L50 74 L76 61" {...WHITE_LINE} strokeOpacity={0.6} />
+    </>
+  );
+}
+
+/** Diğer varlıklar (mevduat, elle girilenler): evrak çantası. */
+function OtherGlyph({ bg }: { bg: string }) {
+  return (
+    <>
+      <Rect x={0} y={0} width={100} height={100} fill={bg} />
+      <Rect x={24} y={36} width={52} height={38} rx={6} fill="#FFFFFF" />
+      <Path d="M40 36 L40 30 Q40 26 44 26 L56 26 Q60 26 60 30 L60 36" {...WHITE_LINE} />
+      <Path d="M24 52 L76 52" stroke={bg} strokeWidth={4} />
     </>
   );
 }
@@ -263,19 +365,7 @@ const FLAGS: Record<string, () => ReactNode> = {
 /** Tek bir bayrak simgesi. code: TR, USD, EUR, GBP, CHF */
 export function FlagIcon({ code, size }: { code: string; size: number }) {
   const Flag = FLAGS[code];
-  return <Round size={size}>{Flag ? <Flag /> : <Glyph bg="#64748B" text={code.slice(0, 1)} />}</Round>;
-}
-
-/** Endeks bölümü simgesi: mavi daire üstünde yükselen çubuklar. */
-export function IndexMark({ size }: { size: number }) {
-  return (
-    <Round size={size} label="Endeks">
-      <Rect x={0} y={0} width={100} height={100} fill="#2F6BFF" />
-      <Rect x={24} y={56} width={13} height={22} rx={3} fill="#FFFFFF" />
-      <Rect x={44} y={42} width={13} height={36} rx={3} fill="#FFFFFF" />
-      <Rect x={64} y={26} width={13} height={52} rx={3} fill="#FFFFFF" />
-    </Round>
-  );
+  return <Round size={size}>{Flag ? <Flag /> : <Glyph bg="#8A8175" text={code.slice(0, 1)} />}</Round>;
 }
 
 /** Karşılaştır bölümü simgesi: koyu daire üstünde iki ayrı getiri çizgisi. */
@@ -326,8 +416,38 @@ export function PairIcon({ main, second, size }: { main: string; second: string;
   );
 }
 
-/** Varlık türü simgesi: BIST → Türk bayrağı, ABD → ABD bayrağı, Emtia → altın külçe… */
+/**
+ * Sağ altında küçük bayrak rozeti olan yuvarlak simge (TradingView'deki gibi: neyin, hangi para birimi ya da
+ * ülkede olduğu). Rozet çok küçük boyutlarda gösterilmez.
+ */
+function Badged({ size, badge, children }: { size: number; badge?: string; children: ReactNode }) {
+  const c = useColors();
+  if (!badge || size < 24) return <Round size={size}>{children}</Round>;
+  const small = Math.round(size * 0.4);
+  return (
+    <View style={{ width: size, height: size }}>
+      <Round size={Math.round(size * 0.94)}>{children}</Round>
+      <View
+        style={{
+          position: 'absolute',
+          right: -1,
+          bottom: -1,
+          borderRadius: small,
+          borderWidth: 1.5,
+          borderColor: c.background,
+        }}>
+        <FlagIcon code={badge} size={small} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Varlık türü simgesi: hisselerde ülke bayrağı; fon, BES, eurobond ve ETF'de kendi işareti ve ülke rozeti;
+ * emtiada külçe yığını, kriptoda bitcoin.
+ */
 export function CategoryIcon({ kind, size }: { kind: AssetKind; size: number }) {
+  const bg = kindInfo(kind).color;
   switch (kind) {
     case 'bist':
       return <FlagIcon code="TR" size={size} />;
@@ -336,7 +456,7 @@ export function CategoryIcon({ kind, size }: { kind: AssetKind; size: number }) 
     case 'metal':
       return (
         <Round size={size}>
-          <Bullion metal="gold" />
+          <BullionStack />
         </Round>
       );
     case 'crypto':
@@ -348,26 +468,42 @@ export function CategoryIcon({ kind, size }: { kind: AssetKind; size: number }) 
     // Nakit: Türk lirası ve döviz
     case 'fx':
       return <PairIcon main="TR" second="USD" size={size} />;
-    // ABD ETF'leri ABD bayrağıyla, TEFAS ve BES fonları Türk bayrağıyla gösterilir.
     case 'etf':
-      return <FlagIcon code="USD" size={size} />;
+      return (
+        <Badged size={size} badge="USD">
+          <EtfGlyph bg={bg} />
+        </Badged>
+      );
     case 'fund':
+      return (
+        <Badged size={size} badge="TR">
+          <FundGlyph bg={bg} />
+        </Badged>
+      );
     case 'bes':
-      return <FlagIcon code="TR" size={size} />;
-    // Eurobond bölümü Avrupa Birliği bayrağıyla
+      return (
+        <Badged size={size} badge="TR">
+          <BesGlyph bg={bg} />
+        </Badged>
+      );
+    // T.C. Hazine'nin döviz cinsinden tahvilleri
     case 'eurobond':
-      return <FlagIcon code="EUR" size={size} />;
+      return (
+        <Badged size={size} badge="TR">
+          <BondGlyph bg={bg} />
+        </Badged>
+      );
     case 'other':
       return (
         <Round size={size}>
-          <FundMark />
+          <OtherGlyph bg={bg} />
         </Round>
       );
   }
 }
 
 /**
- * Tek bir varlığın simgesi. Altın/gümüş külçe, dövizlerde bayrak; hisse ve kriptolarda
+ * Tek bir varlığın simgesi. Emtiada külçe ya da petrol (para birimi rozetiyle), dövizlerde bayrak; hisse ve kriptolarda
  * dilim rengiyle harf rozeti.
  */
 export function AssetIcon({
@@ -418,9 +554,9 @@ export function AssetIcon({
     const icon = logo ? (
       <CompanyLogo website={website} logoUrl={logoUrl} label={label} color={color} size={inner} />
     ) : commodity ? (
-      <Round size={inner}>
+      <Badged size={inner} badge={commodity.currency === 'TRY' ? 'TR' : 'USD'}>
         <CommodityArt look={commodity.look} />
-      </Round>
+      </Badged>
     ) : bond ? (
       <PairIcon main="TR" second={assetCurrency(kind, symbol)} size={inner} />
     ) : (

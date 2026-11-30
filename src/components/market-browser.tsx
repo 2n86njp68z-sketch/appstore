@@ -291,7 +291,7 @@ export function MarketBrowser() {
       return {
         ...base,
         available: true,
-        icon: <CompareMark size={30} />,
+        icon: <CompareMark size={34} />,
         total: linkResults ? linkResults.length + 1 : LINK_ROWS.length,
         data: linkResults
           ? LINK_ROWS.filter((r) => !('link' in r) || linkResults.includes(r.link))
@@ -306,7 +306,7 @@ export function MarketBrowser() {
       return {
         ...base,
         available: true,
-        icon: <CategoryIcon kind="fx" size={30} />,
+        icon: <CategoryIcon kind="fx" size={34} />,
         total: found ? found.length : rows.length,
         data: found ? rows.filter((r) => found.includes(r.overview)) : expanded === d.key ? rows : [],
       };
@@ -323,7 +323,7 @@ export function MarketBrowser() {
       ...base,
       available: m != null,
       market: m,
-      icon: <CategoryIcon kind={d.kind} size={30} />,
+      icon: <CategoryIcon kind={d.kind} size={34} />,
       total: m ? (results ? results[m].length : MARKETS[m].stocks.length) : undefined,
       data,
     };
