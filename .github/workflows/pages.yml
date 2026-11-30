@@ -67,6 +67,9 @@ jobs:
         run: |
           npx expo export -p web --output-dir site
           cp -r data site/data
+          # iPhone'da "Ana Ekrana Ekle" simgesi ve adı
+          cp assets/apple-touch-icon.png site/apple-touch-icon.png
+          sed -i "s#</head>#<link rel=\"apple-touch-icon\" href=\"$WEB_BASE_URL/apple-touch-icon.png\"><meta name=\"apple-mobile-web-app-title\" content=\"GENIUS\"></head>#" site/index.html
           # Uygulama içi sayfalar (ör. /appstore/add) doğrudan açılınca da uygulama yüklensin
           cp site/index.html site/404.html
           # Gizlilik ve destek sayfaları (App Store Connect bağlantıları)
