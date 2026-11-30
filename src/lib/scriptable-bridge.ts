@@ -48,15 +48,23 @@ export function bridgeTrade(t: Transaction, usdTry: number | undefined, now: num
   };
 }
 
-/** Scriptable'da köprü scriptini çalıştıran bağlantı; bitince returnUrl'e (GENIUS) döner. */
-export function bridgeUrl(trade: BridgeTrade, returnUrl: string): string {
+/**
+ * Scriptable'da köprü scriptini çalıştıran bağlantı; bitince returnUrl'e (GENIUS) döner. geniusLink verilirse
+ * script onu saklar (Ne Alayım lot değişikliklerini GENIUS'a bu bağlantıyla gönderir).
+ */
+export function bridgeUrl(trade: BridgeTrade | null, returnUrl: string, geniusLink?: string): string {
   const q = [
     ['scriptName', BRIDGE_SCRIPT_NAME],
-    ['b', trade.book],
-    ['t', trade.ticker],
-    ['dl', String(trade.dl)],
-    ['p', String(trade.price)],
-    ['ms', String(trade.ms)],
+    ...(trade
+      ? [
+          ['b', trade.book],
+          ['t', trade.ticker],
+          ['dl', String(trade.dl)],
+          ['p', String(trade.price)],
+          ['ms', String(trade.ms)],
+        ]
+      : []),
+    ...(geniusLink ? [['g', geniusLink]] : []),
     ['x-success', returnUrl],
     ['x-error', returnUrl],
   ]
@@ -78,6 +86,7 @@ const fm = FileManager.local();
 const dataPath = fm.joinPath(fm.documentsDirectory(), DATA_FILE);
 const logPath = fm.joinPath(fm.documentsDirectory(), LOG_FILE);
 const q = args.queryParameters || {};
+const LINK_FILE = "genius_link.txt"; // Ne Alayım'ın GENIUS'a gönderirken kullandığı bağlantı
 const BOOKS = { bist: "BIST", us: "ABD", bes: "BES", altin: "Altın" };
 
 function round(v) { return Math.round(v * 1e6) / 1e6; }
@@ -118,6 +127,12 @@ async function main() {
   const t = String(q.t || "").toUpperCase();
   const dl = Number(q.dl);
   const price = Number(q.p);
+  // GENIUS'un güncel bağlantısı saklanır (Ne Alayım → GENIUS)
+  if (q.g) fm.writeString(fm.joinPath(fm.documentsDirectory(), LINK_FILE), String(q.g));
+  if (q.g && !q.b) {
+    await tell("GENIUS bağlantısı kaydedildi", "Ne Alayım'da lotları güncelleyince değişiklik GENIUS'a da işlenecek.");
+    return;
+  }
   // Elle (▶ ile) çalıştırıldıysa: GENIUS'tan bilgi gelmez, yalnız kurulumun tamam olduğu söylenir
   if (!q.b && !q.t && !q.dl) {
     const a = new Alert();
@@ -166,3 +181,80 @@ async function main() {
 await main();
 Script.complete();
 `;
+
+/**
+ * Ne Alayım'a eklenecek kod: lotlar değişince (Aldım / lotları güncelle) farkı GENIUS'a gönderir. Ne Alayım'daki
+ * logLots fonksiyonunda "log.push(entry);" satırının hemen altına "geniusGonder(last, entry);" eklenir, bu fonksiyon
+ * da scriptin en altına yapıştırılır. GENIUS'un bağlantısı köprü scriptinin sakladığı genius_link.txt'ten okunur.
+ */
+export const NE_ALAYIM_SNIPPET = `// ===== GENIUS: lot değişikliklerini GENIUS'a da işler =====
+// Kurulum: logLots fonksiyonunda "log.push(entry);" satırının hemen altına şunu ekle:
+//   geniusGonder(last, entry);
+// Bağlantıyı GENIUS kaydeder (Ayarlar → Scriptable'dan aktar → "Bağlantıyı Scriptable'a kaydet").
+function geniusGonder(onceki, yeni) {
+  try {
+    if (!onceki || !yeni) return; // ilk kayıtta tüm lotlar alış sayılmasın
+    const p = fm.joinPath(fm.documentsDirectory(), "genius_link.txt");
+    if (!fm.fileExists(p)) return;
+    const link = fm.readString(p).trim();
+    if (!link) return;
+    const r6 = (v) => Math.round(v * 1e6) / 1e6;
+    const fark = (a, b, fiyat, defter) => {
+      const out = [];
+      for (const t of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+        const dl = r6(((b || {})[t] || 0) - ((a || {})[t] || 0));
+        if (dl) out.push([defter, t, dl, (fiyat || {})[t] || 0]);
+      }
+      return out;
+    };
+    const tr = [
+      ...fark(onceki.lots, yeni.lots, yeni.prices, "bist"),
+      ...fark(onceki.us && onceki.us.lots, yeni.us && yeni.us.lots, yeni.us && yeni.us.prices, "us"),
+      ...fark(onceki.bes && onceki.bes.lots, yeni.bes && yeni.bes.lots, yeni.bes && yeni.bes.prices, "bes"),
+    ];
+    const ga = (onceki.altin && onceki.altin.adet) || 0;
+    const gy = (yeni.altin && yeni.altin.adet) || 0;
+    if (r6(gy - ga)) tr.push(["altin", "XAUT", r6(gy - ga), (yeni.altin && yeni.altin.fiyat) || 0]);
+    if (!tr.length) return;
+    Safari.open(link + (link.includes("?") ? "&" : "?") + "ms=" + yeni.ms + "&d=" + encodeURIComponent(JSON.stringify(tr)));
+  } catch (e) {}
+}
+`;
+
+/** Ne Alayım'dan gelen bir lot değişikliği. */
+export interface NeAlayimTrade {
+  book: BridgeBook;
+  ticker: string;
+  dl: number;
+  /** BIST, BES ve altında TL; ABD'de dolar; bilinmiyorsa 0. */
+  price: number;
+}
+
+/** Bağlantıdaki "d" parametresi: [["bist","ANSGR",5,125.3], …]; bozuk satırlar atlanır. */
+export function parseNeAlayimTrades(raw: string | undefined): NeAlayimTrade[] {
+  if (!raw) return [];
+  let rows: unknown;
+  try {
+    rows = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(rows)) return [];
+  const out: NeAlayimTrade[] = [];
+  for (const r of rows) {
+    if (!Array.isArray(r)) continue;
+    const [book, ticker, dl, price] = r as unknown[];
+    if (book !== 'bist' && book !== 'us' && book !== 'bes' && book !== 'altin') continue;
+    if (typeof ticker !== 'string' || !/^[A-Z0-9.\-]{1,12}$/i.test(ticker)) continue;
+    const d = Number(dl);
+    const p = Number(price);
+    if (!Number.isFinite(d) || d === 0) continue;
+    out.push({ book, ticker: ticker.toUpperCase(), dl: d, price: Number.isFinite(p) && p > 0 ? p : 0 });
+  }
+  return out;
+}
+
+/** Ne Alayım'ın kayıt zamanı (ms) → İstanbul günü "YYYY-AA-GG". */
+export function istanbulDate(ms: number): string {
+  return new Date(ms + 3 * 3600_000).toISOString().slice(0, 10);
+}

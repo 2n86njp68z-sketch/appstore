@@ -81,6 +81,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ title: 'GENIUS', headerTitle: () => <GeniusLogo /> }} />
           <Stack.Screen name="add" options={{ title: 'İşlem Ekle', presentation: 'modal' }} />
           <Stack.Screen name="markets" options={{ title: 'Ekle', presentation: 'modal' }} />
+          <Stack.Screen name="scriptable-sync" options={{ title: "Ne Alayım'dan" }} />
           <Stack.Screen name="compare" options={{ title: 'Portföy karşılaştırması' }} />
           <Stack.Screen name="grafik" options={{ title: 'Karşılaştır', presentation: 'modal' }} />
           <Stack.Screen name="asset/[key]" options={{ title: '' }} />

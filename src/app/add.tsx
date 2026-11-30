@@ -320,7 +320,9 @@ export default function AddTransactionScreen() {
       const trade = bridgeTrade(candidate, usdTryOn(iso));
       if (trade) {
         loadBridgeEnabled()
-          .then((on) => (on ? Linking.openURL(bridgeUrl(trade, createURL('/'))) : undefined))
+          .then((on) =>
+            on ? Linking.openURL(bridgeUrl(trade, createURL('/'), createURL('scriptable-sync'))) : undefined,
+          )
           .catch(() => notify('Scriptable açılamadı', 'Scriptable yüklü mü ve "GENIUS Kaydet" scripti var mı?'));
       }
     }

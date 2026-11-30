@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BRIDGE_SCRIPT_NAME, bridgeTrade, bridgeUrl } from '../src/lib/scriptable-bridge';
+import {
+  BRIDGE_SCRIPT_NAME,
+  bridgeTrade,
+  bridgeUrl,
+  istanbulDate,
+  parseNeAlayimTrades,
+} from '../src/lib/scriptable-bridge';
 import type { Transaction } from '../src/lib/types';
 
 const tx = (t: Partial<Transaction>): Transaction => ({
@@ -43,4 +49,29 @@ test('köprü bağlantısı: x-callback ile script adı, parametreler ve dönü�
   assert.equal(q.get('t'), 'BRK.B');
   assert.equal(q.get('dl'), '-1.5');
   assert.equal(q.get('x-success'), 'exp://u.expo.dev/x/--/');
+});
+
+test('Ne Alayım → GENIUS: bağlantıdaki farklar çözülür, bozuklar atlanır; İstanbul günü', () => {
+  const rows = parseNeAlayimTrades(
+    JSON.stringify([
+      ['bist', 'ANSGR', 5, 125.3],
+      ['us', 'brk.b', -0.5, 500],
+      ['altin', 'XAUT', 0.01, 175000],
+      ['tefas', 'AFT', 1, 1],
+      ['bist', 'MGROS', 0, 600],
+      ['bes', 'ABE', 100, null],
+    ]),
+  );
+  assert.deepEqual(rows, [
+    { book: 'bist', ticker: 'ANSGR', dl: 5, price: 125.3 },
+    { book: 'us', ticker: 'BRK.B', dl: -0.5, price: 500 },
+    { book: 'altin', ticker: 'XAUT', dl: 0.01, price: 175000 },
+    { book: 'bes', ticker: 'ABE', dl: 100, price: 0 },
+  ]);
+  assert.deepEqual(parseNeAlayimTrades('bozuk'), []);
+  assert.equal(istanbulDate(Date.parse('2026-11-30T22:30:00Z')), '2026-12-01');
+  // Yalnız bağlantı kaydı: işlem parametresi yok, g var
+  const q = new URLSearchParams(bridgeUrl(null, 'exp://x/--/', 'exp://x/--/scriptable-sync').split('?')[1]);
+  assert.equal(q.get('b'), null);
+  assert.equal(q.get('g'), 'exp://x/--/scriptable-sync');
 });

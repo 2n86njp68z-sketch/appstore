@@ -1,7 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
+import { createURL } from 'expo-linking';
 import { Stack, router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/ui';
 import { Radius, Type, useColors } from '@/constants/theme';
@@ -9,7 +10,7 @@ import { usePortfolio } from '@/context/portfolio-context';
 import { pickJsonFiles } from '@/lib/backup-io';
 import { confirmAsync, notify } from '@/lib/dialog';
 import { formatNumber } from '@/lib/format';
-import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME } from '@/lib/scriptable-bridge';
+import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME, bridgeUrl, NE_ALAYIM_SNIPPET } from '@/lib/scriptable-bridge';
 import { SCRIPTABLE_EXPORT_SCRIPT } from '@/lib/scriptable-export-script';
 import { describeCounts, parseScriptableTexts, type ScriptableImport } from '@/lib/scriptable-import';
 import { loadBridgeEnabled, saveBridgeEnabled } from '@/lib/storage';
@@ -203,28 +204,54 @@ function BridgeSection() {
       .then(setOn)
       .catch(() => {});
   }, []);
-  const copy = async () => {
-    await Clipboard.setStringAsync(BRIDGE_SCRIPT);
-    notify('Kopyalandı', `Scriptable'da + ile yeni script aç, yapıştır ve adını "${BRIDGE_SCRIPT_NAME}" yap.`);
+  const copy = async (text: string, msg: string) => {
+    await Clipboard.setStringAsync(text);
+    notify('Kopyalandı', msg);
   };
+  const saveLink = () =>
+    Linking.openURL(bridgeUrl(null, createURL('/'), createURL('scriptable-sync'))).catch(() =>
+      notify('Scriptable açılamadı', `Scriptable yüklü mü ve "${BRIDGE_SCRIPT_NAME}" scripti var mı?`),
+    );
   return (
-    <View style={[styles.preview, { backgroundColor: c.card, marginTop: 28 }]}>
-      <Text style={[Type.overline, { color: c.textSecondary }]}>NE ALAYIM VE USD GETİRİ İLE EŞİTLE</Text>
-      <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary, marginTop: 6 }]}>
-        Açıkken GENIUS&apos;ta kaydettiğin BIST, ABD, BES ve altın (XAUT) alım/satımları Ne Alayım&apos;a ve USD
-        Getiri&apos;ye de işlenir; Ne Alayım&apos;da &quot;Aldım&quot; demekle aynı. Kaydedince Scriptable bir an
-        açılır, işler ve GENIUS&apos;a geri döner.
-      </Text>
-      <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>
-        Bir kez: köprü scriptini kopyala, Scriptable&apos;da + ile yeni script aç, yapıştır ve adını tam olarak &quot;
-        {BRIDGE_SCRIPT_NAME}&quot; yap.
-      </Text>
-      <Pressable
-        onPress={copy}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.ghost, { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 }]}>
-        <Text style={[Type.bodyStrong, { color: c.text }]}>Köprü scriptini kopyala</Text>
-      </Pressable>
+    <View style={[styles.preview, { backgroundColor: c.card, marginTop: 28, gap: 6 }]}>
+      <Text style={[Type.overline, { color: c.textSecondary }]}>NE ALAYIM, USD GETİRİ VE GENIUS ARASINDA EŞİTLE</Text>
+      <BridgeNote
+        text={`1) Köprü scriptini kopyala; Scriptable'da + ile yeni script aç, yapıştır ve adını tam olarak "${BRIDGE_SCRIPT_NAME}" yap.`}
+      />
+      <BridgeButton
+        label="Köprü scriptini kopyala"
+        onPress={() =>
+          copy(BRIDGE_SCRIPT, `Scriptable'da yeni script aç, yapıştır ve adını "${BRIDGE_SCRIPT_NAME}" yap.`)
+        }
+      />
+
+      <Text style={[Type.headline, { color: c.text, marginTop: 14 }]}>Ne Alayım → GENIUS</Text>
+      <BridgeNote
+        text={
+          "Ne Alayım'da Aldım / lotları güncelle dediğinde değişiklik USD Getiri'yle aynı anda GENIUS'a da işlenir: GENIUS açılır, alış ya da satışı seçili portföye ekler."
+        }
+      />
+      <BridgeNote text={"2) Bağlantıyı kaydet: Scriptable bir an açılır, GENIUS'un adresini saklar ve geri döner."} />
+      <BridgeButton label="Bağlantıyı Scriptable'a kaydet" onPress={saveLink} />
+      <BridgeNote
+        text={`3) Ne Alayım ekini kopyala ve Ne Alayım scriptinin en altına yapıştır. Sonra scriptte "log.push(entry);" satırını bul (Scriptable'da büyüteçle aranır) ve hemen altına şu satırı ekle:  geniusGonder(last, entry);`}
+      />
+      <BridgeButton
+        label="Ne Alayım ekini kopyala"
+        onPress={() =>
+          copy(
+            NE_ALAYIM_SNIPPET,
+            'Ne Alayım\'ın en altına yapıştır; "log.push(entry);" satırının altına "geniusGonder(last, entry);" ekle.',
+          )
+        }
+      />
+
+      <Text style={[Type.headline, { color: c.text, marginTop: 14 }]}>GENIUS → Ne Alayım ve USD Getiri</Text>
+      <BridgeNote
+        text={
+          "Açıkken GENIUS'ta kaydettiğin BIST, ABD, BES ve altın (XAUT) alım/satımları Ne Alayım'a ve USD Getiri'ye de işlenir."
+        }
+      />
       <View style={styles.switchRow}>
         <Text style={[Type.body, { color: c.text, flex: 1 }]}>
           GENIUS&apos;taki işlemleri Scriptable&apos;a da işle
@@ -241,11 +268,29 @@ function BridgeSection() {
         />
       </View>
       <Text style={[Type.subhead, styles.stepText, { color: c.textTertiary }]}>
-        Yalnız yeni alım ve satımlar gönderilir; GENIUS&apos;ta bir işlemi düzenler ya da silersen Ne Alayım&apos;da da
-        elle düzeltmen gerekir.
+        Yalnız yeni alım ve satımlar gönderilir; düzenlenen ya da silinen işlemleri öbür tarafta elle düzeltmen gerekir.
+        GENIUS güncellenince bağlantı değişebilir: Ne Alayım&apos;dan gelmiyorsa 2. adımı tekrarla (GENIUS&apos;tan her
+        işlem gönderildiğinde bağlantı kendiliğinden de yenilenir).
       </Text>
     </View>
   );
+}
+
+function BridgeButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.ghost, { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 }]}>
+      <Text style={[Type.bodyStrong, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function BridgeNote({ text }: { text: string }) {
+  const c = useColors();
+  return <Text style={[Type.subhead, styles.stepText, { color: c.textSecondary }]}>{text}</Text>;
 }
 
 function Step({ n, title, children, last }: { n: number; title: string; children: ReactNode; last?: boolean }) {

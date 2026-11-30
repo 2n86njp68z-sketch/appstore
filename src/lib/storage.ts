@@ -179,3 +179,20 @@ export async function loadBridgeEnabled(): Promise<boolean> {
 export function saveBridgeEnabled(on: boolean) {
   return AsyncStorage.setItem(KEYS.scriptableBridge, on ? '1' : '0');
 }
+
+const NE_ALAYIM_SYNCED = 'portfoy/neAlayimSynced/v1';
+
+/** Ne Alayım'dan işlenmiş kayıtların zamanları (aynı bağlantı iki kez açılırsa tekrar eklenmesin). */
+export async function loadNeAlayimSynced(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(NE_ALAYIM_SYNCED);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveNeAlayimSynced(list: string[]) {
+  return AsyncStorage.setItem(NE_ALAYIM_SYNCED, JSON.stringify(list.slice(-200)));
+}
