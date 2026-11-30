@@ -30,15 +30,15 @@ export const MASCOT_ART = `
 <path d="M150 104 C164 80 206 72 232 84 C250 92 254 104 246 112 C236 104 220 100 206 104 C192 92 170 94 150 104 Z" fill="{HAIR}" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M176 134 C190 128 210 128 224 134" stroke="{INK}" stroke-width="4.8999999999999995" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M184 148 C194 144 206 144 216 148" stroke="{INK}" stroke-width="4.8999999999999995" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M144 170 C154 162 170 162 180 168" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M220 168 C230 162 246 162 256 170" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="163" cy="202" r="27" fill="{CREAM}" fill-opacity="0.35" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="237" cy="202" r="27" fill="{CREAM}" fill-opacity="0.35" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M142 162 C152 154 170 154 180 160" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220 160 C230 154 248 154 258 162" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="202" r="29" fill="#FFFFFF" fill-opacity="0.62" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="238" cy="202" r="29" fill="#FFFFFF" fill-opacity="0.62" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M190 200 C195 192 205 192 210 200" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M136 198 L118 194" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M264 198 L282 194" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M151 206 C156 196 170 196 175 206" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M225 206 C230 196 244 196 249 206" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M133 198 L118 194" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M267 198 L282 194" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M146 200 L160 186 M152 212 L172 192" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path d="M222 200 L236 186 M228 212 L248 192" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none"/>
 <path d="M128 214 L120 218 M130 222 L124 228" stroke="{INK}" stroke-width="4.8999999999999995" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M272 214 L280 218 M270 222 L276 228" stroke="{INK}" stroke-width="4.8999999999999995" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <path d="M200 212 C194 224 187 233 191 239 C196 243 206 242 210 238" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
