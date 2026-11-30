@@ -17,7 +17,10 @@ const COMMODITY_SYMBOLS: Record<string, string> = {
 };
 const FX_SYMBOLS: Record<string, string> = { USD: 'TRY=X', EUR: 'EURTRY=X', GBP: 'GBPTRY=X' };
 
-/** Varlığın Grafik'teki sembolü; Grafik'te karşılığı olmayan türlerde (fon, BES…) null. */
+/**
+ * Varlığın Grafik'teki sembolü; Grafik'te karşılığı olmayan türlerde (eurobond, elle girilenler) null.
+ * TEFAS ve BES fonları Grafik'te "KOD.TEFAS" (fiyatları TEFAS'tan, getiri dahil).
+ */
 export function grafikSymbol(kind: AssetKind, symbol: string): string | null {
   switch (kind) {
     case 'bist':
@@ -27,6 +30,9 @@ export function grafikSymbol(kind: AssetKind, symbol: string): string | null {
       return symbol.replace(/\./g, '-');
     case 'crypto':
       return `${symbol}-USD`;
+    case 'fund':
+    case 'bes':
+      return `${symbol}.TEFAS`;
     case 'fx':
       return FX_SYMBOLS[symbol] ?? null;
     case 'metal': {

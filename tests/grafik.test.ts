@@ -19,8 +19,9 @@ test('Grafik sembolleri', () => {
   assert.equal(grafikSymbol('metal', 'GRAM_PLATIN'), 'PL=F');
   assert.equal(grafikSymbol('metal', 'ONS_PALADYUM'), 'PA=F');
   assert.equal(grafikSymbol('metal', 'BRENT_TL'), 'BZ=F');
-  assert.equal(grafikSymbol('fund', 'AFT'), null);
-  assert.equal(grafikSymbol('bes', 'AE1'), null);
+  assert.equal(grafikSymbol('fund', 'AFT'), 'AFT.TEFAS');
+  assert.equal(grafikSymbol('bes', 'AE1'), 'AE1.TEFAS');
+  assert.equal(grafikSymbol('eurobond', 'US900123DF45'), null);
   assert.equal(grafikSymbol('other', 'MEVDUAT'), null);
 });
 
@@ -61,7 +62,7 @@ test('portföy karşılaştırma linki: bugünkü ağırlıklarla tek sepet, kat
       tx('bist', 'THYAO', 100), // 30.000 TL
       tx('us', 'AAPL', 10), // 2.000 $ = 80.000 TL
       tx('fx', 'TRY', 10000), // 10.000 TL nakit
-      tx('fund', 'AFT', 100000), // 100.000 TL (elle fiyat) → Grafik'te yok
+      tx('fund', 'AFT', 100000), // 100.000 TL (elle fiyat) → bu katalogda yok
       tx('us', 'TINY', 20000), // 800.000 TL ama katalogda yok
     ],
     raw,
@@ -81,14 +82,16 @@ test('portföy karşılaştırma linki: bugünkü ağırlıklarla tek sepet, kat
   assert.ok(Math.abs(link.coverage - 120000 / 1020000) < 1e-9);
 
   // Katalog bilinmiyorsa eşleşen her sembol alınır
-  assert.match(portfolioCompareLink(holdings, null)!.url, /#p=TINY:86\.96,AAPL:8\.7,/);
+  assert.match(portfolioCompareLink(holdings, null)!.url, /#p=TINY:78\.43,AFT\.TEFAS:9\.8,AAPL:7\.84,/);
 
   // Aynı sembole düşen iki varlık birleşir
   const plat = computeHoldings([tx('metal', 'GRAM_PLATIN', 10), tx('metal', 'ONS_PLATIN', 1)], raw, {});
   assert.match(portfolioCompareLink(plat, null)!.url, /#p=PL%3DF:100&/);
 
-  // Uygun varlık yoksa (ya da yalnız nakit) null
+  // Fon katalogdaysa sepete girer
   const funds = computeHoldings([tx('fund', 'AFT', 10)], raw, { 'fund:AFT': 1 });
+  assert.match(portfolioCompareLink(funds, new Set(['AFT.TEFAS']))!.url, /#p=AFT\.TEFAS:100&r=5Y$/);
+  // Uygun varlık yoksa (ya da yalnız nakit) null
   assert.equal(portfolioCompareLink(funds, catalog), null);
   assert.equal(portfolioCompareLink(computeHoldings([tx('fx', 'TRY', 5)], raw, {}), catalog), null);
   assert.equal(portfolioCompareLink([], catalog), null);
