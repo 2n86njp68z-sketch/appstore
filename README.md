@@ -19,13 +19,12 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Türk Market için Türk bayrağı, ABD Market için ABD bayrağı, Emtia için altın külçe.
   - Dövizlerde bayrak çifti (ör. USD/TRY), gümüş için gümüş külçe.
   - Hisse ve kriptolarda dilim rengiyle harf rozeti.
-- **Piyasalar menüsü (sol üstteki ☰):**
+- **Ekle sayfası (ana sayfanın alt ortasındaki + düğmesi):** Eskiden sol menüde olan her şey burada.
   - En üstte arama çubuğu var. Kod ya da şirket adı yazdıkça sonuçlar anında süzülür, Türkçe harf farkı önemli değildir.
-  - Bölümler: en üstte Karşılaştır (altında Piyasa nabzı); Türk Market, TEFAS, BES, Eurobond; ABD Market, ABD ETF; Emtia, Kripto; Nakit.
-  - En üstte "Piyasa nabzı": BIST 100, S&P 500, Nasdaq 100, Dolar, Euro, Gram Altın ve Bitcoin yan yana kayar.
-  - Bölümler gruplar halinde (Araçlar, Türkiye, ABD, Emtia ve kripto, Nakit ve döviz), her biri kendi renginde kart.
-  - Bölüme dokununca kalemler alt alta kutucuklar halinde açılır. Aynı anda tek bölüm açık kalır.
-  - Kutunun solundaki çubuk ve sağdaki yön çizgisi yükselende yeşil, düşende kırmızı.
+  - Bölümler: en üstte Karşılaştır; Türk Market, TEFAS, BES, Eurobond; ABD Market, ABD ETF; Emtia, Kripto; Nakit.
+  - Bölümler gruplar halinde (Araçlar, Türkiye, ABD, Emtia ve kripto, Nakit ve döviz); sade kartlar: simge, ad, kısa açıklama, kalem sayısı.
+  - Bölüme dokununca kalemler kartın içinde liste olarak açılır. Aynı anda tek bölüm açık kalır.
+  - Günlük değişim yükselende yeşil, düşende kırmızı yazar. Bir kaleme dokununca işlem ekleme ekranı açılır; kaydedince ana sayfaya dönülür.
   - Türk Market, TEFAS ve BES'te Türk bayrağı; ABD Market ve ABD ETF'te ABD bayrağı.
     - Türk Market: BIST'teki 629 hisse
     - ABD Market: NASDAQ, NYSE ve NYSE American'daki 5.866 hisse (ADR'ler dahil; ETF, varant ve imtiyazlı paylar hariç)
@@ -34,7 +33,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
     - BES: 400 emeklilik yatırım fonu, günlük fiyat ve değişimiyle
     - Eurobond (Avrupa Birliği bayrağı): T.C. Hazine ve Maliye Bakanlığı'nın tedavüldeki dolar ve euro cinsi 38 eurobondu (33 USD, 5 EUR; Kasım 2026); vade, kupon, fiyat (100 nominal başına) ve yıllık getiri. Liste Ziraat Bankası ve eurobondpro.com ile karşılaştırılarak doğrulandı.
     - Kripto: piyasa değerine göre ilk 491 coin
-    - Nakit: Türk Lirası (fiyatı hep 1 ₺), Dolar (USD/TRY) ve Euro (EUR/TRY); dokununca portföye nakit olarak eklenir. Endeksler (BIST 100, S&P 500, Nasdaq 100) yalnız üstteki Piyasa nabzında görünür.
+    - Nakit: Türk Lirası (fiyatı hep 1 ₺), Dolar (USD/TRY) ve Euro (EUR/TRY); dokununca portföye nakit olarak eklenir.
     - Karşılaştır: [Grafik](https://2n86njp68z-sketch.github.io/Grafik/) sitesi (temettü dahil getiri grafikleri, TL/USD, karşılaştırma); uygulama içi tarayıcıda (iOS'ta Safari penceresi) açılır
       - "Portföyümü karşılaştır": portföyün TL değeri en büyük 4 varlığı (Grafik'in listesinde olanlar) Grafik'te aynı grafikte, temettü dahil açılır; dönem en eski alışı kapsar
     - ABD ETF: ABD borsalarındaki 5.830 ETF; en bilinenler (SPY, VOO, IVV, QQQ…) en üstte, logolar çıkaran şirketin sitesinden
@@ -143,7 +142,7 @@ src/
   content/legal.ts      Gizlilik, yasal uyarı ve veri kaynakları metni (uygulama + web)
   widgets/              iPhone ana ekran widget'ı (expo-widgets)
   components/
-    market-drawer.tsx   Sol menü: arama, bölümler, piyasa listeleri
+    market-browser.tsx  Ekle sayfası: arama, bölümler, piyasa listeleri
     benchmark-card.tsx  Ana sayfadaki karşılaştırma kartı
     value-chart.tsx     Portföy değeri grafiği
     price-alerts.tsx    Alarm satırı ve varlık sayfasındaki alarm bölümü

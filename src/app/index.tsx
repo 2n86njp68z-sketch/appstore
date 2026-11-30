@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { AssetIcon, CategoryIcon } from '@/components/asset-icon';
@@ -21,7 +22,6 @@ import { DonutChart } from '@/components/donut-chart';
 import { EmptyPortfolio } from '@/components/empty-portfolio';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { ValueChartCard } from '@/components/value-chart';
-import { DrawerButton } from '@/components/market-drawer';
 import { pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { displaySymbol, kindInfo, quantityUnit } from '@/lib/assets';
@@ -141,7 +141,6 @@ export default function PortfolioScreen() {
     <>
       <Stack.Screen
         options={{
-          headerLeft: () => <DrawerButton />,
           headerRight: () => (
             <View style={styles.headerButtons}>
               <Pressable
@@ -161,187 +160,186 @@ export default function PortfolioScreen() {
                   />
                 </Svg>
               </Pressable>
-              <Pressable
-                onPress={() => router.push('/add')}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel="İşlem ekle"
-                style={({ pressed }) => [styles.addButton, { backgroundColor: c.tint, opacity: pressed ? 0.7 : 1 }]}>
-                <View style={[styles.plusH, { backgroundColor: c.tintText }]} />
-                <View style={[styles.plusV, { backgroundColor: c.tintText }]} />
-              </Pressable>
             </View>
           ),
         }}
       />
-      <ScrollView
-        style={{ backgroundColor: c.background }}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        {ready && <PortfolioSwitcher />}
-        {!ready ? (
-          <ActivityIndicator style={{ marginTop: 48 }} />
-        ) : holdings.length === 0 ? (
-          <EmptyPortfolio />
-        ) : (
-          <>
-            {(error || totals.incomplete) && (
-              <View style={[styles.banner, { backgroundColor: c.warningBg }]}>
-                <Text style={[Type.subhead, { color: c.warning }]}>
-                  {error ?? 'Kur alınamadığı için bazı varlıklar toplama dahil edilmedi.'}
-                </Text>
-              </View>
-            )}
-
-            {categories.length > 0 && (
-              <View style={styles.chartWrap}>
-                <DonutChart
-                  categories={categories}
-                  openKind={activeKind}
-                  selectedAsset={selected?.key}
-                  width={chartSize}
-                  onTap={onChartTap}>
-                  <View style={styles.centerTitleRow}>
-                    {center.icon}
-                    <Text style={[Type.overline, styles.centerTitle, { color: c.textSecondary }]} numberOfLines={1}>
-                      {trUpper(center.title)}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[Type.display, styles.centerValue, { color: c.text }]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit>
-                    {center.value != null ? formatMoney(center.value, cur, { decimals: 0 }) : '—'}
+      <View style={{ flex: 1, backgroundColor: c.background }}>
+        <ScrollView
+          style={{ backgroundColor: c.background }}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+          {ready && <PortfolioSwitcher />}
+          {!ready ? (
+            <ActivityIndicator style={{ marginTop: 48 }} />
+          ) : holdings.length === 0 ? (
+            <EmptyPortfolio />
+          ) : (
+            <>
+              {(error || totals.incomplete) && (
+                <View style={[styles.banner, { backgroundColor: c.warningBg }]}>
+                  <Text style={[Type.subhead, { color: c.warning }]}>
+                    {error ?? 'Kur alınamadığı için bazı varlıklar toplama dahil edilmedi.'}
                   </Text>
-                  {center.pnlPct != null && (
-                    <View style={[styles.pnlPill, { backgroundColor: pnlSoft(c, center.pnl) }]}>
-                      <Text style={[Type.caption, styles.tabular, { color: pnlColor(c, center.pnl) }]}>
-                        {formatPct(center.pnlPct)}
+                </View>
+              )}
+
+              {categories.length > 0 && (
+                <View style={styles.chartWrap}>
+                  <DonutChart
+                    categories={categories}
+                    openKind={activeKind}
+                    selectedAsset={selected?.key}
+                    width={chartSize}
+                    onTap={onChartTap}>
+                    <View style={styles.centerTitleRow}>
+                      {center.icon}
+                      <Text style={[Type.overline, styles.centerTitle, { color: c.textSecondary }]} numberOfLines={1}>
+                        {trUpper(center.title)}
                       </Text>
                     </View>
+                    <Text
+                      style={[Type.display, styles.centerValue, { color: c.text }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit>
+                      {center.value != null ? formatMoney(center.value, cur, { decimals: 0 }) : '—'}
+                    </Text>
+                    {center.pnlPct != null && (
+                      <View style={[styles.pnlPill, { backgroundColor: pnlSoft(c, center.pnl) }]}>
+                        <Text style={[Type.caption, styles.tabular, { color: pnlColor(c, center.pnl) }]}>
+                          {formatPct(center.pnlPct)}
+                        </Text>
+                      </View>
+                    )}
+                    <CurrencySwitch active={cur} />
+                  </DonutChart>
+                  {activeKind ? (
+                    <Pressable
+                      onPress={closeAll}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.backPill,
+                        { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 },
+                      ]}>
+                      <Text style={[Type.caption, { color: c.link, fontSize: 13 }]}>‹ Tüm portföy</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={[Type.subhead, styles.hint, { color: c.textTertiary }]}>
+                      Ayrıntı için dilime, döviz için ortaya dokun
+                    </Text>
                   )}
-                  <CurrencySwitch active={cur} />
-                </DonutChart>
-                {activeKind ? (
-                  <Pressable
-                    onPress={closeAll}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.backPill, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
-                    <Text style={[Type.caption, { color: c.link, fontSize: 13 }]}>‹ Tüm portföy</Text>
+                </View>
+              )}
+
+              <View style={[styles.pnlCard, { backgroundColor: c.card }]}>
+                <PnlCell
+                  label="Bugün"
+                  value={formatMoney(totals.dayChange, cur, { signed: true })}
+                  pct={formatPct(totals.dayChangePct)}
+                  tone={totals.dayChange}
+                />
+                <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
+                <PnlCell
+                  label="Toplam"
+                  value={formatMoney(totals.pnl, cur, { signed: true })}
+                  pct={formatPct(totals.pnlPct)}
+                  tone={totals.pnl}
+                />
+                <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
+                <YearlyCell result={totals.xirr} cur={cur} />
+              </View>
+
+              {!openCat && (
+                <Pressable
+                  onPress={() => router.push('/rebalance')}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.actionPill,
+                    { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 },
+                  ]}>
+                  <Svg width={16} height={16} viewBox="0 0 24 24">
+                    <Path
+                      d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"
+                      stroke={c.tint}
+                      strokeWidth={2}
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                  <Text style={[Type.bodyStrong, { color: c.tint, fontSize: 14 }]}>Ne alayım?</Text>
+                  <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>Hedef oranlarına göre</Text>
+                </Pressable>
+              )}
+
+              {!openCat && valueChart && valueChart.dates.length > 1 && (
+                <ValueChartCard chart={valueChart} currency={cur} />
+              )}
+
+              {!openCat && <BenchmarkCard results={benchmarks} />}
+
+              <View style={styles.listHeader}>
+                <Text style={[Type.title, { color: c.text }]}>
+                  {openCat ? kindInfo(openCat.kind).label : 'Dağılım'}
+                </Text>
+                {openCat ? (
+                  <Pressable onPress={closeAll} hitSlop={10} accessibilityRole="button">
+                    <Text style={[Type.bodyStrong, { color: c.link }]}>‹ Tüm portföy</Text>
                   </Pressable>
                 ) : (
-                  <Text style={[Type.subhead, styles.hint, { color: c.textTertiary }]}>
-                    Ayrıntı için dilime, döviz için ortaya dokun
-                  </Text>
+                  <Text style={[Type.subhead, { color: c.textTertiary }]}>{categories.length} kategori</Text>
                 )}
               </View>
-            )}
 
-            <View style={[styles.pnlCard, { backgroundColor: c.card }]}>
-              <PnlCell
-                label="Bugün"
-                value={formatMoney(totals.dayChange, cur, { signed: true })}
-                pct={formatPct(totals.dayChangePct)}
-                tone={totals.dayChange}
-              />
-              <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
-              <PnlCell
-                label="Toplam"
-                value={formatMoney(totals.pnl, cur, { signed: true })}
-                pct={formatPct(totals.pnlPct)}
-                tone={totals.pnl}
-              />
-              <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
-              <YearlyCell result={totals.xirr} cur={cur} />
-            </View>
+              <View>
+                {openCat
+                  ? openCat.assets.map((a, i) => (
+                      <AssetRow
+                        key={a.key}
+                        asset={a}
+                        currency={cur}
+                        highlighted={a.key === selected?.key}
+                        last={i === openCat.assets.length - 1}
+                      />
+                    ))
+                  : categories.map((cat, i) => (
+                      <CategoryRow
+                        key={cat.kind}
+                        category={cat}
+                        currency={cur}
+                        last={i === categories.length - 1}
+                        onPress={() => openCategory(cat.kind)}
+                      />
+                    ))}
+              </View>
 
-            {!openCat && (
-              <Pressable
-                onPress={() => router.push('/rebalance')}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.actionPill,
-                  { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 },
-                ]}>
-                <Svg width={16} height={16} viewBox="0 0 24 24">
-                  <Path
-                    d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"
-                    stroke={c.tint}
-                    strokeWidth={2}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-                <Text style={[Type.bodyStrong, { color: c.tint, fontSize: 14 }]}>Ne alayım?</Text>
-                <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>Hedef oranlarına göre</Text>
-              </Pressable>
-            )}
-
-            {!openCat && valueChart && valueChart.dates.length > 1 && (
-              <ValueChartCard chart={valueChart} currency={cur} />
-            )}
-
-            {!openCat && <BenchmarkCard results={benchmarks} />}
-
-            <View style={styles.listHeader}>
-              <Text style={[Type.title, { color: c.text }]}>{openCat ? kindInfo(openCat.kind).label : 'Dağılım'}</Text>
-              {openCat ? (
-                <Pressable onPress={closeAll} hitSlop={10} accessibilityRole="button">
-                  <Text style={[Type.bodyStrong, { color: c.link }]}>‹ Tüm portföy</Text>
-                </Pressable>
-              ) : (
-                <Text style={[Type.subhead, { color: c.textTertiary }]}>{categories.length} kategori</Text>
-              )}
-            </View>
-
-            <View>
-              {openCat
-                ? openCat.assets.map((a, i) => (
-                    <AssetRow
-                      key={a.key}
-                      asset={a}
-                      currency={cur}
-                      highlighted={a.key === selected?.key}
-                      last={i === openCat.assets.length - 1}
-                    />
-                  ))
-                : categories.map((cat, i) => (
-                    <CategoryRow
-                      key={cat.kind}
-                      category={cat}
-                      currency={cur}
-                      last={i === categories.length - 1}
-                      onPress={() => openCategory(cat.kind)}
-                    />
+              {closed.length > 0 && !openCat && (
+                <>
+                  <View style={styles.listHeader}>
+                    <Text style={[Type.title, { color: c.text }]}>Satılanlar</Text>
+                  </View>
+                  {closed.map((h, i) => (
+                    <ClosedRow key={h.key} holding={h} currency={cur} last={i === closed.length - 1} />
                   ))}
-            </View>
+                </>
+              )}
 
-            {closed.length > 0 && !openCat && (
-              <>
-                <View style={styles.listHeader}>
-                  <Text style={[Type.title, { color: c.text }]}>Satılanlar</Text>
-                </View>
-                {closed.map((h, i) => (
-                  <ClosedRow key={h.key} holding={h} currency={cur} last={i === closed.length - 1} />
-                ))}
-              </>
-            )}
-
-            <Text style={[Type.subhead, styles.footer, { color: c.textTertiary }]}>
-              {refreshing
-                ? 'Fiyatlar güncelleniyor…'
-                : lastUpdated
-                  ? `Son güncelleme ${formatTime(lastUpdated)}`
-                  : 'Fiyat bekleniyor'}
-              {cur !== 'TRY' ? '\nDöviz bazında kâr/zarar, alış günlerindeki kurla hesaplanır.' : ''}
-              {'\n'}Fiyatlar gecikmeli olabilir. Bu uygulama yatırım tavsiyesi vermez.
-            </Text>
-          </>
-        )}
-      </ScrollView>
+              <Text style={[Type.subhead, styles.footer, { color: c.textTertiary }]}>
+                {refreshing
+                  ? 'Fiyatlar güncelleniyor…'
+                  : lastUpdated
+                    ? `Son güncelleme ${formatTime(lastUpdated)}`
+                    : 'Fiyat bekleniyor'}
+                {cur !== 'TRY' ? '\nDöviz bazında kâr/zarar, alış günlerindeki kurla hesaplanır.' : ''}
+                {'\n'}Fiyatlar gecikmeli olabilir. Bu uygulama yatırım tavsiyesi vermez.
+              </Text>
+            </>
+          )}
+        </ScrollView>
+        {ready && <AddFab />}
+      </View>
     </>
   );
 }
@@ -358,6 +356,29 @@ function CurrencySwitch({ active }: { active: DisplayCurrency }) {
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Alt ortadaki "+" düğmesi: piyasalar ve arama sayfasını açar. */
+function AddFab() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={[styles.fabWrap, { bottom: insets.bottom + 18 }]}>
+      <Pressable
+        onPress={() => router.push('/markets')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Ekle"
+        style={({ pressed }) => [
+          styles.fab,
+          { backgroundColor: c.tint, shadowColor: c.tint },
+          pressed && { transform: [{ scale: 0.94 }], opacity: 0.9 },
+        ]}>
+        <View style={[styles.fabH, { backgroundColor: c.tintText }]} />
+        <View style={[styles.fabV, { backgroundColor: c.tintText }]} />
+      </Pressable>
     </View>
   );
 }
@@ -567,7 +588,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: 56,
+    paddingBottom: 120,
   },
   tabular: {
     fontVariant: ['tabular-nums'],
@@ -594,23 +615,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  fabWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  fab: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
-  plusH: {
+  fabH: {
     position: 'absolute',
-    width: 14,
-    height: 2.5,
+    width: 22,
+    height: 3,
     borderRadius: 2,
   },
-  plusV: {
+  fabV: {
     position: 'absolute',
-    width: 2.5,
-    height: 14,
+    width: 3,
+    height: 22,
     borderRadius: 2,
   },
   banner: {

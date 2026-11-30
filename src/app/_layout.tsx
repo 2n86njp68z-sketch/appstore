@@ -12,7 +12,6 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { GeniusLogo } from '@/components/genius-logo';
-import { MarketDrawerProvider } from '@/components/market-drawer';
 import { Colors, Font } from '@/constants/theme';
 import { PortfolioProvider } from '@/context/portfolio-context';
 // Fiyat alarmı arka plan görevi uygulama açılırken tanımlanmalı
@@ -62,28 +61,27 @@ export default function RootLayout() {
   return (
     <PortfolioProvider>
       <ThemeProvider value={theme}>
-        <MarketDrawerProvider>
-          <Stack
-            screenOptions={{
-              headerBackTitle: 'Geri',
-              headerShadowVisible: false,
-              headerTitleStyle: { fontFamily: Font.bold, fontSize: 17 },
-              headerLargeTitleStyle: { fontFamily: Font.extrabold },
-              headerBackTitleStyle: { fontFamily: Font.medium },
-              contentStyle: { backgroundColor: c.background },
-            }}>
-            <Stack.Screen name="index" options={{ title: 'GENIUS', headerTitle: () => <GeniusLogo /> }} />
-            <Stack.Screen name="add" options={{ title: 'İşlem Ekle', presentation: 'modal' }} />
-            <Stack.Screen name="asset/[key]" options={{ title: '' }} />
-            <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
-            <Stack.Screen name="rebalance" options={{ title: 'Ne alayım?' }} />
-            <Stack.Screen name="import-scriptable" options={{ title: "Scriptable'dan aktar" }} />
-            <Stack.Screen name="alerts" options={{ title: 'Fiyat alarmları' }} />
-            <Stack.Screen name="portfolios" options={{ title: 'Portföyler' }} />
-            <Stack.Screen name="about" options={{ title: 'Hakkında' }} />
-            <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
-          </Stack>
-        </MarketDrawerProvider>
+        <Stack
+          screenOptions={{
+            headerBackTitle: 'Geri',
+            headerShadowVisible: false,
+            headerTitleStyle: { fontFamily: Font.bold, fontSize: 17 },
+            headerLargeTitleStyle: { fontFamily: Font.extrabold },
+            headerBackTitleStyle: { fontFamily: Font.medium },
+            contentStyle: { backgroundColor: c.background },
+          }}>
+          <Stack.Screen name="index" options={{ title: 'GENIUS', headerTitle: () => <GeniusLogo /> }} />
+          <Stack.Screen name="add" options={{ title: 'İşlem Ekle', presentation: 'modal' }} />
+          <Stack.Screen name="markets" options={{ title: 'Ekle', presentation: 'modal' }} />
+          <Stack.Screen name="asset/[key]" options={{ title: '' }} />
+          <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
+          <Stack.Screen name="rebalance" options={{ title: 'Ne alayım?' }} />
+          <Stack.Screen name="import-scriptable" options={{ title: "Scriptable'dan aktar" }} />
+          <Stack.Screen name="alerts" options={{ title: 'Fiyat alarmları' }} />
+          <Stack.Screen name="portfolios" options={{ title: 'Portföyler' }} />
+          <Stack.Screen name="about" options={{ title: 'Hakkında' }} />
+          <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
+        </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>
     </PortfolioProvider>

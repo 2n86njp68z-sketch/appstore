@@ -4,7 +4,6 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, useColorScheme, us
 import Svg, { Circle } from 'react-native-svg';
 
 import { CategoryIcon } from '@/components/asset-icon';
-import { useMarketDrawer } from '@/components/market-drawer';
 import { Radius, Type, useColors } from '@/constants/theme';
 import { kindInfo } from '@/lib/assets';
 import type { AssetKind } from '@/lib/types';
@@ -33,7 +32,6 @@ const GAP_DEG = 7;
  */
 export function EmptyPortfolio() {
   const c = useColors();
-  const { open } = useMarketDrawer();
   const dark = useColorScheme() === 'dark';
   const { width: screen } = useWindowDimensions();
   const width = Math.min(screen - 32, 480);
@@ -69,7 +67,7 @@ export function EmptyPortfolio() {
     <View style={styles.wrap}>
       <Animated.View style={{ opacity: anim, transform: [{ scale }] }}>
         <Pressable
-          onPress={() => router.push('/add')}
+          onPress={() => router.push('/markets')}
           accessibilityRole="button"
           accessibilityLabel="Portföy boş. İlk varlığını eklemek için dokun"
           style={{ width: size, height: size }}>
@@ -116,31 +114,15 @@ export function EmptyPortfolio() {
       </Animated.View>
 
       <Animated.View style={[styles.below, { opacity: anim, transform: [{ translateY: rise }] }]}>
-        <Pressable
-          onPress={() => router.push('/add')}
-          accessibilityRole="button"
-          accessibilityLabel="Ekle"
-          style={({ pressed }) => [
-            styles.addPill,
-            { backgroundColor: c.tint, shadowColor: c.tint, opacity: pressed ? 0.8 : 1 },
-            pressed && { transform: [{ scale: 0.97 }] },
-          ]}>
-          <View style={styles.plus}>
-            <View style={[styles.plusH, { backgroundColor: c.tintText }]} />
-            <View style={[styles.plusV, { backgroundColor: c.tintText }]} />
-          </View>
-          <Text style={[Type.bodyStrong, { color: c.tintText }]}>Ekle</Text>
-        </Pressable>
-
         <Text style={[Type.subhead, styles.hint, { color: c.textSecondary }]}>
-          Hisse, fon, kripto, döviz ya da altın ekle; değerini ve kâr/zararını anlık takip et.
+          Alttaki + ile hisse, fon, kripto, döviz ya da altın ekle; değerini ve kâr/zararını anlık takip et.
         </Text>
       </Animated.View>
 
       <Animated.View style={[styles.quick, { opacity: anim, transform: [{ translateY: rise }] }]}>
         <View style={styles.quickHeader}>
           <Text style={[Type.overline, { color: c.textSecondary }]}>HIZLI BAŞLA</Text>
-          <Pressable onPress={open} hitSlop={8} accessibilityRole="button">
+          <Pressable onPress={() => router.push('/markets')} hitSlop={8} accessibilityRole="button">
             <Text style={[Type.subhead, styles.link, { color: c.link }]}>Piyasalara göz at ›</Text>
           </Pressable>
         </View>
@@ -196,36 +178,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 18,
     paddingHorizontal: 24,
-  },
-  addPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 40,
-    paddingHorizontal: 20,
-    borderRadius: Radius.pill,
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  plus: {
-    width: 12,
-    height: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusH: {
-    position: 'absolute',
-    width: 12,
-    height: 2,
-    borderRadius: 1,
-  },
-  plusV: {
-    position: 'absolute',
-    width: 2,
-    height: 12,
-    borderRadius: 1,
   },
   hint: {
     textAlign: 'center',
