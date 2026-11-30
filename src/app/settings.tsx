@@ -63,7 +63,10 @@ export default function SettingsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Ayarlar' }} />
-      <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic">
         <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>ARAÇLAR</Text>
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow

@@ -341,6 +341,7 @@ export default function AddTransactionScreen() {
       <ScrollView
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets>

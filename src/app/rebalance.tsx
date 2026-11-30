@@ -127,6 +127,7 @@ export default function RebalanceScreen() {
     <>
       <Stack.Screen options={{ title: 'Ne alayım?' }} />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">

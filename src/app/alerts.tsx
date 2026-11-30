@@ -55,7 +55,10 @@ export default function AlertsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Fiyat alarmları' }} />
-      <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic">
         <View style={[styles.info, { backgroundColor: c.card }]}>
           <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 13, lineHeight: 19 }]}>{status}</Text>
           {!web && perm !== 'granted' && (

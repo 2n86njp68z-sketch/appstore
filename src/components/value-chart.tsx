@@ -41,12 +41,14 @@ const LABELS: Record<SeriesKey, string> = {
   cpi: 'Enflasyon',
 };
 
-const RANGES: { label: string; days: number | null }[] = [
-  { label: '1A', days: 30 },
-  { label: '3A', days: 91 },
-  { label: '6A', days: 182 },
-  { label: '1Y', days: 365 },
-  { label: 'Tümü', days: null },
+/** Dönemler: 1 ay, 3 ay, yılbaşından beri, 1 yıl, tümü. Veri dönemden kısaysa tümü görünür. */
+type RangeKey = '1A' | '3A' | 'YTD' | '1Y' | 'Tümü';
+const RANGES: { label: RangeKey; a11y: string }[] = [
+  { label: '1A', a11y: '1 ay' },
+  { label: '3A', a11y: '3 ay' },
+  { label: 'YTD', a11y: 'Yılbaşından beri' },
+  { label: '1Y', a11y: '1 yıl' },
+  { label: 'Tümü', a11y: 'Tümü' },
 ];
 
 const H = 190;
@@ -81,12 +83,28 @@ function niceTicks(min: number, max: number, maxLines = 4): number[] {
   return out;
 }
 
+/** Dönemin gün sayısı (son tarihten geriye); Tümü için null. YTD: son tarihin yılının 1 Ocak'ından beri. */
+function rangeDays(range: RangeKey, last: string): number | null {
+  switch (range) {
+    case '1A':
+      return 30;
+    case '3A':
+      return 91;
+    case '1Y':
+      return 365;
+    case 'YTD':
+      return dayNum(last) - dayNum(`${last.slice(0, 4)}-01-01`);
+    default:
+      return null;
+  }
+}
+
 export function ValueChartCard({ chart, currency }: { chart: ValueChart; currency: DisplayCurrency }) {
   const c = useColors();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = SERIES_COLORS[scheme];
   const [width, setWidth] = useState(0);
-  const [range, setRange] = useState<number | null>(null);
+  const [range, setRange] = useState<RangeKey>('Tümü');
   const [hidden, setHidden] = useState<Partial<Record<SeriesKey, boolean>>>({
     bist100: true,
     sp500tr: true,
@@ -95,9 +113,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
   });
   const [active, setActive] = useState<number | null>(null);
 
-  const spanDays = dayNum(chart.dates[chart.dates.length - 1]) - dayNum(chart.dates[0]);
-  const ranges = RANGES.filter((r) => r.days == null || r.days < spanDays);
-  const start = sliceFrom(chart, range);
+  const start = sliceFrom(chart, rangeDays(range, chart.dates[chart.dates.length - 1]));
   const dates = chart.dates.slice(start);
   const n = dates.length;
 
@@ -168,19 +184,19 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
       <View style={styles.head}>
         <Text style={[Type.overline, { color: c.textSecondary }]}>PORTFÖY DEĞERİ</Text>
         <View style={styles.ranges}>
-          {ranges.map((r) => {
-            const sel = r.days === range;
+          {RANGES.map((r) => {
+            const sel = r.label === range;
             return (
               <Pressable
                 key={r.label}
                 onPress={() => {
-                  setRange(r.days);
+                  setRange(r.label);
                   setActive(null);
                 }}
                 hitSlop={4}
                 accessibilityRole="button"
                 accessibilityState={{ selected: sel }}
-                accessibilityLabel={`Dönem ${r.label}`}
+                accessibilityLabel={`Dönem: ${r.a11y}`}
                 style={[styles.range, sel && { backgroundColor: c.chip }]}>
                 <Text style={[Type.caption, { color: sel ? c.text : c.textSecondary, fontFamily: Font.semibold }]}>
                   {r.label}

@@ -64,6 +64,7 @@ export default function PortfoliosScreen() {
     <>
       <Stack.Screen options={{ title: 'Portföyler' }} />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">

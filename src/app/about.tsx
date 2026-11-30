@@ -15,7 +15,10 @@ export default function AboutScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Hakkında' }} />
-      <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic">
         <View style={styles.hero}>
           <GeniusLogo height={32} />
           <Text style={[Type.subhead, { color: c.textSecondary }]}>Portföy takibi · Sürüm {version}</Text>

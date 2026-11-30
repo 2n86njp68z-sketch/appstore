@@ -75,7 +75,10 @@ export default function ImportScriptableScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Scriptable'dan aktar" }} />
-      <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic">
         <Text style={[Type.body, { color: c.textSecondary }]}>
           Ne Alayım ve USD Getiri scriptlerindeki lotlarını, alım-satım geçmişini ve hedef oranlarını GENIUS&apos;a
           taşı. Scriptlerine dokunulmaz, yalnız okunur.

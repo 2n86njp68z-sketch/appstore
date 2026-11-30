@@ -68,6 +68,10 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerBackTitle: 'Geri',
+            // Başlık saydam olmasın: iOS 26'da içerik başlığın altına girip üstteki öğeler (arama, ilk satırlar)
+            // görünmez ve dokunulamaz hale geliyordu.
+            headerTransparent: false,
+            headerStyle: { backgroundColor: c.background },
             headerShadowVisible: false,
             headerTitleStyle: { fontFamily: Font.serif, fontSize: 18 },
             headerLargeTitleStyle: { fontFamily: Font.serif },

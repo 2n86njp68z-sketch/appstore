@@ -10,7 +10,10 @@ export default function PrivacyScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Gizlilik politikası' }} />
-      <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ backgroundColor: c.background }}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic">
         {PRIVACY_SECTIONS.map((s) => (
           <View key={s.title} style={styles.section}>
             <Text style={[Type.headline, styles.h, { color: c.text }]} accessibilityRole="header">
