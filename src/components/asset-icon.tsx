@@ -317,19 +317,6 @@ function BesGlyph({ bg }: { bg: string }) {
   );
 }
 
-/** Tahvil (eurobond): mühürlü belge. */
-function BondGlyph({ bg }: { bg: string }) {
-  return (
-    <>
-      <Rect x={0} y={0} width={100} height={100} fill={bg} />
-      <Path d="M28 24 L64 24 L74 34 L74 76 L28 76 Z" fill="#FFFFFF" />
-      <Path d="M64 24 L64 34 L74 34" fill="#FFFFFF" fillOpacity={0.6} />
-      <Path d="M37 38 L58 38 M37 47 L64 47 M37 56 L52 56" stroke={bg} strokeWidth={4.5} strokeLinecap="round" />
-      <Circle cx={62} cy={64} r={8} fill={bg} />
-    </>
-  );
-}
-
 /** Borsa yatırım fonu (ETF): üst üste katmanlar (sepet). */
 function EtfGlyph({ bg }: { bg: string }) {
   return (
@@ -443,8 +430,8 @@ function Badged({ size, badge, children }: { size: number; badge?: string; child
 }
 
 /**
- * Varlık türü simgesi: hisselerde ülke bayrağı; fon, BES, eurobond ve ETF'de kendi işareti ve ülke rozeti;
- * emtiada külçe yığını, kriptoda bitcoin.
+ * Varlık türü simgesi: hisselerde ülke bayrağı, eurobondda Avrupa Birliği bayrağı; fon, BES ve ETF'de kendi
+ * işareti ve ülke rozeti; emtiada külçe yığını, kriptoda bitcoin.
  */
 export function CategoryIcon({ kind, size }: { kind: AssetKind; size: number }) {
   const bg = kindInfo(kind).color;
@@ -486,13 +473,9 @@ export function CategoryIcon({ kind, size }: { kind: AssetKind; size: number }) 
           <BesGlyph bg={bg} />
         </Badged>
       );
-    // T.C. Hazine'nin döviz cinsinden tahvilleri
+    // Eurobond bölümü Avrupa Birliği bayrağıyla (tek tek tahvillerde Türk bayrağı ve döviz rozeti)
     case 'eurobond':
-      return (
-        <Badged size={size} badge="TR">
-          <BondGlyph bg={bg} />
-        </Badged>
-      );
+      return <FlagIcon code="EUR" size={size} />;
     case 'other':
       return (
         <Round size={size}>
