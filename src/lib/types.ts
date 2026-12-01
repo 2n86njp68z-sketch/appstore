@@ -136,6 +136,8 @@ export interface MoneyTotals {
   pnl: number;
   pnlPct: number;
   dayChange: number;
+  /** Satışlardan gerçekleşen kâr/zarar (kapanan varlıklar dahil). */
+  realized: number;
   /** Alınan net temettüler. */
   dividends: number;
   dayChangePct: number;

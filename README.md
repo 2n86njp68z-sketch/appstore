@@ -7,6 +7,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 
 ## Özellikler
 
+- **Toplam kâr/zarar:** Eldeki varlıkların kâr/zararı + satışlardan gerçekleşen kâr + alınan temettüler (satılıp kapanan varlıklar dahil). Portföy değeri grafiğindeki kâr/zararla aynıdır; grafikteki değer ise alınan temettüleri de nakit olarak içerdiği için ana sayfadaki toplam değerden o kadar fazladır.
 - **Halka grafik:** Ana sayfanın ortasında portföy türlere göre (Borsa İstanbul, NYSE ve NASDAQ, Emtia…) dilim dilim görünür.
   - Her dilimin portföydeki payı halkanın kenarında yazar.
   - Bir dilime dokununca o dilim yerinde içindeki varlıklara ayrılır, her biri farklı renkte. Diğer dilimler soluklaşır.

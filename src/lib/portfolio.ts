@@ -324,7 +324,8 @@ export function computeHoldings(
         }
       }
       if (pos.quantity > 0) flows.push({ date: today, amount: value });
-      const pnl = value - ledger.cost + dividends;
+      // Toplam kâr/zarar: eldekinin kârı + satışlardan gerçekleşen kâr + alınan temettüler
+      const pnl = value - ledger.cost + ledger.realized + dividends;
       views[cur] = {
         value,
         cost: ledger.cost,
@@ -376,18 +377,29 @@ export function computeHoldings(
 }
 
 function emptyTotals(): MoneyTotals {
-  return { value: 0, cost: 0, pnl: 0, pnlPct: 0, dayChange: 0, dayChangePct: 0, dividends: 0, incomplete: false };
+  return {
+    value: 0,
+    cost: 0,
+    pnl: 0,
+    pnlPct: 0,
+    dayChange: 0,
+    dayChangePct: 0,
+    realized: 0,
+    dividends: 0,
+    incomplete: false,
+  };
 }
 
 function addTo(t: MoneyTotals, v: MoneyView) {
   t.value += v.value;
   t.cost += v.cost;
   t.dayChange += v.dayChange ?? 0;
+  t.realized += v.realized;
   t.dividends += v.dividends;
 }
 
 function finish(t: MoneyTotals): MoneyTotals {
-  t.pnl = t.value - t.cost + t.dividends;
+  t.pnl = t.value - t.cost + t.realized + t.dividends;
   t.pnlPct = t.cost > 0 ? (t.pnl / t.cost) * 100 : 0;
   const prevValue = t.value - t.dayChange;
   t.dayChangePct = prevValue > 0 ? (t.dayChange / prevValue) * 100 : 0;
@@ -402,7 +414,14 @@ export function computeSummary(holdings: Holding[]): PortfolioSummary {
   const byKind = new Map<AssetKind, Record<DisplayCurrency, MoneyTotals>>();
 
   for (const h of holdings) {
-    if (h.quantity <= 0) continue;
+    // Satılıp kapanan varlıklar: değerleri yok ama gerçekleşen kârları ve temettüleri toplama girer
+    if (h.quantity <= 0) {
+      for (const cur of DISPLAY_CURRENCIES) {
+        const v = h.views[cur];
+        if (v) addTo(totals[cur], v);
+      }
+      continue;
+    }
     let kindTotals = byKind.get(h.kind);
     if (!kindTotals) {
       kindTotals = Object.fromEntries(DISPLAY_CURRENCIES.map((c) => [c, emptyTotals()])) as Record<

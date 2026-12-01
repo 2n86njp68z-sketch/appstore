@@ -168,8 +168,8 @@ export default function AssetScreen() {
                 <StatRow label="Market value" value={formatMoney(usd.value, 'USD')} />
                 <StatRow
                   label="Profit / Loss"
-                  value={`${formatMoney(usd.pnl, 'USD', { signed: true })} (${formatPct(usd.pnlPct)})`}
-                  valueColor={pnlColor(c, usd.pnl)}
+                  value={`${formatMoney(usd.value - usd.cost, 'USD', { signed: true })} (${formatPct(usd.cost > 0 ? ((usd.value - usd.cost) / usd.cost) * 100 : 0)})`}
+                  valueColor={pnlColor(c, usd.value - usd.cost)}
                 />
                 {usd.xirr && (
                   <StatRow

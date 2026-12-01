@@ -246,3 +246,22 @@ test('TEFAS geçmişi 1 aylık parçalarla istenir ve sonra yalnız yeni günler
   assert.equal(calls.length, 1);
   assert.ok(later!['TEFAS:EMK:ABE'].dates.length > s.dates.length - 1);
 });
+
+test('ana sayfa kâr/zararı ile grafik kâr/zararı aynı (satış kârı ve temettü dahil)', async () => {
+  const { computeHoldings, computeSummary } = await import('../src/lib/portfolio');
+  const txs = [
+    tx({}),
+    tx({ date: '2026-01-08', quantity: 5, price: 120 }),
+    tx({ date: '2026-01-12', side: 'sell', quantity: 5, price: 130 }),
+  ];
+  const actionsByKey = { 'bist:THYAO': [{ date: '2026-01-10', dividend: 2 }] };
+  const hist = series([
+    ['2026-01-05', 100],
+    ['2026-01-14', 140],
+  ]);
+  const c = buildValueChart({ ...base, transactions: txs, priceHistory: { 'THYAO.IS': hist }, actionsByKey })!;
+  const { totals } = computeSummary(computeHoldings(txs, raw, {}, {}, actionsByKey, base.today));
+  const last = c.value.length - 1;
+  close(c.value[last] - c.invested[last], totals.TRY.pnl);
+  close(c.value[last], totals.TRY.value + totals.TRY.dividends);
+});

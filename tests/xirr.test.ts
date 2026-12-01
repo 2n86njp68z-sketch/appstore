@@ -136,6 +136,7 @@ test('portföy: kapanan varlıklar da yıllık getiriye girer', () => {
   const { totals } = computeSummary(holdings);
   // Açık: 1000 → 1200; kapanan: 2000 → 3000. Toplam 3000 → 4200 (%40)
   close(totals.TRY.xirr!.rate, 0.4);
-  // Toplam K/Z yalnız açık pozisyonu gösterir (değişmedi)
-  close(totals.TRY.pnl, 200);
+  // Toplam K/Z satışlardan gerçekleşen kârı da içerir: açık +200, kapanan +1000
+  close(totals.TRY.pnl, 1200);
+  close(totals.TRY.realized, 1000);
 });

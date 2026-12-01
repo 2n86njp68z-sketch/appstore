@@ -35,7 +35,7 @@ const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
 
 const LABELS: Record<SeriesKey, string> = {
   get value() {
-    return L('Portföy', 'Portfolio');
+    return L('Portföy + temettü', 'Portfolio + dividends');
   },
   get invested() {
     return L('Yatırılan', 'Invested');
@@ -216,7 +216,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
 
       <Text style={[Type.title, styles.tabular, { color: c.text, marginTop: 6 }]}>{fmt(v)}</Text>
       <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12.5 }]}>
-        {shortDate(dates[idx])} · {L('Kâr', 'Gain')}{' '}
+        {shortDate(dates[idx])} · {L('Kâr/zarar', 'P/L')}{' '}
         <Text style={{ color: pnlColor(c, profit) }}>
           {formatMoney(profit, currency, { signed: true, decimals: 0 })}
           {inv > 0 ? ` (${formatPct((profit / inv) * 100, { signed: true, decimals: 1 })})` : ''}
