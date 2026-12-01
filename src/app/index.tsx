@@ -36,12 +36,14 @@ import {
   formatPct,
   formatQuantity,
   formatTime,
+  todayIso,
   trUpper,
 } from '@/lib/format';
 import { notify } from '@/lib/dialog';
 import { L } from '@/lib/i18n';
 import { SHOWN_CURRENCIES } from '@/lib/portfolio';
 import type { AssetKind, DisplayCurrency, Holding, MoneyTotals } from '@/lib/types';
+import { yearToDate } from '@/lib/value-chart';
 import { formatPeriod, XIRR_MIN_DAYS, type XirrResult } from '@/lib/xirr';
 
 function tick() {
@@ -277,7 +279,7 @@ export default function PortfolioScreen() {
                   tone={positionPnl(totals)!.amount}
                 />
                 <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
-                <YearlyCell result={totals.xirr} cur={cur} />
+                <YearlyCell result={totals.xirr} ytd={yearToDate(valueChart, todayIso())} cur={cur} />
               </View>
 
               {!openCat && (
@@ -498,51 +500,65 @@ function PnlCell({ label, value, pct, tone }: { label: string; value: string; pc
 const CURRENCY_WORD = (): Record<DisplayCurrency, string> => ({ TRY: 'TL', USD: L('dolar', 'dollar'), EUR: 'euro' });
 
 /** Yıllık getiri (XIRR) hücresi; dokununca ne olduğu anlatılır. */
-function YearlyCell({ result, cur }: { result?: XirrResult; cur: DisplayCurrency }) {
+function YearlyCell({
+  result,
+  ytd,
+  cur,
+}: {
+  result?: XirrResult;
+  ytd: { gain: number; pct: number } | null;
+  cur: DisplayCurrency;
+}) {
   const c = useColors();
-  const pct = result ? result.rate * 100 : undefined;
+  // Dokununca "Bu yıl" (yılbaşından bugüne) ile XIRR (tüm dönem, yıllık) arasında geçer
+  const [mode, setMode] = useState<'ytd' | 'xirr'>('ytd');
+  const pct = mode === 'ytd' ? ytd?.pct : result ? result.rate * 100 : undefined;
   const color = pct == null ? c.textSecondary : pnlColor(c, pct);
   const explain = () =>
     notify(
-      L('Yıllık getiri (XIRR)', 'Annual return (XIRR)'),
-      (result
+      mode === 'ytd' ? L('Bu yıl', 'This year') : L('Yıllık getiri (XIRR)', 'Annual return (XIRR)'),
+      mode === 'ytd'
         ? L(
-            `Portföyün ${CURRENCY_WORD()[cur]} bazında yıllık bileşik getirisi: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
-            `Your portfolio's compound annual return in ${CURRENCY_WORD()[cur]}s: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
+            `1 Ocak'tan bugüne ${CURRENCY_WORD()[cur]} bazında getiri${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })})` : ''}. Her yıl 1 Ocak'ta sıfırlanır. Yıl içinde eklediğin ya da çektiğin para, portföyde kaldığı süreye göre hesaba girer; alınan temettüler ve satış kârları dahildir.\n\nDokununca tüm dönemin yıllık getirisi (XIRR) görünür.`,
+            `Return in ${CURRENCY_WORD()[cur]}s since January 1${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })})` : ''}. Resets every January 1. Money added or withdrawn during the year counts for the time it was invested; dividends and realized gains are included.\n\nTap to see the annual return over the whole period (XIRR).`,
           )
-        : L(
-            `Hesap için en az ${XIRR_MIN_DAYS} günlük geçmiş gerekir.\n\n`,
-            `At least ${XIRR_MIN_DAYS} days of history are needed.\n\n`,
-          )) +
-        L(
-          'Her alış, satış ve temettü kendi tarihiyle hesaba girer; yani "paramı ne zaman koydum, ne kadar kaldı" sorusunu yanıtlar ve mevduat faizi gibi yıllık oranlarla kıyaslanabilir. Satılıp kapanan varlıklar dahildir.',
-          'Every buy, sale and dividend counts on its own date, so it answers "when did I put my money in and what is it worth now" and can be compared with annual rates such as deposit interest. Closed positions are included.',
-        ) +
-        (result && result.days < 365
-          ? L(
-              '\n\nDönem 1 yıldan kısa olduğu için oran yıllığa çevrildi; kısa sürede çok dalgalanabilir.',
-              '\n\nThe period is shorter than a year, so the rate is annualized and can swing a lot.',
-            )
-          : '') +
-        L('\n\nDolar bazında görmek için halkanın ortasına dokun.', ''),
+        : (result
+            ? L(
+                `Portföyün ${CURRENCY_WORD()[cur]} bazında yıllık bileşik getirisi: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
+                `Your portfolio's compound annual return in ${CURRENCY_WORD()[cur]}s: ${formatPct(result.rate * 100, { signed: true, decimals: 1 })} (${formatPeriod(result.days)}).\n\n`,
+              )
+            : L(
+                `Hesap için en az ${XIRR_MIN_DAYS} günlük geçmiş gerekir.\n\n`,
+                `At least ${XIRR_MIN_DAYS} days of history are needed.\n\n`,
+              )) +
+            L(
+              'İlk işleminden bugüne her alış, satış ve temettü kendi tarihiyle hesaba girer; mevduat faizi gibi yıllık oranlarla kıyaslanabilir. Satılıp kapanan varlıklar dahildir.',
+              'From your first trade to today, every buy, sale and dividend counts on its own date; comparable with annual rates such as deposit interest. Closed positions are included.',
+            ) +
+            (result && result.days < 365
+              ? L(
+                  '\n\nDönem 1 yıldan kısa olduğu için oran yıllığa çevrildi; kısa sürede çok dalgalanabilir.',
+                  '\n\nThe period is shorter than a year, so the rate is annualized and can swing a lot.',
+                )
+              : ''),
     );
   return (
     <Pressable
-      onPress={explain}
+      onPress={() => setMode((m) => (m === 'ytd' ? 'xirr' : 'ytd'))}
+      onLongPress={explain}
       accessibilityRole="button"
-      accessibilityLabel={L('Yıllık getiri, açıklama', 'Annual return, explanation')}
+      accessibilityLabel={
+        mode === 'ytd'
+          ? L('Bu yılın getirisi; dokununca XIRR', 'Return this year; tap for XIRR')
+          : L('Yıllık getiri (XIRR); dokununca bu yıl', 'Annual return (XIRR); tap for this year')
+      }
+      accessibilityHint={L('Açıklama için basılı tut', 'Long-press for an explanation')}
       style={({ pressed }) => [styles.pnlCell, styles.yearCell, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.pnlLine}>
-        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>{L('YILLIK', 'ANNUAL')}</Text>
-        <Svg width={11} height={11} viewBox="0 0 24 24">
-          <Path
-            d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01"
-            stroke={c.textTertiary}
-            strokeWidth={2.4}
-            fill="none"
-            strokeLinecap="round"
-          />
-        </Svg>
+        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>
+          {mode === 'ytd' ? L('BU YIL', 'THIS YEAR') : 'XIRR'}
+        </Text>
+        <Text style={[Type.caption, { color: c.textTertiary, fontSize: 11 }]}>⇅</Text>
       </View>
       <Text style={[Type.headline, styles.tabular, styles.pnlValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
         {pct == null ? '—' : formatPct(pct, { signed: true, decimals: 1 })}

@@ -265,3 +265,33 @@ test('ana sayfa kâr/zararı ile grafik kâr/zararı aynı (satış kârı ve te
   close(c.value[last] - c.invested[last], totals.TRY.pnl);
   close(c.value[last], totals.TRY.value + totals.TRY.dividends);
 });
+
+test('yearToDate: yılbaşından bugüne, bu yıl yatırılan para düşülür (Modified Dietz)', async () => {
+  const { yearToDate } = await import('../src/lib/value-chart');
+  const chart = {
+    dates: ['2025-06-01', '2025-12-31', '2026-03-01', '2026-12-31'],
+    value: [1000, 1100, 1700, 1980],
+    invested: [1000, 1000, 1500, 1500],
+    bench: {},
+    approximated: [],
+  };
+  const r = yearToDate(chart, '2026-12-31')!;
+  // Kazanç: 1980 − 1100 − 500 = 380; 500'lük giriş yılın ~%83'ünde portföyde
+  close(r.gain, 380);
+  const w =
+    500 *
+    ((Date.parse('2026-12-31') - Date.parse('2026-03-01')) / (Date.parse('2026-12-31') - Date.parse('2025-12-31')));
+  close(r.pct, (380 / (1100 + w)) * 100);
+  // Bu yıl başlayan portföy: ilk alıştan itibaren
+  const fresh = yearToDate(
+    { dates: ['2026-03-01', '2026-12-31'], value: [500, 550], invested: [500, 500], bench: {}, approximated: [] },
+    '2026-12-31',
+  )!;
+  close(fresh.gain, 50);
+  assert.ok(fresh.pct > 9.9 && fresh.pct < 10.1);
+});
+
+test('chartDates: geçen yılın son günü hep var (yılbaşı getirisi için)', () => {
+  const d = chartDates([tx({ date: '2024-01-01' })], '2026-03-10', 50);
+  assert.ok(d.includes('2025-12-31'));
+});

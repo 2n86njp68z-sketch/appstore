@@ -9,6 +9,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 
 - **Gizleme (***):** Halkanın ortasında ₺/$ göstergesinin yanındaki *** düğmesi tutarları ve lot sayılarını gizler (yüzdeler görünür kalır); seçim hatırlanır, tekrar basınca açılır.
 - **Dağılım'da kategori kâr/zararı:** Her kategori satırının (Borsa İstanbul, NYSE ve NASDAQ, BES…) altında o kategorinin bugünkü ve toplam kâr/zararı tutar ve yüzde olarak yazar; sağ üstte portföyün toplamı durur.
+- **Bu yıl / XIRR:** Bugün/Toplam kartının sağındaki hücre önce "Bu yıl" getirisini gösterir (1 Ocak'tan bugüne, her yıl sıfırlanır; yıl içinde eklenen ya da çekilen para portföyde kaldığı süreyle hesaba girer, Modified Dietz). Dokununca tüm dönemin yıllık getirisine (XIRR) geçer, tekrar dokununca geri döner; basılı tutunca açıklaması çıkar.
 - **Kâr/zarar:** Ana sayfanın üst kısmı (halkanın ortası, Bugün/Toplam kartı, Dağılım, widget) aracı kurumlardaki gibi yalnız eldeki lotların kâr/zararını gösterir: değer − eldeki lotların maliyeti. Satışlardan gerçekleşen kâr ve alınan temettüler en alttaki portföy değeri grafiğine dahildir (grafikteki kâr/zarar = değer + temettüler − yatırılan para); tutarları Dağılım'ın altında bir notla yazar.
 - **Halka grafik:** Ana sayfanın ortasında portföy türlere göre (Borsa İstanbul, NYSE ve NASDAQ, Emtia…) dilim dilim görünür.
   - Her dilimin portföydeki payı halkanın kenarında yazar.

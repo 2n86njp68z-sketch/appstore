@@ -41,6 +41,9 @@ export function chartDates(transactions: Transaction[], today: string, maxPoints
   const set = new Set<number>();
   for (let d = first; d <= last; d += step) set.add(d);
   for (const t of transactions) set.add(toDay(t.date));
+  // Yılbaşı getirisi için geçen yılın son günü hep var
+  const yearEnd = toDay(`${Number(today.slice(0, 4)) - 1}-12-31`);
+  if (yearEnd > first) set.add(yearEnd);
   set.add(last);
   return [...set]
     .filter((d) => d <= last)
@@ -241,4 +244,36 @@ export function sliceFrom(chart: ValueChart, days: number | null): number {
   const start = fromDay(toDay(chart.dates[chart.dates.length - 1]) - days);
   const i = chart.dates.findIndex((d) => d >= start);
   return Math.max(0, i);
+}
+
+/**
+ * Bu yılın getirisi (yılbaşından bugüne; her 1 Ocak'ta sıfırlanır), grafik serilerinden: kazanç = değerdeki
+ * artış − bu yıl yatırılan net para (değer alınan temettüleri de içerir). Yüzde, Modified Dietz yöntemiyle:
+ * yıl başındaki değer + yıl içindeki para giriş-çıkışları, yılda kaldıkları süreyle ağırlıklandırılarak.
+ * Portföy bu yıl başladıysa ilk işlem gününden sayılır.
+ */
+export function yearToDate(chart: ValueChart | null, today: string): { gain: number; pct: number } | null {
+  if (!chart || chart.dates.length < 2) return null;
+  const { dates, value, invested } = chart;
+  const n = dates.length;
+  const yearStart = `${today.slice(0, 4)}-01-01`;
+  // Başlangıç: yılbaşından önceki son nokta; yoksa (bu yıl başlayan portföy) sıfır değerle ilk günden önce
+  let s = -1;
+  for (let i = 0; i < n; i++) if (dates[i] < yearStart) s = i;
+  const v0 = s >= 0 ? value[s] : 0;
+  const inv0 = s >= 0 ? invested[s] : 0;
+  const startDay = s >= 0 ? toDay(dates[s]) : toDay(dates[0]) - 1;
+  const endDay = toDay(dates[n - 1]);
+  const span = Math.max(1, endDay - startDay);
+  let weighted = 0;
+  let prev = inv0;
+  for (let i = s + 1; i < n; i++) {
+    const flow = invested[i] - prev;
+    prev = invested[i];
+    if (flow !== 0) weighted += flow * ((endDay - toDay(dates[i])) / span);
+  }
+  const gain = value[n - 1] - v0 - (invested[n - 1] - inv0);
+  const base = v0 + weighted;
+  if (!(base > 0)) return null;
+  return { gain, pct: (gain / base) * 100 };
 }
