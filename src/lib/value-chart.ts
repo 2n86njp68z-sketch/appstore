@@ -252,7 +252,10 @@ export function sliceFrom(chart: ValueChart, days: number | null): number {
  * yıl başındaki değer + yıl içindeki para giriş-çıkışları, yılda kaldıkları süreyle ağırlıklandırılarak.
  * Portföy bu yıl başladıysa ilk işlem gününden sayılır.
  */
-export function yearToDate(chart: ValueChart | null, today: string): { gain: number; pct: number } | null {
+export function yearToDate(
+  chart: ValueChart | null,
+  today: string,
+): { gain: number; pct: number; days: number } | null {
   if (!chart || chart.dates.length < 2) return null;
   const { dates, value, invested } = chart;
   const n = dates.length;
@@ -275,5 +278,5 @@ export function yearToDate(chart: ValueChart | null, today: string): { gain: num
   const gain = value[n - 1] - v0 - (invested[n - 1] - inv0);
   const base = v0 + weighted;
   if (!(base > 0)) return null;
-  return { gain, pct: (gain / base) * 100 };
+  return { gain, pct: (gain / base) * 100, days: Math.round(endDay - startDay) };
 }

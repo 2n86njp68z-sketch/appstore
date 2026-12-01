@@ -506,7 +506,7 @@ function YearlyCell({
   cur,
 }: {
   result?: XirrResult;
-  ytd: { gain: number; pct: number } | null;
+  ytd: { gain: number; pct: number; days: number } | null;
   cur: DisplayCurrency;
 }) {
   const c = useColors();
@@ -519,8 +519,8 @@ function YearlyCell({
       mode === 'ytd' ? L('Bu yıl', 'This year') : L('Yıllık getiri (XIRR)', 'Annual return (XIRR)'),
       mode === 'ytd'
         ? L(
-            `1 Ocak'tan bugüne ${CURRENCY_WORD()[cur]} bazında getiri${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })})` : ''}. Her yıl 1 Ocak'ta sıfırlanır. Yıl içinde eklediğin ya da çektiğin para, portföyde kaldığı süreye göre hesaba girer; alınan temettüler ve satış kârları dahildir.\n\nDokununca tüm dönemin yıllık getirisi (XIRR) görünür.`,
-            `Return in ${CURRENCY_WORD()[cur]}s since January 1${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })})` : ''}. Resets every January 1. Money added or withdrawn during the year counts for the time it was invested; dividends and realized gains are included.\n\nTap to see the annual return over the whole period (XIRR).`,
+            `1 Ocak'tan (portföy bu yıl başladıysa ilk alıştan) bugüne ${CURRENCY_WORD()[cur]} bazında getiri${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })}, ${formatPeriod(ytd.days)})` : ''}. Her yıl 1 Ocak'ta sıfırlanır. Yıl içinde eklediğin ya da çektiğin para, portföyde kaldığı süreye göre hesaba girer; alınan temettüler ve satış kârları dahildir.\n\nKutuya dokununca tüm dönemin yıllık getirisi (XIRR) görünür.`,
+            `Return in ${CURRENCY_WORD()[cur]}s since January 1 (or your first buy, if the portfolio started this year)${ytd ? `: ${formatPct(ytd.pct, { signed: true, decimals: 1 })} (${formatMoney(ytd.gain, cur, { signed: true, decimals: 0 })}, ${formatPeriod(ytd.days)})` : ''}. Resets every January 1. Money added or withdrawn during the year counts for the time it was invested; dividends and realized gains are included.\n\nTap the box to see the annual return over the whole period (XIRR).`,
           )
         : (result
             ? L(
@@ -545,20 +545,33 @@ function YearlyCell({
   return (
     <Pressable
       onPress={() => setMode((m) => (m === 'ytd' ? 'xirr' : 'ytd'))}
-      onLongPress={explain}
       accessibilityRole="button"
       accessibilityLabel={
         mode === 'ytd'
           ? L('Bu yılın getirisi; dokununca XIRR', 'Return this year; tap for XIRR')
           : L('Yıllık getiri (XIRR); dokununca bu yıl', 'Annual return (XIRR); tap for this year')
       }
-      accessibilityHint={L('Açıklama için basılı tut', 'Long-press for an explanation')}
       style={({ pressed }) => [styles.pnlCell, styles.yearCell, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.pnlLine}>
         <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>
           {mode === 'ytd' ? L('BU YIL', 'THIS YEAR') : 'XIRR'}
         </Text>
-        <Text style={[Type.caption, { color: c.textTertiary, fontSize: 11 }]}>⇅</Text>
+        {/* Köşedeki (i): kaç günlük olduğu ve açıklama */}
+        <Pressable
+          onPress={explain}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={L('Açıklama', 'Explanation')}>
+          <Svg width={11} height={11} viewBox="0 0 24 24">
+            <Path
+              d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01"
+              stroke={c.textTertiary}
+              strokeWidth={2.4}
+              fill="none"
+              strokeLinecap="round"
+            />
+          </Svg>
+        </Pressable>
       </View>
       <Text style={[Type.headline, styles.tabular, styles.pnlValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
         {pct == null ? '—' : formatPct(pct, { signed: true, decimals: 1 })}
