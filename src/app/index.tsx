@@ -150,7 +150,13 @@ export default function PortfolioScreen() {
       pnlPct: positionPnl(t)?.pct,
     };
   } else {
-    center = { title: L('Toplam Değer', 'Total Value'), value: totals.value, pnl: totals.pnl, pnlPct: totals.pnlPct };
+    // Üstteki kâr/zarar aracı kurumlardaki gibi: yalnız eldeki lotlar (satış kârı ve temettüler grafikte)
+    center = {
+      title: L('Toplam Değer', 'Total Value'),
+      value: totals.value,
+      pnl: positionPnl(totals)?.amount,
+      pnlPct: positionPnl(totals)?.pct,
+    };
   }
 
   return (
@@ -266,9 +272,9 @@ export default function PortfolioScreen() {
                 <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
                 <PnlCell
                   label={L('Toplam', 'Total')}
-                  value={formatMoney(totals.pnl, cur, { signed: true })}
-                  pct={formatPct(totals.pnlPct)}
-                  tone={totals.pnl}
+                  value={formatMoney(positionPnl(totals)!.amount, cur, { signed: true })}
+                  pct={formatPct(positionPnl(totals)!.pct)}
+                  tone={positionPnl(totals)!.amount}
                 />
                 <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
                 <YearlyCell result={totals.xirr} cur={cur} />
@@ -364,8 +370,8 @@ export default function PortfolioScreen() {
               {!openCat && Math.abs(totals.realized + totals.dividends) >= 0.5 && (
                 <Text style={[Type.subhead, styles.pnlNote, { color: c.textTertiary }]}>
                   {L(
-                    `Dağılım'daki kâr/zararlar aracı kurumlardaki gibi yalnız eldeki lotlarındır. Satışlardan gerçekleşen kâr ve alınan temettüler (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) üstteki Toplam'da ve grafikte var.`,
-                    `Allocation P/L is for the shares you hold, as at brokers. Realized gains from sales and dividends received (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) are included in the Total above and in the chart.`,
+                    `Kâr/zararlar aracı kurumlardaki gibi yalnız eldeki lotlarındır. Satışlardan gerçekleşen kâr ve alınan temettüler (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) aşağıdaki portföy değeri grafiğine dahil.`,
+                    `P/L is for the shares you hold, as at brokers. Realized gains from sales and dividends received (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) are included in the portfolio value chart below.`,
                   )}
                 </Text>
               )}

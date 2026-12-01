@@ -8,8 +8,8 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
 ## Özellikler
 
 - **Gizleme (***):** Halkanın ortasında ₺/$ göstergesinin yanındaki *** düğmesi tutarları ve lot sayılarını gizler (yüzdeler görünür kalır); seçim hatırlanır, tekrar basınca açılır.
-- **Dağılım'da kategori kâr/zararı:** Her kategori satırının (Borsa İstanbul, NYSE ve NASDAQ, BES…) altında o kategorinin bugünkü ve toplam kâr/zararı tutar ve yüzde olarak yazar; sağ üstte portföyün toplamı durur. Dağılım'daki kâr/zararlar aracı kurumlardaki gibi yalnız eldeki lotlarındır (değer − eldeki lotların maliyeti); satışlardan gerçekleşen kâr ve temettüler üstteki Toplam kartında ve grafikte yer alır, aradaki fark Dağılım'ın altında yazar.
-- **Toplam kâr/zarar:** Eldeki varlıkların kâr/zararı + satışlardan gerçekleşen kâr + alınan temettüler (satılıp kapanan varlıklar dahil). Portföy değeri grafiğindeki kâr/zararla aynıdır; grafikteki değer ise alınan temettüleri de nakit olarak içerdiği için ana sayfadaki toplam değerden o kadar fazladır.
+- **Dağılım'da kategori kâr/zararı:** Her kategori satırının (Borsa İstanbul, NYSE ve NASDAQ, BES…) altında o kategorinin bugünkü ve toplam kâr/zararı tutar ve yüzde olarak yazar; sağ üstte portföyün toplamı durur.
+- **Kâr/zarar:** Ana sayfanın üst kısmı (halkanın ortası, Bugün/Toplam kartı, Dağılım, widget) aracı kurumlardaki gibi yalnız eldeki lotların kâr/zararını gösterir: değer − eldeki lotların maliyeti. Satışlardan gerçekleşen kâr ve alınan temettüler en alttaki portföy değeri grafiğine dahildir (grafikteki kâr/zarar = değer + temettüler − yatırılan para); tutarları Dağılım'ın altında bir notla yazar.
 - **Halka grafik:** Ana sayfanın ortasında portföy türlere göre (Borsa İstanbul, NYSE ve NASDAQ, Emtia…) dilim dilim görünür.
   - Her dilimin portföydeki payı halkanın kenarında yazar.
   - Bir dilime dokununca o dilim yerinde içindeki varlıklara ayrılır, her biri farklı renkte. Diğer dilimler soluklaşır.

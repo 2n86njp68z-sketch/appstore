@@ -68,8 +68,9 @@ export function buildWidgetProps(
     day: formatMoney(t.dayChange, currency, { signed: true, decimals: 0 }),
     dayPct: formatPct(t.dayChangePct),
     dayUp: t.dayChange >= 0,
-    totalPct: formatPct(t.pnlPct),
-    totalUp: t.pnl >= 0,
+    // Aracı kurumlardaki gibi: yalnız eldeki lotların kâr/zararı
+    totalPct: formatPct(t.cost > 0 ? ((t.value - t.cost) / t.cost) * 100 : 0),
+    totalUp: t.value - t.cost >= 0,
     yearly: t.xirr ? formatPct(t.xirr.rate * 100, { signed: true, decimals: 1 }) : undefined,
     updated: lastUpdated ? `${L('Güncellendi', 'Updated')} ${hhmm(lastUpdated)}` : '',
     top,
