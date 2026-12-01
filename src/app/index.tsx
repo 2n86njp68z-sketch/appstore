@@ -233,10 +233,7 @@ export default function PortfolioScreen() {
                         </Text>
                       </View>
                     )}
-                    <View style={styles.centerControls}>
-                      {lang !== 'en' && <CurrencySwitch active={cur} />}
-                      <MaskToggle />
-                    </View>
+                    <CenterSwitch active={cur} showCurrency={lang !== 'en'} />
                   </DonutChart>
                   {activeKind ? (
                     <Pressable
@@ -411,41 +408,36 @@ export default function PortfolioScreen() {
   );
 }
 
-/** Halkanın ortasındaki "₺ $ €" göstergesi; seçili olan vurgulanır. */
-function CurrencySwitch({ active }: { active: DisplayCurrency }) {
-  const c = useColors();
-  return (
-    <View style={[styles.switchRow, { backgroundColor: c.chip }]}>
-      {SHOWN_CURRENCIES.map((k) => (
-        <View key={k} style={[styles.switchItem, k === active && { backgroundColor: c.tint }]}>
-          <Text style={[Type.caption, { color: k === active ? c.tintText : c.textSecondary }]}>
-            {currencySymbol(k)}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Halkanın ortasındaki "***" düğmesi: tutarları gizler/gösterir (yüzdeler görünür kalır). */
-function MaskToggle() {
+/**
+ * Halkanın ortasındaki tek parça gösterge: "₺ $" (seçili olan vurgulanır; ortaya dokunmak para birimini
+ * değiştirir) ve aynı kapsülün sonunda "***" (tutarları gizler/gösterir, yüzdeler görünür kalır).
+ */
+function CenterSwitch({ active, showCurrency }: { active: DisplayCurrency; showCurrency: boolean }) {
   const c = useColors();
   const { masked, toggleMasked } = usePrivacy();
   return (
-    <Pressable
-      onPress={() => {
-        if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
-        toggleMasked();
-      }}
-      hitSlop={8}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: masked }}
-      accessibilityLabel={L('Tutarları gizle', 'Hide amounts')}
-      style={({ pressed }) => [styles.switchRow, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
-      <View style={[styles.maskItem, masked && { backgroundColor: c.tint }]}>
+    <View style={[styles.switchRow, { backgroundColor: c.chip }]}>
+      {showCurrency &&
+        SHOWN_CURRENCIES.map((k) => (
+          <View key={k} style={[styles.switchItem, k === active && { backgroundColor: c.tint }]}>
+            <Text style={[Type.caption, { color: k === active ? c.tintText : c.textSecondary }]}>
+              {currencySymbol(k)}
+            </Text>
+          </View>
+        ))}
+      <Pressable
+        onPress={() => {
+          if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+          toggleMasked();
+        }}
+        hitSlop={8}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: masked }}
+        accessibilityLabel={L('Tutarları gizle', 'Hide amounts')}
+        style={({ pressed }) => [styles.maskItem, masked && { backgroundColor: c.tint }, pressed && { opacity: 0.7 }]}>
         <Text style={[Type.caption, styles.maskText, { color: masked ? c.tintText : c.textSecondary }]}>***</Text>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
@@ -850,19 +842,14 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     marginTop: 4,
   },
-  centerControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 10,
-  },
   switchRow: {
     flexDirection: 'row',
     borderRadius: Radius.pill,
     padding: 2,
+    marginTop: 10,
   },
   maskItem: {
-    minWidth: 34,
+    minWidth: 32,
     height: 20,
     paddingHorizontal: 6,
     borderRadius: Radius.pill,
