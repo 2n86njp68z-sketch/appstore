@@ -137,8 +137,8 @@ export default function PortfolioScreen() {
       ),
       title: selected.label,
       value: v?.value,
-      pnl: v?.pnl,
-      pnlPct: v?.pnlPct,
+      pnl: positionPnl(v)?.amount,
+      pnlPct: positionPnl(v)?.pct,
     };
   } else if (openCat) {
     const t = openCat.totals[cur];
@@ -146,8 +146,8 @@ export default function PortfolioScreen() {
       icon: <CategoryIcon kind={openCat.kind} size={16} />,
       title: openCat.label,
       value: t?.value,
-      pnl: t?.pnl,
-      pnlPct: t?.pnlPct,
+      pnl: positionPnl(t)?.amount,
+      pnlPct: positionPnl(t)?.pct,
     };
   } else {
     center = { title: L('Toplam Değer', 'Total Value'), value: totals.value, pnl: totals.pnl, pnlPct: totals.pnlPct };
@@ -312,8 +312,8 @@ export default function PortfolioScreen() {
                 ) : (
                   <PnlToggle
                     mode={pnlMode}
-                    amount={pnlMode === 'day' ? totals.dayChange : totals.pnl}
-                    pct={pnlMode === 'day' ? totals.dayChangePct : totals.pnlPct}
+                    amount={pnlMode === 'day' ? totals.dayChange : (positionPnl(totals)?.amount ?? 0)}
+                    pct={pnlMode === 'day' ? totals.dayChangePct : (positionPnl(totals)?.pct ?? 0)}
                     currency={cur}
                     onPress={() => setPnlMode((m) => (m === 'day' ? 'total' : 'day'))}
                   />
@@ -360,6 +360,15 @@ export default function PortfolioScreen() {
                       );
                     })}
               </View>
+
+              {!openCat && Math.abs(totals.realized + totals.dividends) >= 0.5 && (
+                <Text style={[Type.subhead, styles.pnlNote, { color: c.textTertiary }]}>
+                  {L(
+                    `Dağılım'daki kâr/zararlar aracı kurumlardaki gibi yalnız eldeki lotlarındır. Satışlardan gerçekleşen kâr ve alınan temettüler (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) üstteki Toplam'da ve grafikte var.`,
+                    `Allocation P/L is for the shares you hold, as at brokers. Realized gains from sales and dividends received (${noBreak(formatMoney(totals.realized + totals.dividends, cur, { signed: true, decimals: 0 }))}) are included in the Total above and in the chart.`,
+                  )}
+                </Text>
+              )}
 
               {!openCat && <CompareButton />}
 
@@ -614,12 +623,25 @@ function CategoryPnl({ totals: t, currency }: { totals: MoneyTotals; currency: D
   return (
     <View style={styles.catPnl}>
       {cell(L('Bugün', 'Today'), t.dayChange, t.dayChangePct)}
-      {cell(L('Toplam', 'Total'), t.pnl, t.pnlPct)}
+      {cell(L('Toplam', 'Total'), t.value - t.cost, t.cost > 0 ? ((t.value - t.cost) / t.cost) * 100 : 0)}
     </View>
   );
 }
 
 const ICON_SIZE = 40;
+
+/** Tutar satır sonunda bölünmesin ("+" ile "₺" arası dahil). */
+const noBreak = (t: string) => t.split('').join('\u2060');
+
+/**
+ * Pozisyon kâr/zararı (aracı kurumlardaki gibi): bugünkü değer − eldeki lotların maliyeti. Satışlardan
+ * gerçekleşen kâr ve temettüler dahil değil (onlar üstteki Toplam'da ve grafikte).
+ */
+function positionPnl(v: { value: number; cost: number } | undefined): { amount: number; pct: number } | undefined {
+  if (!v) return undefined;
+  const amount = v.value - v.cost;
+  return { amount, pct: v.cost > 0 ? (amount / v.cost) * 100 : 0 };
+}
 
 /** Dil seçici (ayarlar düğmesinin hemen altında): TR | EN. İngilizcede her şey dolar bazlıdır. */
 function LangToggle({ lang, onChange }: { lang: 'tr' | 'en'; onChange: (l: 'tr' | 'en') => void }) {
@@ -742,8 +764,8 @@ function AssetRow({
       }`}
       pct={formatPct(a.pct, { signed: false, decimals: 1 })}
       value={v ? formatMoney(v.value, currency, { decimals: 0 }) : '—'}
-      change={v ? (showDay ? (dayPct != null ? formatPct(dayPct) : '—') : formatPct(v.pnlPct)) : ''}
-      changeColor={pnlColor(c, showDay ? v?.dayChange : v?.pnl)}
+      change={v ? (showDay ? (dayPct != null ? formatPct(dayPct) : '—') : formatPct(positionPnl(v)!.pct)) : ''}
+      changeColor={pnlColor(c, showDay ? v?.dayChange : positionPnl(v)?.amount)}
       last={last}
       highlighted={highlighted}
       onPress={() => router.push({ pathname: '/asset/[key]', params: { key: a.key } })}
@@ -945,6 +967,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 28,
     marginBottom: 6,
+  },
+  pnlNote: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginTop: 10,
+    paddingHorizontal: 2,
   },
   rowWrap: {
     paddingVertical: 12,
