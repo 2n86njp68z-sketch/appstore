@@ -41,7 +41,7 @@ import {
 import { notify } from '@/lib/dialog';
 import { L } from '@/lib/i18n';
 import { SHOWN_CURRENCIES } from '@/lib/portfolio';
-import type { AssetKind, DisplayCurrency, Holding } from '@/lib/types';
+import type { AssetKind, DisplayCurrency, Holding, MoneyTotals } from '@/lib/types';
 import { formatPeriod, XIRR_MIN_DAYS, type XirrResult } from '@/lib/xirr';
 
 function tick() {
@@ -338,7 +338,6 @@ export default function PortfolioScreen() {
                           <CategoryRow
                             category={cat}
                             currency={cur}
-                            mode={pnlMode}
                             last={i === categories.length - 1 && !open}
                             open={open}
                             onPress={() => toggleExpanded(cat.kind)}
@@ -548,6 +547,7 @@ function Row({
   last,
   highlighted,
   onPress,
+  footer,
 }: {
   icon: ReactNode;
   title: string;
@@ -559,37 +559,63 @@ function Row({
   last: boolean;
   highlighted?: boolean;
   onPress: () => void;
+  /** Satırın altında, başlık hizasında ek bilgi (kategorilerde günlük ve toplam kâr/zarar). */
+  footer?: ReactNode;
 }) {
   const c = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.row, (pressed || highlighted) && { backgroundColor: c.card }]}>
+      style={({ pressed }) => [styles.rowWrap, (pressed || highlighted) && { backgroundColor: c.card }]}>
       {!last && <View style={[styles.separator, { backgroundColor: c.border }]} />}
-      {icon}
-      <View style={styles.rowMain}>
-        <Text style={[Type.headline, { color: c.text }]} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[Type.subhead, styles.rowSub, { color: c.textSecondary }]} numberOfLines={1}>
-            {subtitle}
+      <View style={styles.row}>
+        {icon}
+        <View style={styles.rowMain}>
+          <Text style={[Type.headline, { color: c.text }]} numberOfLines={1}>
+            {title}
           </Text>
-        ) : null}
-      </View>
-      {pct ? (
-        <View style={[styles.weight, { backgroundColor: c.chip }]}>
-          <Text style={[Type.caption, styles.tabular, { color: c.textSecondary }]}>{pct}</Text>
+          {subtitle ? (
+            <Text style={[Type.subhead, styles.rowSub, { color: c.textSecondary }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
-      ) : null}
-      <View style={styles.rowRight}>
-        <Text style={[Type.number, styles.rowValue, { color: c.text }]}>{value}</Text>
-        {change ? (
-          <Text style={[Type.caption, styles.tabular, styles.rowChange, { color: changeColor }]}>{change}</Text>
+        {pct ? (
+          <View style={[styles.weight, { backgroundColor: c.chip }]}>
+            <Text style={[Type.caption, styles.tabular, { color: c.textSecondary }]}>{pct}</Text>
+          </View>
         ) : null}
+        <View style={styles.rowRight}>
+          <Text style={[Type.number, styles.rowValue, { color: c.text }]}>{value}</Text>
+          {change ? (
+            <Text style={[Type.caption, styles.tabular, styles.rowChange, { color: changeColor }]}>{change}</Text>
+          ) : null}
+        </View>
       </View>
+      {footer ? <View style={styles.rowFooter}>{footer}</View> : null}
     </Pressable>
+  );
+}
+
+/** Kategori satırının altı: o kategorinin bugünkü ve toplam kâr/zararı (tutar ve yüzde). */
+function CategoryPnl({ totals: t, currency }: { totals: MoneyTotals; currency: DisplayCurrency }) {
+  const c = useColors();
+  const cell = (label: string, amount: number, pct: number) => (
+    <View style={styles.catPnlCell}>
+      <Text style={[Type.overline, styles.catPnlLabel, { color: c.textTertiary }]}>{trUpper(label)}</Text>
+      <Text
+        style={[Type.caption, styles.tabular, styles.catPnlValue, { color: pnlColor(c, amount) }]}
+        numberOfLines={1}>
+        {formatMoney(amount, currency, { signed: true, decimals: 0 })} ({formatPct(pct, { signed: true, decimals: 1 })})
+      </Text>
+    </View>
+  );
+  return (
+    <View style={styles.catPnl}>
+      {cell(L('Bugün', 'Today'), t.dayChange, t.dayChangePct)}
+      {cell(L('Toplam', 'Total'), t.pnl, t.pnlPct)}
+    </View>
   );
 }
 
@@ -659,14 +685,12 @@ function PnlToggle({
 function CategoryRow({
   category: cat,
   currency,
-  mode,
   last,
   open,
   onPress,
 }: {
   category: ChartCategory;
   currency: DisplayCurrency;
-  mode: PnlMode;
   last: boolean;
   open: boolean;
   onPress: () => void;
@@ -680,10 +704,12 @@ function CategoryRow({
       subtitle={`${cat.assets.length} ${L('varlık', cat.assets.length === 1 ? 'asset' : 'assets')}`}
       pct={formatPct(cat.pct, { signed: false, decimals: 1 })}
       value={t ? formatMoney(t.value, currency, { decimals: 0 }) : '—'}
-      change={t ? formatPct(mode === 'day' ? t.dayChangePct : t.pnlPct) : ''}
-      changeColor={pnlColor(c, mode === 'day' ? t?.dayChange : t?.pnl)}
+      // Günlük ve toplam kâr/zarar satırın altında yazar; sağda yalnız değer
+      change=""
+      changeColor={c.textSecondary}
       last={last}
       onPress={onPress}
+      footer={t ? <CategoryPnl totals={t} currency={currency} /> : undefined}
     />
   );
 }
@@ -920,14 +946,35 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 6,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  rowWrap: {
     paddingVertical: 12,
     paddingHorizontal: 6,
     marginHorizontal: -6,
-    gap: 12,
     borderRadius: Radius.md,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  rowFooter: {
+    marginTop: 8,
+    marginLeft: ICON_SIZE + 12,
+  },
+  catPnl: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  catPnlCell: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  catPnlLabel: {
+    fontSize: 9.5,
+  },
+  catPnlValue: {
+    fontSize: 12.5,
   },
   separator: {
     position: 'absolute',
