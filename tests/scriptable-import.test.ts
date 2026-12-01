@@ -8,7 +8,9 @@ import {
   parseScriptableTexts,
   SCRIPTABLE_EXPORT_APP,
   type ScriptableImport,
+  withoutExisting,
 } from '../src/lib/scriptable-import';
+import type { Transaction } from '../src/lib/types';
 
 const ms = (s: string) => new Date(s).getTime();
 const START = ms('2025-11-14T10:00:00+03:00');
@@ -235,4 +237,33 @@ test('aktarma scripti Scriptable benzeri ortamda çalışır ve birleşik dosyay
   // Ürettiği dosya GENIUS'ta okunur
   const d = ok([exported!.content]);
   assert.ok(d.transactions.some((t) => t.symbol === 'ANSGR'));
+});
+
+test('withoutExisting: önceki aktarma ve elle girilen aynı işlemler atlanır, yeniler kalır', () => {
+  const t = (o: Partial<Transaction>): Transaction => ({
+    id: 'x',
+    kind: 'bist',
+    symbol: 'THYAO',
+    side: 'buy',
+    quantity: 10,
+    price: 300,
+    date: '2026-11-30',
+    createdAt: 1,
+    ...o,
+  });
+  const existing = [
+    t({ id: 'scr-bist-THYAO-1' }),
+    t({ id: 'elle', symbol: 'ASELS', quantity: 5, price: 181 }),
+    t({ id: 'elle2', symbol: 'ASELS', quantity: 5, price: 181, date: '2026-11-29' }),
+  ];
+  const incoming = [
+    t({ id: 'scr-bist-THYAO-1' }),
+    t({ id: 'scr-bist-ASELS-2', symbol: 'ASELS', quantity: 5, price: 180 }),
+    t({ id: 'scr-bist-ASELS-3', symbol: 'ASELS', quantity: 5, price: 180 }),
+    t({ id: 'scr-bist-ANSGR-4', symbol: 'ANSGR', quantity: 7 }),
+  ];
+  assert.deepEqual(
+    withoutExisting(incoming, existing).map((x) => x.id),
+    ['scr-bist-ASELS-3', 'scr-bist-ANSGR-4'],
+  );
 });

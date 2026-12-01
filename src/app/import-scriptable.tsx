@@ -11,7 +11,7 @@ import { confirmAsync, notify } from '@/lib/dialog';
 import { formatPct, formatTrDate } from '@/lib/format';
 import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME, bridgeUrl, NE_ALAYIM_SNIPPET } from '@/lib/scriptable-bridge';
 import { SCRIPTABLE_EXPORT_SCRIPT } from '@/lib/scriptable-export-script';
-import { describeCounts, parseScriptableTexts, type ScriptableImport } from '@/lib/scriptable-import';
+import { describeCounts, parseScriptableTexts, withoutExisting, type ScriptableImport } from '@/lib/scriptable-import';
 import { loadBridgeEnabled, saveBridgeEnabled } from '@/lib/storage';
 import { appLink } from '@/lib/app-link';
 import { L } from '@/lib/i18n';
@@ -77,13 +77,18 @@ export default function ImportScriptableScreen() {
       );
       if (!ok) return;
     }
-    importTransactions(data.transactions, mode, withTargets ? data.targets : undefined);
+    // Eklerken portföyde zaten olanlar (önceki aktarma, elle ya da köprüyle girilenler) atlanır
+    const incoming = mode === 'merge' ? withoutExisting(data.transactions, transactions) : data.transactions;
+    const dup = n - incoming.length;
+    importTransactions(incoming, mode, withTargets ? data.targets : undefined);
     notify(
       L('Aktarıldı', 'Imported'),
       L(
-        `${n} işlem ${mode === 'replace' ? 'yüklendi' : 'eklendi'}` +
+        `${incoming.length} işlem ${mode === 'replace' ? 'yüklendi' : 'eklendi'}` +
+          (dup > 0 ? ` (${dup} tanesi portföyde zaten vardı)` : '') +
           (withTargets && Object.keys(data.targets).length ? ', hedef oranlar alındı.' : '.'),
-        `${n} transactions ${mode === 'replace' ? 'loaded' : 'added'}` +
+        `${incoming.length} transactions ${mode === 'replace' ? 'loaded' : 'added'}` +
+          (dup > 0 ? ` (${dup} were already in the portfolio)` : '') +
           (withTargets && Object.keys(data.targets).length ? ', target weights imported.' : '.'),
       ),
     );

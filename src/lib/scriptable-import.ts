@@ -444,3 +444,28 @@ export function describeCounts(counts: Partial<Record<Book, number>>): string {
     .map((b) => `${names[b]} ${counts[b]}`)
     .join(' · ');
 }
+
+/**
+ * "Portföye ekle" için: portföyde zaten olan işlemleri ayıklar. Aynı kimlik (önceki aktarma) ya da aynı gün,
+ * aynı varlık, aynı yön ve aynı miktar (GENIUS'ta elle girilmiş ya da köprüyle gelmiş) olanlar atlanır; her
+ * mevcut işlem en fazla bir gelenle eşleşir.
+ */
+export function withoutExisting(incoming: Transaction[], existing: Transaction[]): Transaction[] {
+  const ids = new Set(existing.map((t) => t.id));
+  const pool = existing.map((t) => ({ t, used: false }));
+  const same = (a: Transaction, b: Transaction) =>
+    a.kind === b.kind &&
+    a.symbol === b.symbol &&
+    a.side === b.side &&
+    a.date === b.date &&
+    Math.abs(a.quantity - b.quantity) <= 1e-6 * Math.max(1, Math.abs(b.quantity));
+  return incoming.filter((t) => {
+    if (ids.has(t.id)) return false;
+    const hit = pool.find((p) => !p.used && same(t, p.t));
+    if (hit) {
+      hit.used = true;
+      return false;
+    }
+    return true;
+  });
+}
