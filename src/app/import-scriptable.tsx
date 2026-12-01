@@ -1,5 +1,4 @@
 import * as Clipboard from 'expo-clipboard';
-import { createURL } from 'expo-linking';
 import { Stack, router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -14,6 +13,7 @@ import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_NAME, bridgeUrl, NE_ALAYIM_SNIPPET } from 
 import { SCRIPTABLE_EXPORT_SCRIPT } from '@/lib/scriptable-export-script';
 import { describeCounts, parseScriptableTexts, type ScriptableImport } from '@/lib/scriptable-import';
 import { loadBridgeEnabled, saveBridgeEnabled } from '@/lib/storage';
+import { appLink } from '@/lib/app-link';
 import { L } from '@/lib/i18n';
 
 const trDate = (iso?: string) => (iso ? formatTrDate(iso) : '');
@@ -246,7 +246,7 @@ function BridgeSection() {
     notify(L('Kopyalandı', 'Copied'), msg);
   };
   const saveLink = () =>
-    Linking.openURL(bridgeUrl(null, createURL('/'), createURL('scriptable-sync'))).catch(() =>
+    Linking.openURL(bridgeUrl(null, appLink('/'), appLink('scriptable-sync'))).catch(() =>
       notify(
         L('Scriptable açılamadı', 'Could not open Scriptable'),
         L(
@@ -338,8 +338,8 @@ function BridgeSection() {
       </View>
       <Text style={[Type.subhead, styles.stepText, { color: c.textTertiary }]}>
         {L(
-          "Yalnız yeni alım ve satımlar gönderilir; düzenlenen ya da silinen işlemleri öbür tarafta elle düzeltmen gerekir. GENIUS güncellenince bağlantı değişebilir: Ne Alayım'dan gelmiyorsa 2. adımı tekrarla (GENIUS'tan her işlem gönderildiğinde bağlantı kendiliğinden de yenilenir).",
-          'Only new buys and sales are sent; fix edited or deleted transactions on the other side by hand. The link can change when GENIUS updates: if trades from Ne Alayım stop arriving, repeat step 2 (the link also refreshes each time GENIUS sends a trade).',
+          "Yalnız yeni alım ve satımlar gönderilir; düzenlenen ya da silinen işlemleri öbür tarafta elle düzeltmen gerekir. Bağlantı GENIUS güncellense de değişmez; Ne Alayım'dan gelmezse 2. adımı bir kez tekrarla.",
+          'Only new buys and sales are sent; fix edited or deleted transactions on the other side by hand. The link stays the same when GENIUS updates; if trades from Ne Alayım stop arriving, repeat step 2 once.',
         )}
       </Text>
     </View>

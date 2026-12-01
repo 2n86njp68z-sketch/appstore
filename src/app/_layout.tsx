@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { NeAlayimListener } from '@/components/ne-alayim-sync';
 import { GeniusLogo } from '@/components/genius-logo';
 import { Colors, Font } from '@/constants/theme';
 import { LangProvider, useLang } from '@/context/lang-context';
@@ -75,6 +76,8 @@ function AppLayout() {
 
   return (
     <PortfolioProvider>
+      {/* Ne Alayım'dan gelen bağlantılar hangi sayfa açılırsa açılsın işlenir */}
+      <NeAlayimListener />
       <ThemeProvider value={theme}>
         <Stack
           // Dil değişince ekranlar yeni dille yeniden kurulur

@@ -40,6 +40,13 @@ jobs:
         run: npm test
       - name: Expo projesine bağla
         run: npx eas-cli@27.11.0 init --account "$EXPO_ACCOUNT" --non-interactive --force
+      - name: Kanal (sabit bağlantı için)
+        # Scriptable'ın GENIUS'a döndüğü bağlantı "main" kanalını kullanır (her yayında değişmez).
+        # Kanal zaten varsa oluşturma adımı hata verir; önemli olan main dalına bağlı olması.
+        run: |
+          npx eas-cli@27.11.0 channel:create main --non-interactive || true
+          npx eas-cli@27.11.0 channel:edit main --branch main --non-interactive || true
+          npx eas-cli@27.11.0 channel:view main --non-interactive || true
       - name: Yayınla
         run: |
           npx eas-cli@27.11.0 update --branch main --platform ios --non-interactive \
@@ -48,3 +55,8 @@ jobs:
         run: |
           echo "Expo Go'yu aç, aynı Expo hesabıyla giriş yap: Projects altında GENIUS → main dalındaki son yayın." >> "$GITHUB_STEP_SUMMARY"
           echo "Ya da expo.dev → GENIUS → Updates sayfasındaki QR kodu iPhone kamerasıyla okut." >> "$GITHUB_STEP_SUMMARY"
+          pid=$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")
+          rv=$(node -e "console.log(require('./app.json').expo.version)")
+          if [ -n "$pid" ]; then
+            echo "Sabit bağlantı (hep son yayın): exp://u.expo.dev/$pid?runtime-version=$rv&channel-name=main" >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { createURL } from 'expo-linking';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -59,6 +58,7 @@ import { fetchAnyQuotes } from '@/lib/prices';
 import { bridgeTrade, bridgeUrl } from '@/lib/scriptable-bridge';
 import { loadBridgeEnabled } from '@/lib/storage';
 import type { AssetKind, RawQuote, Transaction, TransactionSide } from '@/lib/types';
+import { appLink } from '@/lib/app-link';
 import { L } from '@/lib/i18n';
 
 const SYMBOL_PATTERN = /^[A-Z0-9.\-_^=]{1,20}$/;
@@ -354,9 +354,7 @@ export default function AddTransactionScreen() {
       const trade = bridgeTrade(candidate, usdTryOn(iso));
       if (trade) {
         loadBridgeEnabled()
-          .then((on) =>
-            on ? Linking.openURL(bridgeUrl(trade, createURL('/'), createURL('scriptable-sync'))) : undefined,
-          )
+          .then((on) => (on ? Linking.openURL(bridgeUrl(trade, appLink('/'), appLink('scriptable-sync'))) : undefined))
           .catch(() =>
             notify(
               L('Scriptable açılamadı', 'Could not open Scriptable'),
