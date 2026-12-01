@@ -17,6 +17,7 @@ import { NeAlayimListener } from '@/components/ne-alayim-sync';
 import { GeniusLogo } from '@/components/genius-logo';
 import { Colors, Font } from '@/constants/theme';
 import { LangProvider, useLang } from '@/context/lang-context';
+import { PrivacyProvider, usePrivacy } from '@/context/privacy-context';
 import { PortfolioProvider } from '@/context/portfolio-context';
 import { L } from '@/lib/i18n';
 // Fiyat alarmı arka plan görevi uygulama açılırken tanımlanmalı
@@ -28,13 +29,16 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   return (
     <LangProvider>
-      <AppLayout />
+      <PrivacyProvider>
+        <AppLayout />
+      </PrivacyProvider>
     </LangProvider>
   );
 }
 
 function AppLayout() {
   const { lang, loaded: langLoaded } = useLang();
+  const { masked, loaded: privacyLoaded } = usePrivacy();
   const scheme = useColorScheme();
   const [fontsLoaded, fontError] = useFonts({
     IBMPlexSans_400Regular,
@@ -45,7 +49,7 @@ function AppLayout() {
     IBMPlexSerif_500Medium,
     IBMPlexSerif_600SemiBold,
   });
-  const ready = (fontsLoaded || fontError != null) && langLoaded;
+  const ready = (fontsLoaded || fontError != null) && langLoaded && privacyLoaded;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -80,8 +84,8 @@ function AppLayout() {
       <NeAlayimListener />
       <ThemeProvider value={theme}>
         <Stack
-          // Dil değişince ekranlar yeni dille yeniden kurulur
-          key={lang}
+          // Dil ya da gizleme değişince ekranlar yeniden kurulur (tutarlar yeni biçimle yazılır)
+          key={`${lang}${masked ? '-gizli' : ''}`}
           screenOptions={{
             headerBackTitle: L('Geri', 'Back'),
             // Başlık saydam olmasın: iOS 26'da içerik başlığın altına girip üstteki öğeler (arama, ilk satırlar)

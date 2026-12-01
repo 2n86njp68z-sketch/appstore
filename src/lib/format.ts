@@ -1,4 +1,5 @@
 import { getLang } from './i18n';
+import { isMasked, MASK } from './privacy';
 import type { AssetKind, DisplayCurrency } from './types';
 
 /** Sayı biçimi: Türkçede binlik ayırıcı ".", ondalık ","; İngilizcede binlik ",", ondalık ".". */
@@ -33,6 +34,8 @@ export function formatMoney(
   opts: { signed?: boolean; decimals?: number } = {},
 ): string {
   if (!Number.isFinite(value)) return '—';
+  // Gizleme modu: tutar yazılmaz
+  if (isMasked()) return `${SYMBOLS[currency]}${MASK}`;
   const decimals = opts.decimals ?? 2;
   const body = formatNumber(Math.abs(value), decimals, decimals);
   const isZero = body.replace(/[^1-9]/g, '') === '';
@@ -63,6 +66,7 @@ export function formatPct(value: number, opts: { signed?: boolean; decimals?: nu
 }
 
 export function formatQuantity(value: number): string {
+  if (isMasked()) return MASK;
   return formatNumber(value, 0, 8);
 }
 

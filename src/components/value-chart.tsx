@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { Font, pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { formatMoney, formatPct } from '@/lib/format';
 import { L, shortDateLabel } from '@/lib/i18n';
+import { isMasked, MASK } from '@/lib/privacy';
 import type { DisplayCurrency } from '@/lib/types';
 import { sliceFrom, type ValueChart } from '@/lib/value-chart';
 
@@ -73,6 +74,7 @@ const dayNum = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 /** Eksen etiketi: "₺412B", "$9,8B", "₺1,2Mn" */
 function compactMoney(v: number, cur: DisplayCurrency): string {
   const sym = cur === 'TRY' ? '₺' : cur === 'USD' ? '$' : '€';
+  if (isMasked()) return `${sym}${MASK}`;
   const a = Math.abs(v);
   const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace('.', L(',', '.')));
   if (a >= 1e6) return `${sym}${fmt(v / 1e6)}${L('Mn', 'M')}`;

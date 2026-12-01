@@ -150,72 +150,81 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
   const sliceById = new Map(slices.map((s) => [s.id, s]));
 
   return (
-    <Pressable
-      ref={viewRef}
-      onPress={(e) => {
-        const { x, y } = localPoint(e, viewRef.current);
-        onTap(hitTest(slices, x, y, cx, cy, r0, r1));
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={L('Portföy dağılım grafiği', 'Portfolio allocation chart')}
-      style={{ width, height }}>
-      <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
-        <Svg width={width} height={height}>
-          {slices.map((s) => {
-            const span = s.end - s.start;
-            const full = span >= TAU - 1e-6;
-            const gap = Math.min(s.expanded ? baseGap + 0.035 * p : baseGap, span * 0.3);
-            let ox = cx;
-            let oy = cy;
-            let outer = r1;
-            if (s.expanded && !full) {
-              const mid = (s.start + s.end) / 2;
-              const push = EXPLODE * p + (s.assetKey === selectedAsset ? SELECT_PUSH : 0);
-              ox += Math.sin(mid) * push;
-              oy -= Math.cos(mid) * push;
-              outer = r1 + GROW * p;
-            }
-            let opacity = 1;
-            if (kind && !s.expanded) opacity = 1 - 0.75 * Math.min(p, 1);
-            else if (selectedAsset && s.expanded && s.assetKey !== selectedAsset) opacity = 0.5;
-            return (
-              <Path
-                key={s.id}
-                d={roundedArcPath(ox, oy, r0, outer, s.start + gap / 2, s.end - gap / 2, CORNER)}
-                fill={s.color}
-                opacity={opacity}
-              />
-            );
-          })}
-        </Svg>
+    <View style={{ width, height }}>
+      <Pressable
+        ref={viewRef}
+        onPress={(e) => {
+          const { x, y } = localPoint(e, viewRef.current);
+          onTap(hitTest(slices, x, y, cx, cy, r0, r1));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={L('Portföy dağılım grafiği', 'Portfolio allocation chart')}
+        style={{ width, height }}>
+        <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
+          <Svg width={width} height={height}>
+            {slices.map((s) => {
+              const span = s.end - s.start;
+              const full = span >= TAU - 1e-6;
+              const gap = Math.min(s.expanded ? baseGap + 0.035 * p : baseGap, span * 0.3);
+              let ox = cx;
+              let oy = cy;
+              let outer = r1;
+              if (s.expanded && !full) {
+                const mid = (s.start + s.end) / 2;
+                const push = EXPLODE * p + (s.assetKey === selectedAsset ? SELECT_PUSH : 0);
+                ox += Math.sin(mid) * push;
+                oy -= Math.cos(mid) * push;
+                outer = r1 + GROW * p;
+              }
+              let opacity = 1;
+              if (kind && !s.expanded) opacity = 1 - 0.75 * Math.min(p, 1);
+              else if (selectedAsset && s.expanded && s.assetKey !== selectedAsset) opacity = 0.5;
+              return (
+                <Path
+                  key={s.id}
+                  d={roundedArcPath(ox, oy, r0, outer, s.start + gap / 2, s.end - gap / 2, CORNER)}
+                  fill={s.color}
+                  opacity={opacity}
+                />
+              );
+            })}
+          </Svg>
+        </View>
+        {labels.map((l) => {
+          const s = sliceById.get(l.id)!;
+          const pos = labelCenter(s, l.width, { ...labelOpts, push: (x) => pushFor(x, p) });
+          const opacity = kind ? (s.expanded ? Math.min(1, p) : 0) : 1;
+          return (
+            <Text
+              key={l.id}
+              numberOfLines={1}
+              style={[
+                styles.label,
+                styles.noTouch,
+                {
+                  left: pos.x - l.width / 2,
+                  top: pos.y - LABEL_HEIGHT / 2,
+                  width: l.width,
+                  color: c.textSecondary,
+                  opacity,
+                },
+              ]}>
+              {l.text}
+            </Text>
+          );
+        })}
+      </Pressable>
+      {/* Orta: halkanın dışında ayrı katman. Ortaya dokunmak halkadaki gibi "orta" sayılır; içindeki düğmeler
+          (ör. tutarları gizle) kendi dokunuşlarını alır. */}
+      <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="box-none">
+        <Pressable
+          onPress={() => onTap({ type: 'center' })}
+          accessible={false}
+          style={{ width: r0 * 1.6, alignItems: 'center' }}>
+          {children}
+        </Pressable>
       </View>
-      {labels.map((l) => {
-        const s = sliceById.get(l.id)!;
-        const pos = labelCenter(s, l.width, { ...labelOpts, push: (x) => pushFor(x, p) });
-        const opacity = kind ? (s.expanded ? Math.min(1, p) : 0) : 1;
-        return (
-          <Text
-            key={l.id}
-            numberOfLines={1}
-            style={[
-              styles.label,
-              styles.noTouch,
-              {
-                left: pos.x - l.width / 2,
-                top: pos.y - LABEL_HEIGHT / 2,
-                width: l.width,
-                color: c.textSecondary,
-                opacity,
-              },
-            ]}>
-            {l.text}
-          </Text>
-        );
-      })}
-      <View style={[StyleSheet.absoluteFill, styles.center, styles.noTouch]}>
-        <View style={{ width: r0 * 1.6, alignItems: 'center' }}>{children}</View>
-      </View>
-    </Pressable>
+    </View>
   );
 }
 

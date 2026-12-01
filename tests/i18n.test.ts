@@ -31,3 +31,18 @@ test('Türkçe biçim değişmez', () => {
   assert.equal(shortDateLabel('2026-11-30'), '30 Kas 2026');
   assert.equal(formatPeriod(400), '1 yıl 1 ay');
 });
+
+test('gizleme modu: tutar ve miktar yazılmaz, yüzde görünür', async () => {
+  const { setMaskedGlobal } = await import('../src/lib/privacy');
+  const { formatQuantity } = await import('../src/lib/format');
+  setMaskedGlobal(true);
+  try {
+    assert.equal(formatMoney(1234.5, 'TRY'), '₺•••••');
+    assert.equal(formatMoney(-50, 'USD', { signed: true }), '$•••••');
+    assert.equal(formatQuantity(150), '•••••');
+    assert.equal(formatPct(12.5), '+%12,50');
+  } finally {
+    setMaskedGlobal(false);
+  }
+  assert.equal(formatMoney(1234.5, 'TRY'), '₺1.234,50');
+});

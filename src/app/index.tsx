@@ -25,6 +25,7 @@ import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { ValueChartCard } from '@/components/value-chart';
 import { Font, pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import { useLang } from '@/context/lang-context';
+import { usePrivacy } from '@/context/privacy-context';
 import { usePortfolio } from '@/context/portfolio-context';
 import { displaySymbol, kindInfo, quantityUnit } from '@/lib/assets';
 import { buildChartData, type ChartAsset, type ChartCategory, type DonutHit } from '@/lib/donut';
@@ -232,7 +233,10 @@ export default function PortfolioScreen() {
                         </Text>
                       </View>
                     )}
-                    {lang !== 'en' && <CurrencySwitch active={cur} />}
+                    <View style={styles.centerControls}>
+                      {lang !== 'en' && <CurrencySwitch active={cur} />}
+                      <MaskToggle />
+                    </View>
                   </DonutChart>
                   {activeKind ? (
                     <Pressable
@@ -420,6 +424,28 @@ function CurrencySwitch({ active }: { active: DisplayCurrency }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/** Halkanın ortasındaki "***" düğmesi: tutarları gizler/gösterir (yüzdeler görünür kalır). */
+function MaskToggle() {
+  const c = useColors();
+  const { masked, toggleMasked } = usePrivacy();
+  return (
+    <Pressable
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+        toggleMasked();
+      }}
+      hitSlop={8}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: masked }}
+      accessibilityLabel={L('Tutarları gizle', 'Hide amounts')}
+      style={({ pressed }) => [styles.switchRow, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
+      <View style={[styles.maskItem, masked && { backgroundColor: c.tint }]}>
+        <Text style={[Type.caption, styles.maskText, { color: masked ? c.tintText : c.textSecondary }]}>***</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -824,11 +850,30 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     marginTop: 4,
   },
+  centerControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
   switchRow: {
     flexDirection: 'row',
     borderRadius: Radius.pill,
     padding: 2,
-    marginTop: 10,
+  },
+  maskItem: {
+    minWidth: 34,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  maskText: {
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 1,
+    marginTop: 3,
   },
   switchItem: {
     width: 28,
