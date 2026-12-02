@@ -250,6 +250,7 @@ npm test             # testleri çalıştır
 npm run typecheck    # tip kontrolü
 npm run lint         # kod denetimi (ESLint)
 npm run format       # kodu biçimlendir
+npm run health       # veri kaynaklarını (Yahoo, CoinGecko, TEFAS, Ziraat, Borsa İstanbul, TCMB, İş Yatırım, web verisi, Grafik) dener, tablo yazar
 ```
 
 ## iPhone'da deneme (Mac gerekmez)

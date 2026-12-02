@@ -53,7 +53,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "node --import tsx --test tests/*.test.ts",
     "format": "prettier --write src tests",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "health": "NODE_USE_ENV_PROXY=1 tsx scripts/health-check.ts"
   },
   "private": true
 }
