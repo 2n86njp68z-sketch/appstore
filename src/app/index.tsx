@@ -69,7 +69,6 @@ export default function PortfolioScreen() {
   } = usePortfolio();
   const [openKind, setOpenKind] = useState<AssetKind>();
   // Dağılım başlığındaki kâr/zarar: bugün ya da toplam (dokununca değişir); satırlar da ona göre
-  const [pnlMode, setPnlMode] = useState<PnlMode>('day');
   // Dağılım listesinde açılmış kategoriler (hisseler satırın altında listelenir)
   const [expanded, setExpanded] = useState<Set<AssetKind>>(new Set());
   const toggleExpanded = (kind: AssetKind) =>
@@ -317,15 +316,7 @@ export default function PortfolioScreen() {
                   <Pressable onPress={closeAll} hitSlop={10} accessibilityRole="button">
                     <Text style={[Type.bodyStrong, { color: c.link }]}>{L('‹ Tüm portföy', '‹ Whole portfolio')}</Text>
                   </Pressable>
-                ) : (
-                  <PnlToggle
-                    mode={pnlMode}
-                    amount={pnlMode === 'day' ? totals.dayChange : (positionPnl(totals)?.amount ?? 0)}
-                    pct={pnlMode === 'day' ? totals.dayChangePct : (positionPnl(totals)?.pct ?? 0)}
-                    currency={cur}
-                    onPress={() => setPnlMode((m) => (m === 'day' ? 'total' : 'day'))}
-                  />
-                )}
+                ) : null}
               </View>
 
               <View>
@@ -357,7 +348,6 @@ export default function PortfolioScreen() {
                                   key={a.key}
                                   asset={a}
                                   currency={cur}
-                                  mode={pnlMode}
                                   highlighted={false}
                                   last={j === cat.assets.length - 1 && i === categories.length - 1}
                                 />
@@ -704,41 +694,6 @@ function LangToggle({ lang, onChange }: { lang: 'tr' | 'en'; onChange: (l: 'tr' 
   );
 }
 
-type PnlMode = 'day' | 'total';
-
-/** Dağılım başlığının sağında kâr/zarar: "Bugün" ya da "Toplam"; dokununca değişir. */
-function PnlToggle({
-  mode,
-  amount,
-  pct,
-  currency,
-  onPress,
-}: {
-  mode: PnlMode;
-  amount: number;
-  pct: number;
-  currency: DisplayCurrency;
-  onPress: () => void;
-}) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityHint={L('Bugün ve toplam kâr/zarar arasında geçer', 'Switches between today and total gain')}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-      <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary }]}>
-        {mode === 'day' ? L('Bugün', 'Today') : L('Toplam', 'Total')}{' '}
-        <Text style={{ color: pnlColor(c, amount), fontFamily: Font.semibold }}>
-          {`${formatMoney(amount, currency, { signed: true, decimals: 0 })} (${formatPct(pct)})`}
-        </Text>
-        {' ⇅'}
-      </Text>
-    </Pressable>
-  );
-}
-
 function CategoryRow({
   category: cat,
   currency,
@@ -774,13 +729,11 @@ function CategoryRow({
 function AssetRow({
   asset: a,
   currency,
-  mode = 'total',
   highlighted,
   last,
 }: {
   asset: ChartAsset;
   currency: DisplayCurrency;
-  mode?: PnlMode;
   highlighted: boolean;
   last: boolean;
 }) {
@@ -789,7 +742,6 @@ function AssetRow({
   const v = h.views[currency];
   const dayBase = v && v.dayChange != null ? v.value - v.dayChange : 0;
   const dayPct = v && v.dayChange != null && dayBase > 0 ? (v.dayChange / dayBase) * 100 : undefined;
-  const showDay = mode === 'day';
   return (
     <Row
       icon={<AssetIcon kind={h.kind} symbol={h.symbol} label={a.label} color={a.color} size={ICON_SIZE} ring />}
@@ -799,8 +751,13 @@ function AssetRow({
       }`}
       pct={formatPct(a.pct, { signed: false, decimals: 1 })}
       value={v ? formatMoney(v.value, currency, { decimals: 0 }) : '—'}
-      change={v ? (showDay ? (dayPct != null ? formatPct(dayPct) : '—') : formatPct(positionPnl(v)!.pct)) : ''}
-      changeColor={pnlColor(c, showDay ? v?.dayChange : positionPnl(v)?.amount)}
+      // Bugünkü kâr/zarar: tutar ve yüzde (ör. +₺130 (+%1,2))
+      change={
+        v && v.dayChange != null
+          ? `${formatMoney(v.dayChange, currency, { signed: true, decimals: 0 })}${dayPct != null ? ` (${formatPct(dayPct, { signed: true, decimals: 1 })})` : ''}`
+          : '—'
+      }
+      changeColor={pnlColor(c, v?.dayChange)}
       last={last}
       highlighted={highlighted}
       onPress={() => router.push({ pathname: '/asset/[key]', params: { key: a.key } })}
