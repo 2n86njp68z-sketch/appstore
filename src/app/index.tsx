@@ -641,28 +641,21 @@ function Row({
 
 type PnlMode = 'day' | 'total';
 
-/** Dağılım başlığının sağı: "Bugün | Toplam"; satırlarda hangi kâr/zararın görüneceğini seçer. */
+/** Dağılım başlığının sağı: "Bugün" ya da "Toplam"; dokununca diğerine geçer, satırlardaki kâr/zarar değişir. */
 function PnlSegment({ mode, onChange }: { mode: PnlMode; onChange: (m: PnlMode) => void }) {
   const c = useColors();
   return (
-    <View style={[styles.langWrap, styles.pnlSegment, { backgroundColor: c.chip }]} accessibilityRole="radiogroup">
-      {(['day', 'total'] as const).map((m) => {
-        const sel = m === mode;
-        return (
-          <Pressable
-            key={m}
-            onPress={() => !sel && onChange(m)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: sel }}
-            hitSlop={6}
-            style={[styles.langBtn, styles.pnlSegmentBtn, sel && { backgroundColor: c.tint }]}>
-            <Text style={[Type.caption, { color: sel ? c.tintText : c.textSecondary, fontFamily: Font.semibold }]}>
-              {m === 'day' ? L('Bugün', 'Today') : L('Toplam', 'Total')}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      onPress={() => onChange(mode === 'day' ? 'total' : 'day')}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityHint={L('Bugün ve toplam kâr/zarar arasında geçer', 'Switches between today and total gain')}
+      style={({ pressed }) => [styles.pnlSegment, { backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 }]}>
+      <Text style={[Type.caption, { color: c.text, fontFamily: Font.semibold }]}>
+        {mode === 'day' ? L('Bugün', 'Today') : L('Toplam', 'Total')}
+        <Text style={{ color: c.textTertiary }}> ⇅</Text>
+      </Text>
+    </Pressable>
   );
 }
 
@@ -975,11 +968,9 @@ const styles = StyleSheet.create({
   },
   pnlSegment: {
     alignSelf: 'center',
-    marginTop: 0,
-    marginBottom: 0,
-  },
-  pnlSegmentBtn: {
+    borderRadius: Radius.pill,
     paddingHorizontal: 12,
+    paddingVertical: 5,
   },
   langWrap: {
     alignSelf: 'flex-end',
