@@ -1,7 +1,7 @@
 # Uygulamanın web sürümünü GitHub Pages'te yayınlar: https://<kullanıcı>.github.io/appstore/
 # Tarayıcı Yahoo, Borsa İstanbul ve TCMB'ye doğrudan erişemediği için fiyatlar burada çekilip
 # hazır JSON dosyaları olarak sitenin yanına konur (scripts/build-web-data.ts) ve gh-pages branch'ine yazılır.
-# Hafta içi saatte bir, hafta sonu günde bir güncellenir. Telefondaki uygulama verileri doğrudan çeker.
+# Hafta içi saatte bir (dongu.yml başlatır; GitHub'ın zamanlayıcısı yedek), hafta sonu günde bir güncellenir. Telefondaki uygulama verileri doğrudan çeker.
 name: Web sürümünü yayınla
 
 on:
@@ -89,3 +89,20 @@ jobs:
           # Tek commit'lik geçmiş: eski sürümler birikmesin
           git push -q -f origin gh-pages
           echo "Yayınlandı: $SITE_URL/"
+      - name: Saatlik döngüyü canlı tut
+        # GitHub'ın zamanlayıcısı bu repoda saatlik işi günde bir kez çalıştırıyor; dongu.yml saat başı
+        # bu iş akışını başlatır. Döngü çalışmıyorsa (ilk kurulum ya da koptuysa) yeniden başlatılır.
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.repository.default_branch }}
+        run: |
+          h=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          API="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/dongu.yml"
+          alive=$(curl -fsS "${h[@]}" "$API/runs?per_page=5" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "${alive:-0}" = "0" ]; then
+            curl -fsS -X POST "${h[@]}" "$API/dispatches" -d "{\"ref\":\"$REF\"}" && echo "Döngü yeniden başlatıldı"
+          else
+            echo "Döngü çalışıyor"
+          fi
