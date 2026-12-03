@@ -42,7 +42,7 @@ import {
 import { notify } from '@/lib/dialog';
 import { L } from '@/lib/i18n';
 import { SHOWN_CURRENCIES } from '@/lib/portfolio';
-import type { AssetKind, DisplayCurrency, Holding, MoneyTotals } from '@/lib/types';
+import type { AssetKind, DisplayCurrency, Holding } from '@/lib/types';
 import { yearToDate } from '@/lib/value-chart';
 import { formatPeriod, XIRR_MIN_DAYS, type XirrResult } from '@/lib/xirr';
 
@@ -71,6 +71,8 @@ export default function PortfolioScreen() {
   // Dağılım başlığındaki kâr/zarar: bugün ya da toplam (dokununca değişir); satırlar da ona göre
   // Dağılım listesinde açılmış kategoriler (hisseler satırın altında listelenir)
   const [expanded, setExpanded] = useState<Set<AssetKind>>(new Set());
+  // Dağılım'da günlük ya da toplam kâr/zarar (başlıktaki Bugün | Toplam ile seçilir)
+  const [pnlMode, setPnlMode] = useState<PnlMode>('day');
   const toggleExpanded = (kind: AssetKind) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -316,7 +318,9 @@ export default function PortfolioScreen() {
                   <Pressable onPress={closeAll} hitSlop={10} accessibilityRole="button">
                     <Text style={[Type.bodyStrong, { color: c.link }]}>{L('‹ Tüm portföy', '‹ Whole portfolio')}</Text>
                   </Pressable>
-                ) : null}
+                ) : (
+                  <PnlSegment mode={pnlMode} onChange={setPnlMode} />
+                )}
               </View>
 
               <View>
@@ -326,6 +330,7 @@ export default function PortfolioScreen() {
                         key={a.key}
                         asset={a}
                         currency={cur}
+                        mode={pnlMode}
                         highlighted={a.key === selected?.key}
                         last={i === openCat.assets.length - 1}
                       />
@@ -337,6 +342,7 @@ export default function PortfolioScreen() {
                           <CategoryRow
                             category={cat}
                             currency={cur}
+                            mode={pnlMode}
                             last={i === categories.length - 1 && !open}
                             open={open}
                             onPress={() => toggleExpanded(cat.kind)}
@@ -348,6 +354,7 @@ export default function PortfolioScreen() {
                                   key={a.key}
                                   asset={a}
                                   currency={cur}
+                                  mode={pnlMode}
                                   highlighted={false}
                                   last={j === cat.assets.length - 1 && i === categories.length - 1}
                                 />
@@ -632,25 +639,54 @@ function Row({
   );
 }
 
-/** Kategori satırının altı: o kategorinin bugünkü ve toplam kâr/zararı (tutar ve yüzde). */
-function CategoryPnl({ totals: t, currency }: { totals: MoneyTotals; currency: DisplayCurrency }) {
+type PnlMode = 'day' | 'total';
+
+/** Dağılım başlığının sağı: "Bugün | Toplam"; satırlarda hangi kâr/zararın görüneceğini seçer. */
+function PnlSegment({ mode, onChange }: { mode: PnlMode; onChange: (m: PnlMode) => void }) {
   const c = useColors();
-  const cell = (label: string, amount: number, pct: number) => (
-    <View style={styles.catPnlCell}>
-      <Text style={[Type.overline, styles.catPnlLabel, { color: c.textTertiary }]}>{trUpper(label)}</Text>
-      <Text
-        style={[Type.caption, styles.tabular, styles.catPnlValue, { color: pnlColor(c, amount) }]}
-        numberOfLines={1}>
-        {formatMoney(amount, currency, { signed: true, decimals: 0 })} ({formatPct(pct, { signed: true, decimals: 1 })})
-      </Text>
-    </View>
-  );
   return (
-    <View style={styles.catPnl}>
-      {cell(L('Bugün', 'Today'), t.dayChange, t.dayChangePct)}
-      {cell(L('Toplam', 'Total'), t.value - t.cost, t.cost > 0 ? ((t.value - t.cost) / t.cost) * 100 : 0)}
+    <View style={[styles.langWrap, styles.pnlSegment, { backgroundColor: c.chip }]} accessibilityRole="radiogroup">
+      {(['day', 'total'] as const).map((m) => {
+        const sel = m === mode;
+        return (
+          <Pressable
+            key={m}
+            onPress={() => !sel && onChange(m)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: sel }}
+            hitSlop={6}
+            style={[styles.langBtn, styles.pnlSegmentBtn, sel && { backgroundColor: c.tint }]}>
+            <Text style={[Type.caption, { color: sel ? c.tintText : c.textSecondary, fontFamily: Font.semibold }]}>
+              {m === 'day' ? L('Bugün', 'Today') : L('Toplam', 'Total')}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
+}
+
+/** Seçili kâr/zarar: "−₺1.448 (−%0,9)" ve rengi için tutar. */
+function pnlText(
+  v: { value: number; cost: number; dayChange?: number } | undefined,
+  mode: PnlMode,
+  currency: DisplayCurrency,
+): { text: string; amount?: number } {
+  if (!v) return { text: '' };
+  if (mode === 'total') {
+    const p = positionPnl(v)!;
+    return {
+      text: `${formatMoney(p.amount, currency, { signed: true, decimals: 0 })} (${formatPct(p.pct, { signed: true, decimals: 1 })})`,
+      amount: p.amount,
+    };
+  }
+  if (v.dayChange == null) return { text: '—' };
+  const base = v.value - v.dayChange;
+  const pct = base > 0 ? (v.dayChange / base) * 100 : undefined;
+  return {
+    text: `${formatMoney(v.dayChange, currency, { signed: true, decimals: 0 })}${pct != null ? ` (${formatPct(pct, { signed: true, decimals: 1 })})` : ''}`,
+    amount: v.dayChange,
+  };
 }
 
 const ICON_SIZE = 40;
@@ -697,18 +733,21 @@ function LangToggle({ lang, onChange }: { lang: 'tr' | 'en'; onChange: (l: 'tr' 
 function CategoryRow({
   category: cat,
   currency,
+  mode,
   last,
   open,
   onPress,
 }: {
   category: ChartCategory;
   currency: DisplayCurrency;
+  mode: PnlMode;
   last: boolean;
   open: boolean;
   onPress: () => void;
 }) {
   const c = useColors();
   const t = cat.totals[currency];
+  const pnl = pnlText(t, mode, currency);
   return (
     <Row
       icon={<CategoryIcon kind={cat.kind} size={ICON_SIZE} />}
@@ -716,12 +755,10 @@ function CategoryRow({
       subtitle={`${cat.assets.length} ${L('varlık', cat.assets.length === 1 ? 'asset' : 'assets')}`}
       pct={formatPct(cat.pct, { signed: false, decimals: 1 })}
       value={t ? formatMoney(t.value, currency, { decimals: 0 }) : '—'}
-      // Günlük ve toplam kâr/zarar satırın altında yazar; sağda yalnız değer
-      change=""
-      changeColor={c.textSecondary}
+      change={pnl.text}
+      changeColor={pnlColor(c, pnl.amount)}
       last={last}
       onPress={onPress}
-      footer={t ? <CategoryPnl totals={t} currency={currency} /> : undefined}
     />
   );
 }
@@ -729,19 +766,20 @@ function CategoryRow({
 function AssetRow({
   asset: a,
   currency,
+  mode,
   highlighted,
   last,
 }: {
   asset: ChartAsset;
   currency: DisplayCurrency;
+  mode: PnlMode;
   highlighted: boolean;
   last: boolean;
 }) {
   const c = useColors();
   const h = a.holding;
   const v = h.views[currency];
-  const dayBase = v && v.dayChange != null ? v.value - v.dayChange : 0;
-  const dayPct = v && v.dayChange != null && dayBase > 0 ? (v.dayChange / dayBase) * 100 : undefined;
+  const pnl = pnlText(v, mode, currency);
   return (
     <Row
       icon={<AssetIcon kind={h.kind} symbol={h.symbol} label={a.label} color={a.color} size={ICON_SIZE} ring />}
@@ -751,13 +789,9 @@ function AssetRow({
       }`}
       pct={formatPct(a.pct, { signed: false, decimals: 1 })}
       value={v ? formatMoney(v.value, currency, { decimals: 0 }) : '—'}
-      // Bugünkü kâr/zarar: tutar ve yüzde (ör. +₺130 (+%1,2))
-      change={
-        v && v.dayChange != null
-          ? `${formatMoney(v.dayChange, currency, { signed: true, decimals: 0 })}${dayPct != null ? ` (${formatPct(dayPct, { signed: true, decimals: 1 })})` : ''}`
-          : '—'
-      }
-      changeColor={pnlColor(c, v?.dayChange)}
+      // Seçili kâr/zarar: tutar ve yüzde (ör. +₺130 (+%1,2))
+      change={pnl.text}
+      changeColor={pnlColor(c, pnl.amount)}
       last={last}
       highlighted={highlighted}
       onPress={() => router.push({ pathname: '/asset/[key]', params: { key: a.key } })}
@@ -938,6 +972,14 @@ const styles = StyleSheet.create({
   pnlValue: {
     fontFamily: Font.serifSemibold,
     fontSize: 17,
+  },
+  pnlSegment: {
+    alignSelf: 'center',
+    marginTop: 0,
+    marginBottom: 0,
+  },
+  pnlSegmentBtn: {
+    paddingHorizontal: 12,
   },
   langWrap: {
     alignSelf: 'flex-end',
