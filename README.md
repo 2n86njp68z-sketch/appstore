@@ -64,7 +64,7 @@ Expo (React Native) ile yazıldı. Geliştirmek ve App Store'a göndermek için 
   - Alarmlar yedeğe girer.
 - **Ana ekran widget'ı (iPhone):** Expo'nun resmi widget modülüyle (expo-widgets, SwiftUI). Üç boyut: küçük (toplam değer, bugün ve toplam kâr/zarar, yıllık getiri, güncellenme saati), orta (yanında en büyük üç varlık ve günlük değişimleri) ve kilit ekranı (değer ve günlük %). Dokununca uygulama açılır.
   - Seçili para biriminde (TL ya da dolar) gösterir. Uygulama fiyatları her yenilediğinde widget hazır metinlerle güncellenir; widget kendisi internete çıkmaz.
-  - Widget, App Group (group.com.portfoytakip.app) ve ayrı bir uzantı (com.portfoytakip.app.widgets) gerektirdiği için Expo Go'da görünmez; EAS ile alınan geliştirme ya da App Store derlemesinde çıkar (Apple Developer hesabı gerekir). Ayar app.json'daki expo-widgets eklentisinde; kod src/widgets/.
+  - Widget, App Group (group.com.geniusportfoliotracker.app) ve ayrı bir uzantı (com.geniusportfoliotracker.app.widgets) gerektirdiği için Expo Go'da görünmez; EAS ile alınan geliştirme ya da App Store derlemesinde çıkar (Apple Developer hesabı gerekir). Ayar app.json'daki expo-widgets eklentisinde; kod src/widgets/.
 - **Yıllık getiri (XIRR):** Her alış, satış ve temettü kendi tarihiyle hesaba girer; bugünkü değer bugünkü akış sayılır. Çıkan oran mevduat faizi gibi yıllık oranlarla kıyaslanabilir.
   - Ana sayfadaki "Yıllık" hücresi portföyün tamamı içindir (satılıp kapanan varlıklar dahil); dokununca açıklaması çıkar. Seçili para biriminde (TL ya da dolar) hesaplanır.
   - Varlık detayında "Para birimine göre" kartında her para birimi için ayrı yazar.
@@ -294,12 +294,12 @@ Uygulama tarafı hazır: gizlilik politikası, yasal uyarı, veri kaynakları, A
    - `EXPO_ASC_KEY_ID`: Key ID
    - `EXPO_ASC_ISSUER_ID`: Issuer ID
    - `EXPO_APPLE_TEAM_ID`: Team ID
-5. (İsteğe bağlı) `app.json`'daki `ios.bundleIdentifier` (`com.portfoytakip.app`) ve widget eklentisindeki `bundleIdentifier` / `groupIdentifier`'ı kendine özel yap; üçü aynı kökten olmalı. Değiştirmezsen bunlarla devam edilir.
+5. (İsteğe bağlı) `app.json`'daki `ios.bundleIdentifier` (`com.geniusportfoliotracker.app`) ve widget eklentisindeki `bundleIdentifier` / `groupIdentifier`'ı kendine özel yap; üçü aynı kökten olmalı. Değiştirmezsen bunlarla devam edilir.
 
 **Derleme:**
 
 6. GitHub → Actions → **iPhone derlemesi** → Run workflow. İlk seferde "TestFlight'a gönder" işaretini kaldır: EAS uygulama kimliğini, sertifikaları, App Group'u ve widget uzantısını Apple'da kendisi oluşturur; derleme ~20–30 dakika sürer.
-7. App Store Connect → Apps → "+" → New App: ad **GENIUS**, dil Türkçe, Bundle ID listeden `com.portfoytakip.app`, SKU: `genius`.
+7. App Store Connect → Apps → "+" → New App: ad **GENIUS**, dil Türkçe, Bundle ID listeden `com.geniusportfoliotracker.app`, SKU: `genius`.
 8. Workflow'u bu kez "TestFlight'a gönder" işaretli çalıştır. Bitince iPhone'a **TestFlight** uygulamasını kur; GENIUS orada çıkar, telefona kurup dene (widget, bildirimler ve arka plan alarmı bu derlemede çalışır).
 9. Her şey yolundaysa App Store Connect'te aşağıdaki alanları doldurup "Add for Review" ile incelemeye gönder. Sonraki sürümlerde yalnız 8. adım yeterli; sürüm numarası kendiliğinden artar.
 

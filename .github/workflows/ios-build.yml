@@ -37,6 +37,8 @@ jobs:
       EXPO_ASC_ISSUER_ID: ${{ secrets.EXPO_ASC_ISSUER_ID }}
       EXPO_APPLE_TEAM_ID: ${{ secrets.EXPO_APPLE_TEAM_ID }}
       EXPO_ACCOUNT: ${{ secrets.EXPO_ACCOUNT }}
+      # Bireysel Apple Developer hesabı (sorulmasın; yanlışlıkla Enterprise seçilmesin)
+      EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
     steps:
       - name: Gerekli bilgiler tamam mı
         env:

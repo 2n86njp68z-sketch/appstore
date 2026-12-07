@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.portfoytakip.app",
+      "bundleIdentifier": "com.geniusportfoliotracker.app",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -51,7 +51,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.portfoytakip.app"
+      "package": "com.geniusportfoliotracker.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -73,8 +73,8 @@
       [
         "expo-widgets",
         {
-          "bundleIdentifier": "com.portfoytakip.app.widgets",
-          "groupIdentifier": "group.com.portfoytakip.app",
+          "bundleIdentifier": "com.geniusportfoliotracker.app.widgets",
+          "groupIdentifier": "group.com.geniusportfoliotracker.app",
           "widgets": [
             {
               "name": "PortfolioWidget",
