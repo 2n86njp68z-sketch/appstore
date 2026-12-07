@@ -22,6 +22,10 @@ on:
         description: "İlk kurulum: Apple sertifikalarını ve profillerini oluştur"
         type: boolean
         default: false
+      submit_latest:
+        description: "Derleme yapma, son derlemeyi TestFlight'a gönder"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-build
@@ -73,7 +77,7 @@ jobs:
         # mode"); soruları expect ile cevaplayarak etkileşimli kurulum yapılır. Apple'a giriş App Store Connect
         # API anahtarıyla olur. Varsayılanlar kabul edilir (yeni dağıtım sertifikası, uygulama ve widget için
         # profil); push bildirimi anahtarı gerekmez (bildirimler yerel).
-        if: ${{ inputs.credentials }}
+        if: ${{ inputs.credentials && !inputs.submit_latest }}
         run: |
           sudo apt-get install -y -qq expect >/dev/null
           cat > "$RUNNER_TEMP/creds.exp" <<'EXP'
@@ -94,8 +98,11 @@ jobs:
           EXP
           env -u CI TERM=xterm-256color expect "$RUNNER_TEMP/creds.exp"
       - name: Derle (Expo bulutunda, ~20-30 dk)
-        if: ${{ !inputs.submit }}
+        if: ${{ !inputs.submit && !inputs.submit_latest }}
         run: npx eas-cli@27.11.0 build --platform ios --profile production --non-interactive
       - name: Derle ve TestFlight'a gönder
-        if: ${{ inputs.submit }}
+        if: ${{ inputs.submit && !inputs.submit_latest }}
         run: npx eas-cli@27.11.0 build --platform ios --profile production --non-interactive --auto-submit
+      - name: Son derlemeyi TestFlight'a gönder
+        if: ${{ inputs.submit_latest }}
+        run: npx eas-cli@27.11.0 submit --platform ios --profile production --latest --non-interactive
