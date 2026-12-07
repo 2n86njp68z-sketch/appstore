@@ -18,6 +18,10 @@ on:
         description: "Derleme bitince TestFlight'a gönder"
         type: boolean
         default: true
+      credentials:
+        description: "İlk kurulum: Apple sertifikalarını ve profillerini oluştur"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-build
@@ -62,6 +66,31 @@ jobs:
           echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc_api_key.p8" >> "$GITHUB_ENV"
       - name: Expo projesine bağla
         run: npx eas-cli@27.11.0 init --account "$EXPO_ACCOUNT" --non-interactive --force
+      - name: Apple sertifikalarını kur (ilk sefer)
+        # EAS ilk sertifika ve profilleri otomatik modda oluşturmuyor ("Run this command again in interactive
+        # mode"); soruları expect ile cevaplayarak etkileşimli kurulum yapılır. Apple'a giriş App Store Connect
+        # API anahtarıyla olur. Varsayılanlar kabul edilir (yeni dağıtım sertifikası, uygulama ve widget için
+        # profil); push bildirimi anahtarı gerekmez (bildirimler yerel).
+        if: ${{ inputs.credentials }}
+        run: |
+          sudo apt-get install -y -qq expect >/dev/null
+          cat > "$RUNNER_TEMP/creds.exp" <<'EXP'
+          set timeout 900
+          log_user 1
+          spawn npx eas-cli@27.11.0 credentials:configure-build --platform ios --profile production
+          expect {
+            -re {[Pp]ush [Nn]otification[^\r\n]*\(Y/n\)} { send "n\r"; exp_continue }
+            -re {\(Y/n\)} { send "\r"; exp_continue }
+            -re {\(y/N\)} { send "\r"; exp_continue }
+            -re {Apple ID:} { puts "\nApple ID soruldu: API anahtarıyla giriş olmadı"; exit 2 }
+            -re {❯} { send "\r"; exp_continue }
+            timeout { puts "\nZaman aşımı"; exit 3 }
+            eof
+          }
+          lassign [wait] pid spawnid oserr code
+          exit $code
+          EXP
+          env -u CI TERM=xterm-256color expect "$RUNNER_TEMP/creds.exp"
       - name: Derle (Expo bulutunda, ~20-30 dk)
         if: ${{ !inputs.submit }}
         run: npx eas-cli@27.11.0 build --platform ios --profile production --non-interactive
