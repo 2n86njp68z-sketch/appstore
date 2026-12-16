@@ -95,6 +95,18 @@ async function previousQuotes(): Promise<Record<string, RawQuote>> {
   }
 }
 
+async function previousBench(): Promise<WebBenchFile | null> {
+  const local = readJson<WebBenchFile>(previousDir && join(previousDir, 'bench.json'));
+  if (local?.series) return local;
+  if (!previousUrl) return null;
+  try {
+    const res = await fetch(previousUrl.replace(/quotes\.json$/, 'bench.json'));
+    return res.ok ? ((await res.json()) as WebBenchFile) : null;
+  } catch {
+    return null;
+  }
+}
+
 function write(name: string, data: unknown) {
   const path = join(outDir, name);
   mkdirSync(join(path, '..'), { recursive: true });
@@ -147,6 +159,17 @@ async function main() {
     series.CPI = await fetchTurkeyCpi(Number(tenYearsAgo.slice(0, 4)));
   } catch (e) {
     console.warn('TÜFE alınamadı', e);
+  }
+  // Bu turda alınamayan seri (kaynak geçici olarak çökmüş olabilir) önceki yayındakiyle korunur
+  const missing = [BIST100_TR_CODE, 'CPI'].filter((k) => !series[k]?.dates?.length);
+  if (missing.length) {
+    const prev = await previousBench();
+    for (const k of missing) {
+      if (prev?.series?.[k]?.dates?.length) {
+        series[k] = prev.series[k];
+        console.warn(`${k}: önceki yayındaki seri korundu`);
+      }
+    }
   }
   write('bench.json', { generatedAt: started, series } satisfies WebBenchFile);
 
