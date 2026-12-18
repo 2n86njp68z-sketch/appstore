@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
@@ -108,7 +108,16 @@ function rangeDays(range: RangeKey, last: string): number | null {
   }
 }
 
-export function ValueChartCard({ chart, currency }: { chart: ValueChart; currency: DisplayCurrency }) {
+export function ValueChartCard({
+  chart,
+  currency,
+  aside,
+}: {
+  chart: ValueChart;
+  currency: DisplayCurrency;
+  /** Değerin sağında, kartın sağ üstünde gösterilecek kutu (ör. yıllık getiri). */
+  aside?: ReactNode;
+}) {
   const c = useColors();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = SERIES_COLORS[scheme];
@@ -216,14 +225,19 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
         </View>
       </View>
 
-      <Text style={[Type.title, styles.tabular, { color: c.text, marginTop: 6 }]}>{fmt(v)}</Text>
-      <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12.5 }]}>
-        {shortDate(dates[idx])} · {L('Kâr/zarar', 'P/L')}{' '}
-        <Text style={{ color: pnlColor(c, profit) }}>
-          {formatMoney(profit, currency, { signed: true, decimals: 0 })}
-          {inv > 0 ? ` (${formatPct((profit / inv) * 100, { signed: true, decimals: 1 })})` : ''}
-        </Text>
-      </Text>
+      <View style={styles.valueRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[Type.title, styles.tabular, { color: c.text, marginTop: 6 }]}>{fmt(v)}</Text>
+          <Text style={[Type.subhead, styles.tabular, { color: c.textSecondary, fontSize: 12.5 }]}>
+            {shortDate(dates[idx])} · {L('Kâr/zarar', 'P/L')}{' '}
+            <Text style={{ color: pnlColor(c, profit) }}>
+              {formatMoney(profit, currency, { signed: true, decimals: 0 })}
+              {inv > 0 ? ` (${formatPct((profit / inv) * 100, { signed: true, decimals: 1 })})` : ''}
+            </Text>
+          </Text>
+        </View>
+        {aside}
+      </View>
 
       <View
         style={{ height: H, marginTop: 8 }}
@@ -356,6 +370,7 @@ export function ValueChartCard({ chart, currency }: { chart: ValueChart; currenc
 const styles = StyleSheet.create({
   card: { borderRadius: Radius.lg, padding: 16, marginTop: 14 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  valueRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   ranges: { flexDirection: 'row', gap: 2 },
   range: { borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
   tabular: { fontVariant: ['tabular-nums'] },

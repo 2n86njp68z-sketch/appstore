@@ -248,8 +248,6 @@ export default function AssetScreen() {
           <AssetAlerts kind={h.kind} symbol={h.symbol} price={h.priceMissing ? undefined : h.price} />
         )}
 
-        <CorporateEvents holding={h} />
-
         <View style={styles.actions}>
           <View style={{ flex: 1 }}>
             <PrimaryButton label={L('Alış ekle', 'Add buy')} color={c.buy} onPress={() => addMore('buy')} />
@@ -275,28 +273,40 @@ export default function AssetScreen() {
           {L('İşlemler', 'Transactions')}
         </SectionTitle>
         <Card style={styles.listCard}>
-          {[...h.transactions].reverse().map((t, i, arr) => (
-            <TransactionRow
-              key={t.id}
-              tx={t}
-              onPress={() => router.push({ pathname: '/add', params: { edit: t.id } })}
-              portfolio={portfolioName(t)}
-              currency={h.currency}
-              kind={h.kind}
-              last={i === arr.length - 1}
-              onDelete={() =>
-                confirm(
-                  L('İşlemi sil', 'Delete transaction'),
-                  L(
-                    `${formatTrDate(t.date)} tarihli işlem silinsin mi?`,
-                    `Delete the transaction on ${formatTrDate(t.date)}?`,
-                  ),
-                  () => deleteTransaction(t.id),
-                )
-              }
-            />
-          ))}
+          {historyRows(h).map((r, i, arr) =>
+            r.type === 'tx' ? (
+              <TransactionRow
+                key={r.tx.id}
+                tx={r.tx}
+                onPress={() => router.push({ pathname: '/add', params: { edit: r.tx.id } })}
+                portfolio={portfolioName(r.tx)}
+                currency={h.currency}
+                kind={h.kind}
+                last={i === arr.length - 1}
+                onDelete={() =>
+                  confirm(
+                    L('İşlemi sil', 'Delete transaction'),
+                    L(
+                      `${formatTrDate(r.tx.date)} tarihli işlem silinsin mi?`,
+                      `Delete the transaction on ${formatTrDate(r.tx.date)}?`,
+                    ),
+                    () => deleteTransaction(r.tx.id),
+                  )
+                }
+              />
+            ) : (
+              <EventRow key={`${r.type}-${r.date}-${i}`} row={r} currency={h.currency} last={i === arr.length - 1} />
+            ),
+          )}
         </Card>
+        {h.dividendEvents.length > 0 && (
+          <Text style={[styles.note, { color: c.textSecondary }]}>
+            {L(
+              'Temettüler, hisse elindeyken yattığı tarihte kendiliğinden eklenir; tutarlar vergi kesintisi sonrası nettir.',
+              'Dividends are added automatically on the date they were paid while you held the shares; amounts are net of withholding tax.',
+            )}
+          </Text>
+        )}
       </ScrollView>
     </>
   );
@@ -308,58 +318,77 @@ const CURRENCY_NAMES = (): Record<DisplayCurrency, string> => ({
   EUR: L('Euro bazında', 'In EUR'),
 });
 
-/** Elde tutulurken alınan temettüler ve bedelsiz/bölünmeler, yeniden eskiye. */
-function CorporateEvents({ holding: h }: { holding: Holding }) {
+type HistoryRow =
+  | { type: 'tx'; date: string; tx: Transaction }
+  | { type: 'dividend'; date: string; perShare: number; quantity: number; amount: number }
+  | { type: 'split'; date: string; split: number; before: number; after: number };
+
+/**
+ * İşlem geçmişi: alış/satışlar, elde tutulurken yatan temettüler ve
+ * bedelsiz/bölünmeler, yeniden eskiye. Aynı gündeki işlemler girildiği
+ * sıranın tersiyle, temettü/bedelsiz o günün işlemlerinin üstünde durur.
+ */
+function historyRows(h: Holding): HistoryRow[] {
+  const rows: (HistoryRow & { order: number })[] = [
+    ...h.transactions.map((tx, i) => ({ type: 'tx' as const, date: tx.date, tx, order: i })),
+    ...h.dividendEvents.map((d) => ({ type: 'dividend' as const, ...d, order: Infinity })),
+    ...h.splitEvents.map((sp) => ({ type: 'split' as const, ...sp, order: Infinity })),
+  ];
+  return rows.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.order - a.order));
+}
+
+/** Pay başına temettü için 2–4 ondalık: 3,66 → 3,66; 3,188 → 3,188. */
+function perShareDecimals(x: number): number {
+  const frac = String(Number(x.toFixed(4))).split('.')[1] ?? '';
+  return Math.min(4, Math.max(2, frac.length));
+}
+
+/** Temettü ya da bedelsiz satırı; otomatik hesaplandığı için düzenlenemez/silinemez. */
+function EventRow({
+  row,
+  currency,
+  last,
+}: {
+  row: Exclude<HistoryRow, { type: 'tx' }>;
+  currency: Currency;
+  last: boolean;
+}) {
   const c = useColors();
-  const rows = [
-    ...h.dividendEvents.map((d) => ({
-      date: d.date,
-      title: L('Temettü', 'Dividend'),
-      detail: `${formatQuantity(d.quantity)} ${L('pay', 'shares')} × ${formatMoney(d.perShare, h.currency, { decimals: 4 })} (net)`,
-      value: formatMoney(d.amount, h.currency, { signed: true }),
-      color: c.positive,
-    })),
-    ...h.splitEvents.map((s) => ({
-      date: s.date,
-      title:
-        s.split > 1
-          ? L(
-              `Bedelsiz / bölünme %${formatNumber((s.split - 1) * 100, 0, 2)}`,
-              `Bonus issue / split ${formatNumber((s.split - 1) * 100, 0, 2)}%`,
-            )
-          : L('Birleşme', 'Reverse split'),
-      detail: `${formatQuantity(s.before)} → ${formatQuantity(s.after)} ${L('pay', 'shares')}`,
-      value: `×${formatNumber(s.split, 0, 4)}`,
-      color: c.text,
-    })),
-  ].sort((a, b) => (a.date < b.date ? 1 : -1));
-  if (rows.length === 0) return null;
+  const div = row.type === 'dividend';
+  const title = div
+    ? `${formatQuantity(row.quantity)} × ${formatMoney(row.perShare, currency, { decimals: perShareDecimals(row.perShare) })}`
+    : row.split > 1
+      ? L(
+          `Bedelsiz / bölünme %${formatNumber((row.split - 1) * 100, 0, 2)}`,
+          `Bonus issue / split ${formatNumber((row.split - 1) * 100, 0, 2)}%`,
+        )
+      : L('Birleşme', 'Reverse split');
+  const sub = div
+    ? L('Temettü (net)', 'Dividend (net)')
+    : `${formatQuantity(row.before)} → ${formatQuantity(row.after)} ${L('pay', 'shares')}`;
   return (
-    <>
-      <SectionTitle>{L('Temettü ve bedelsiz', 'Dividends and splits')}</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {rows.map((r, i) => (
-          <View
-            key={`${r.date}-${r.title}`}
-            style={[
-              styles.fxRow,
-              i < rows.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
-            ]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.txMain, { color: c.text }]}>{r.title}</Text>
-              <Text style={[styles.txSub, { color: c.textSecondary }]}>
-                {formatTrDate(r.date)} · {r.detail}
-              </Text>
-            </View>
-            <Text style={[styles.txTotal, { color: r.color }]}>{r.value}</Text>
-          </View>
-        ))}
-      </Card>
-    </>
+    <View
+      accessible
+      accessibilityLabel={`${div ? L('Temettü', 'Dividend') : title} ${formatTrDate(row.date)}`}
+      style={[styles.txRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
+      <View style={[styles.txBadge, { backgroundColor: div ? c.positiveSoft : c.chip }]}>
+        <Text style={[styles.txBadgeText, { color: div ? c.positive : c.textSecondary }]}>
+          {div ? L('TMT', 'DIV') : L('BDL', 'SPL')}
+        </Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.txMain, { color: c.text }]}>{title}</Text>
+        <Text style={[styles.txSub, { color: c.textSecondary }]}>
+          {formatTrDate(row.date)} · {sub}
+        </Text>
+      </View>
+      <Text style={[styles.txTotal, { color: div ? c.positive : c.text }]}>
+        {div ? formatMoney(row.amount, currency, { signed: true }) : `×${formatNumber(row.split, 0, 4)}`}
+      </Text>
+    </View>
   );
 }
 
-/** Varlığın TL, dolar ve euro bazında değeri ve kâr/zararı (alış günlerindeki kurla). */
 function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
   const c = useColors();
   const rows = DISPLAY_CURRENCIES.filter((cur) => cur !== 'EUR' && (!isEn() || cur === 'USD') && h.views[cur]);

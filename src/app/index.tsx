@@ -279,8 +279,6 @@ export default function PortfolioScreen() {
                   pct={formatPct(positionPnl(totals)!.pct)}
                   tone={positionPnl(totals)!.amount}
                 />
-                <View style={[styles.pnlDivider, { backgroundColor: c.border }]} />
-                <YearlyCell result={totals.xirr} ytd={yearToDate(valueChart, todayIso())} cur={cur} />
               </View>
 
               {!openCat && (
@@ -380,7 +378,11 @@ export default function PortfolioScreen() {
               {!openCat && <BenchmarkCard results={benchmarks} />}
 
               {!openCat && valueChart && valueChart.dates.length > 1 && (
-                <ValueChartCard chart={valueChart} currency={cur} />
+                <ValueChartCard
+                  chart={valueChart}
+                  currency={cur}
+                  aside={<YearlyCell result={totals.xirr} ytd={yearToDate(valueChart, todayIso())} cur={cur} />}
+                />
               )}
 
               {closed.length > 0 && !openCat && (
@@ -548,7 +550,7 @@ function YearlyCell({
           ? L('Bu yılın getirisi; dokununca XIRR', 'Return this year; tap for XIRR')
           : L('Yıllık getiri (XIRR); dokununca bu yıl', 'Annual return (XIRR); tap for this year')
       }
-      style={({ pressed }) => [styles.pnlCell, styles.yearCell, { opacity: pressed ? 0.6 : 1 }]}>
+      style={({ pressed }) => [styles.yearBox, { backgroundColor: c.chip, opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.pnlLine}>
         <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>
           {mode === 'ytd' ? L('BU YIL', 'THIS YEAR') : 'XIRR'}
@@ -948,8 +950,13 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 3,
   },
-  yearCell: {
-    flex: 0.62,
+  yearBox: {
+    gap: 2,
+    minWidth: 92,
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.md,
   },
   pnlDivider: {
     width: StyleSheet.hairlineWidth,
