@@ -1,58 +1,54 @@
 # Genius: Portfolio Tracker · App Store bilgileri
 
-App Store Connect → **Genius: Portfolio Tracker** → solda **iOS App → 1.0 Prepare for Submission** sayfasındaki alanlar.
+App Store Connect → **Genius: Portfolio Tracker** → solda **iOS App** yanındaki **+** ile açılan **1.0.1 Prepare for Submission** sayfasındaki alanlar.
 Kopyala-yapıştır için hazır. Ekran görüntüleri: `store/ekran-goruntuleri/` (1206×2622, "iPhone with Dynamic Island (medium display)" kutusu).
 
 ---
 
-## Sürüm sayfası (1.0)
+## Sürüm sayfası (1.0.1)
+
+**What's New in This Version (Bu sürümdeki yenilikler)**
+
+```
+• Yatan temettüler artık hisse sayfasındaki işlem geçmişinde görünüyor.
+• Yıllık getiri kutusu portföy değeri grafiğinin yanına taşındı.
+• Bugün ve Toplam kâr/zararın neyi gösterdiğini anlatan küçük bir not eklendi.
+```
 
 **Promotional Text (Tanıtım metni, en çok 170 karakter)**
 
 ```
-Borsa İstanbul, ABD hisseleri, TEFAS ve BES fonları, altın, kripto ve eurobondlar tek yerde. Temettü dahil gerçek getirin, BIST 100 ve S&P 500 ile karşılaştırma.
+Temettüler artık işlem geçmişinde. Hisse, fon, altın ve kriptonu tek listede takip et, temettüler dahil gerçek getirini gör.
 ```
 
 **Description (Açıklama)**
 
 ```
-GENIUS, bütün yatırımlarını tek ekranda takip etmen için tasarlanmış sade bir portföy uygulaması. Hesap açmak yok, reklam yok; verilerin yalnızca senin telefonunda.
+Hisse, fon, altın, kripto… Hepsini tek listede görmek ve gerçekte ne kazandığını bilmek için GENIUS.
 
-TÜM VARLIKLARIN TEK YERDE
-• Borsa İstanbul hisseleri ve BIST endeksleri
-• NYSE ve NASDAQ hisseleri, ABD ETF'leri
-• TEFAS yatırım fonları ve BES emeklilik fonları
-• Altın, gümüş, platin, paladyum ve petrol (TL ya da dolar bazında)
-• Kripto paralar
-• T.C. Hazine eurobondları
-• Türk lirası, dolar ve euro nakit
+Alışlarını ve satışlarını girmen yeterli. Bugünkü değeri, kâr/zararı, aldığın temettüleri ve bedelsizleri uygulama hesaplıyor. Hesap açman gerekmiyor, reklam yok, bilgilerin telefonundan çıkmıyor.
+
+NELERİ TAKİP EDEBİLİRSİN
+Borsa İstanbul ve ABD hisseleri, ABD ETF'leri, TEFAS ve BES fonları, altın, gümüş ve diğer madenler, kripto paralar, eurobondlar, TL, dolar ve euro nakit.
 
 GERÇEK GETİRİN
-• Bugünkü ve toplam kâr/zarar, hisse hisse ve kategori kategori
-• Temettüler ve bedelsiz sermaye artırımları otomatik hesaplanır
-• Dolar bazında kâr/zarar: her alış kendi günündeki kurla
-• Bu yılın getirisi ve tüm dönemin yıllık getirisi (XIRR)
-• Portföy değeri grafiği: 1 ay, 3 ay, yılbaşından beri, 1 yıl ve tümü
+Aracı kurum uygulamaları genelde sadece elindeki lotların fiyat farkını gösterir. GENIUS buna yatan temettüleri ve satışlardan ettiğin kârı da ekliyor. Temettüler yattığı gün hisse sayfasındaki işlem geçmişine kendiliğinden düşüyor.
 
-KARŞILAŞTIR
-• Aynı paraları aynı günlerde BIST 100 getiri endeksine, S&P 500'e (temettüler dahil) ve altına yatırsaydın ne olurdu?
-• Enflasyonu (TÜFE) geçebildin mi?
-• Portföyünün bugünkü ağırlıklarıyla geçmiş 5 yıllık performansı
+Bu yılki getirini ve baştan bugüne yıllık getirini (XIRR) görebilirsin. İstersen her şeyi dolar bazında da takip edebilirsin; her alış kendi günündeki kurla hesaplanıyor.
 
-AKILLI ARAÇLAR
-• "Ne alayım?": hedef oranlarına göre nakit ekle, dengele ya da nakit çek önerileri
-• Fiyat alarmları: fiyat belirlediğin seviyeye gelince bildirim
+KIYASLA
+Aynı parayı aynı günlerde BIST 100'e, S&P 500'e ya da altına koysaydın ne olurdu? Enflasyonun önünde misin, gerisinde mi? Portföy değeri grafiğinde hepsini yan yana görebilirsin.
+
+KÜÇÜK AMA İŞE YARAYAN ŞEYLER
+• "Ne alayım?": hedef oranlarını belirle, elindeki parayı nereye koyacağını söylesin
+• Fiyat alarmları
 • Ana ekran ve kilit ekranı widget'ı
 • Birden fazla portföy (uzun vade, BES, çocuk hesabı…)
-• Tek dokunuşla tutarları gizleme
-• Yedekleme: dosyaya dışa aktar, istediğin zaman geri yükle
-• Türkçe ve İngilizce; İngilizce sürüm tamamen dolar bazlı
-• Gündüz ve gece teması
+• Tutarları tek dokunuşla gizleme
+• Yedekleme ve geri yükleme
+• Türkçe ve İngilizce, gece teması
 
-GİZLİLİK
-GENIUS kişisel veri toplamaz. Hesap, analitik, reklam ya da izleme yoktur. İşlemlerin yalnızca cihazında saklanır; fiyatlar herkese açık kaynaklardan (Yahoo Finance, CoinGecko, TEFAS, Borsa İstanbul, TCMB) çekilir.
-
-GENIUS bir takip aracıdır; yatırım tavsiyesi vermez ve alım-satım yaptırmaz. Fiyatlar gecikmeli olabilir.
+GENIUS bir takip uygulaması; alım satım yapmaz, yatırım tavsiyesi vermez. Fiyatlar gecikmeli olabilir.
 ```
 
 **Keywords (Anahtar kelimeler, en çok 100 karakter, virgülle ve boşluksuz)**
@@ -73,9 +69,9 @@ https://2n86njp68z-sketch.github.io/appstore/support.html
 https://2n86njp68z-sketch.github.io/appstore/
 ```
 
-**Version:** `1.0.0` (derlemeden gelir) · **Copyright:** `2026 <adın soyadın>`
+**Version:** `1.0.1` (derlemeden gelir) · **Copyright:** `2026 <adın soyadın>`
 
-**Build:** "Add Build" → **1.0.0 (2)**
+**Build:** "Add Build" → **1.0.1 (4)**
 
 **App Review Information**
 - Sign-in required: **kapalı** (giriş yok)
