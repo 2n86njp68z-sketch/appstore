@@ -72,6 +72,19 @@ jobs:
           echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc_api_key.p8" >> "$GITHUB_ENV"
       - name: Expo projesine bağla
         run: npx eas-cli@27.11.0 init --account "$EXPO_ACCOUNT" --non-interactive --force
+      - name: Anlık güncelleme adresi (EAS Update)
+        # App Store sürümü, eas.json'daki "production" kanalından anlık güncelleme alır. Adres proje
+        # kimliğine bağlı; kimlik "eas init" ile bu çalışmada app.json'a yazıldığı için burada eklenir.
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            const id = app.expo.extra?.eas?.projectId;
+            if (!id) { console.error("projectId yok"); process.exit(1); }
+            app.expo.updates = { ...(app.expo.updates || {}), url: "https://u.expo.dev/" + id };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+            console.log(app.expo.updates.url, "runtime", app.expo.version);
+          '
       - name: Apple sertifikalarını kur (ilk sefer)
         # EAS ilk sertifika ve profilleri otomatik modda oluşturmuyor ("Run this command again in interactive
         # mode"); soruları expect ile cevaplayarak etkileşimli kurulum yapılır. Apple'a giriş App Store Connect

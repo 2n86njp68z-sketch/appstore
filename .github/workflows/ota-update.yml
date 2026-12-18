@@ -1,0 +1,70 @@
+# App Store'daki GENIUS'a Apple incelemesi beklemeden anlık güncelleme gönderir (EAS Update,
+# "production" kanalı). Yalnız JavaScript tarafındaki değişiklikler (ekranlar, hesaplar, metinler)
+# böyle gider; yeni yerel modül, izin, simge ya da app.json'daki yerel ayar değişikliği yeni
+# derleme ister. Güncelleme yalnız aynı sürüm numaralı (app.json "version") derlemelere ulaşır.
+# Elle başlatılır: GitHub → Actions → "Anlık güncelleme (App Store)" → Run workflow.
+#
+# Gereken GitHub secret'ları: EXPO_TOKEN, EXPO_ACCOUNT
+name: Anlık güncelleme (App Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Güncelleme notu (boşsa son commit başlığı)"
+        type: string
+        default: ""
+
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_ACCOUNT: ${{ secrets.EXPO_ACCOUNT }}
+    steps:
+      - name: Gerekli bilgiler tamam mı
+        run: |
+          missing=""
+          for v in EXPO_TOKEN EXPO_ACCOUNT; do [ -z "${!v}" ] && missing="$missing $v"; done
+          if [ -n "$missing" ]; then
+            echo "::error::Eksik GitHub secret:$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Testler
+        run: npm test
+      - name: Tip kontrolü
+        run: npx tsc --noEmit -p .
+      - name: Expo projesine bağla
+        run: npx eas-cli@27.11.0 init --account "$EXPO_ACCOUNT" --non-interactive --force
+      - name: Anlık güncelleme adresi
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            const id = app.expo.extra?.eas?.projectId;
+            if (!id) { console.error("projectId yok"); process.exit(1); }
+            app.expo.updates = { ...(app.expo.updates || {}), url: "https://u.expo.dev/" + id };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+            console.log(app.expo.updates.url, "runtime", app.expo.version);
+          '
+      - name: Yayınla (production kanalı)
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          msg="${MESSAGE:-$(git log -1 --pretty=%s)}"
+          npx eas-cli@27.11.0 update --channel production --platform ios --non-interactive --message "$msg"
+      - name: Özet
+        run: |
+          rv=$(node -e "console.log(require('./app.json').expo.version)")
+          echo "Güncelleme production kanalına gönderildi (sürüm $rv). Telefonda uygulama açılırken iner, bir sonraki açılışta devreye girer." >> "$GITHUB_STEP_SUMMARY"

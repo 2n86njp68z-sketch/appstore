@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { NeAlayimListener } from '@/components/ne-alayim-sync';
+import { OtaUpdates } from '@/components/ota-updates';
 import { GeniusLogo } from '@/components/genius-logo';
 import { Colors, Font } from '@/constants/theme';
 import { LangProvider, useLang } from '@/context/lang-context';
@@ -82,6 +83,7 @@ function AppLayout() {
     <PortfolioProvider>
       {/* Ne Alayım'dan gelen bağlantılar hangi sayfa açılırsa açılsın işlenir */}
       <NeAlayimListener />
+      <OtaUpdates />
       <ThemeProvider value={theme}>
         <Stack
           // Dil ya da gizleme değişince ekranlar yeniden kurulur (tutarlar yeni biçimle yazılır)
