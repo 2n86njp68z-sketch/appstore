@@ -279,6 +279,7 @@ export default function PortfolioScreen() {
                   pct={formatPct(positionPnl(totals)!.pct)}
                   tone={positionPnl(totals)!.amount}
                 />
+                <PriceOnlyInfo />
               </View>
 
               {!openCat && (
@@ -493,6 +494,37 @@ function PnlCell({ label, value, pct, tone }: { label: string; value: string; pc
         {value}
       </Text>
     </View>
+  );
+}
+
+/** Bugün/Toplam K/Z'nin yalnız fiyat değişimi olduğunu anlatan (i) düğmesi. */
+function PriceOnlyInfo() {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={() =>
+        notify(
+          L('Bugün ve Toplam', 'Today and Total'),
+          L(
+            'Buradaki rakamlar yalnız fiyat değişimine göredir (fiyat endeksi gibi); asıl getirin değildir. Aracı kurumlardaki gibi sadece eldeki lotların alış fiyatına göre farkını gösterir. Alınan temettüler ve satışlardan gerçekleşen kâr bu rakamlara dahil değildir.\n\nTemettüler dahil asıl getirin için aşağıdaki portföy değeri grafiğine ve sağ üstündeki yıllık getiri (BU YIL / XIRR) kutusuna bak.',
+            'These figures reflect price changes only (like a price index); they are not your actual return. As at brokers, they show the gain on the shares you hold versus their cost. Dividends received and realized gains from sales are not included.\n\nFor your actual return including dividends, see the portfolio value chart below and the annual return box (THIS YEAR / XIRR) at its top right.',
+          ),
+        )
+      }
+      hitSlop={14}
+      accessibilityRole="button"
+      accessibilityLabel={L('Bu rakamlar hakkında', 'About these figures')}
+      style={({ pressed }) => [styles.pnlInfo, { opacity: pressed ? 0.5 : 1 }]}>
+      <Svg width={16} height={16} viewBox="0 0 24 24">
+        <Path
+          d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01"
+          stroke={c.textTertiary}
+          strokeWidth={2.2}
+          fill="none"
+          strokeLinecap="round"
+        />
+      </Svg>
+    </Pressable>
   );
 }
 
@@ -957,6 +989,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.md,
+  },
+  pnlInfo: {
+    alignSelf: 'center',
+    marginLeft: 12,
   },
   pnlDivider: {
     width: StyleSheet.hairlineWidth,
