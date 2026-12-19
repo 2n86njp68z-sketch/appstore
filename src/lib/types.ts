@@ -119,6 +119,8 @@ export interface MoneyView {
   flows: CashFlow[];
   /** Yıllık getiri (XIRR); dönem kısaysa yok. */
   xirr?: XirrResult;
+  /** Dönem getirisi (yıllığa çevrilmemiş, satılan lotlar dahil); hesaplanamıyorsa yok. */
+  period?: XirrResult;
 }
 
 /** Bedelsiz/bölünme ve nakit temettü; tarih hak kullanım (ex) günü "YYYY-AA-GG". */

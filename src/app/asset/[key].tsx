@@ -413,7 +413,7 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
                 </Text>
                 {v.xirr && (
                   <Text style={[styles.fxSub, { color: c.textSecondary }]}>
-                    {L('Yıllık', 'Annualized')}{' '}
+                    {v.xirr.days < 365 ? L('Yıllığa çevrilmiş', 'Annualized') : L('Yıllık', 'Annualized')}{' '}
                     <Text style={{ color: pnlColor(c, v.xirr.rate) }}>
                       {formatPct(v.xirr.rate * 100, { signed: true, decimals: 1 })}
                     </Text>
@@ -424,7 +424,10 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
                 <Text style={[styles.fxPnl, { color: pnlColor(c, v.pnl) }]}>
                   {formatMoney(v.pnl, cur, { signed: true })}
                 </Text>
-                <Text style={[styles.fxSub, { color: pnlColor(c, v.pnl) }]}>{formatPct(v.pnlPct)}</Text>
+                <Text style={[styles.fxSub, { color: pnlColor(c, v.pnl) }]}>
+                  {formatPct(v.period ? v.period.rate * 100 : v.pnlPct)}
+                  {v.period ? L(' getiri', ' return') : ''}
+                </Text>
               </View>
             </View>
           );
@@ -432,13 +435,13 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
       </Card>
       <Text style={[styles.note, { color: c.textSecondary }]}>
         {L(
-          'Dolar bazında kâr/zarar, her alışın kendi tarihindeki kurla hesaplanır.',
-          'Dollar P/L uses the exchange rate on the date of each buy.',
+          'Tutarlara satışlardan gerçekleşen kâr ve alınan temettüler dahildir; dolar bazında her işlem kendi tarihindeki kurla hesaplanır. Getiri yüzdesi, kârın yatırdığın paraya oranıdır: her alışın parası hissede kaldığı süre kadar sayılır, satıp kâr aldığın lotlar da hesapta.',
+          'Amounts include realized gains and dividends; in dollars every trade uses the exchange rate on its own date. The return percentage is the profit relative to the money you put in, counting each buy for as long as it stayed invested, sold lots included.',
         )}
         {h.views.TRY?.xirr
           ? L(
-              ` Yıllık getiri (XIRR) alış, satış ve temettülerin tarihlerine göre yıllık bileşik orandır (${formatPeriod(h.views.TRY.xirr.days)}).`,
-              ` Annualized return (XIRR) is the compound yearly rate based on the dates of buys, sales and dividends (${formatPeriod(h.views.TRY.xirr.days)}).`,
+              ` Yıllık getiri (XIRR) alış, satış ve temettülerin tarihlerine göre yıllık bileşik orandır (${formatPeriod(h.views.TRY.xirr.days)}).${h.views.TRY.xirr.days < 365 ? ' Süre 1 yıldan kısa olduğu için yıllığa çevrilmiş hâli şişkin görünebilir; kıyaslarken getiri yüzdesine bak.' : ''}`,
+              ` Annualized return (XIRR) is the compound yearly rate based on the dates of buys, sales and dividends (${formatPeriod(h.views.TRY.xirr.days)}).${h.views.TRY.xirr.days < 365 ? ' The period is shorter than a year, so the annualized figure can look inflated; use the return percentage to compare.' : ''}`,
             )
           : ''}
       </Text>

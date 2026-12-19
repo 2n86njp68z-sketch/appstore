@@ -32,7 +32,7 @@ import type {
   RawQuote,
   Transaction,
 } from './types';
-import { type CashFlow, xirr } from './xirr';
+import { type CashFlow, periodReturn, xirr } from './xirr';
 
 const EPSILON = 1e-9;
 export const DISPLAY_CURRENCIES: DisplayCurrency[] = ['TRY', 'USD', 'EUR'];
@@ -323,6 +323,7 @@ export function computeHoldings(
           flows.push({ date: d.date, amount: conv });
         }
       }
+      const period = periodReturn(flows, pos.quantity > 0 ? value : 0, today);
       if (pos.quantity > 0) flows.push({ date: today, amount: value });
       // Toplam kâr/zarar: eldekinin kârı + satışlardan gerçekleşen kâr + alınan temettüler
       const pnl = value - ledger.cost + ledger.realized + dividends;
@@ -336,6 +337,7 @@ export function computeHoldings(
         dayChange: viewDayChange,
         flows,
         xirr: xirr(flows),
+        period,
       } satisfies MoneyView;
     }
 

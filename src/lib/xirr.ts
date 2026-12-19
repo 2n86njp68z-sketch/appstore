@@ -77,6 +77,30 @@ export function xirr(flows: CashFlow[], minDays = XIRR_MIN_DAYS): XirrResult | u
   return { rate: (lo + hi) / 2, days };
 }
 
+/**
+ * Dönem getirisi (değiştirilmiş Dietz): toplam kâr / ortalama yatırılı para. Her alış (ve satış)
+ * tutarı, dönemin ne kadarında içeride kaldığıyla ağırlıklandırılır; satılıp kâr alınan lotlar da
+ * hesaba girer. Yıllığa çevrilmez; "bu hissede yatırdığım paraya göre yüzde kaç kazandım" sorusunun
+ * cevabıdır.
+ *
+ * flows: bugünkü değer HARİÇ akışlar (alış −, satış/temettü +). endValue: eldekinin bugünkü değeri
+ * (kapanmış pozisyonda 0; dönem son akışta biter).
+ */
+export function periodReturn(flows: CashFlow[], endValue: number, endDate: string): XirrResult | undefined {
+  const list = flows.filter((f) => Number.isFinite(f.amount) && Math.abs(f.amount) > 1e-9);
+  if (!list.some((f) => f.amount < 0)) return undefined;
+  const d0 = Math.min(...list.map((f) => dayNumber(f.date)));
+  const d1 = endValue > 0 ? Math.max(dayNumber(endDate), ...list.map((f) => dayNumber(f.date))) : Math.max(...list.map((f) => dayNumber(f.date)));
+  const days = d1 - d0;
+  const gain = list.reduce((s, f) => s + f.amount, 0) + endValue;
+  let capital = 0;
+  for (const f of list) capital += -f.amount * (days > 0 ? (d1 - dayNumber(f.date)) / days : 1);
+  // Ortalama sermaye anlamsız derecede küçükse (ör. aynı gün al-sat) oran yanıltıcı olur
+  const bought = list.reduce((s, f) => s + (f.amount < 0 ? -f.amount : 0), 0);
+  if (!(capital > bought * 0.01)) return undefined;
+  return { rate: gain / capital, days };
+}
+
 /** "2 yıl 3 ay", "5 ay", "40 gün" */
 export function formatPeriod(days: number): string {
   if (days < 60) return L(`${Math.round(days)} gün`, `${Math.round(days)} days`);

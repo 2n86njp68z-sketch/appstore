@@ -140,3 +140,39 @@ test('portföy: kapanan varlıklar da yıllık getiriye girer', () => {
   close(totals.TRY.pnl, 1200);
   close(totals.TRY.realized, 1000);
 });
+
+test('periodReturn: tek alış, yarısı satılmış (değiştirilmiş Dietz)', async () => {
+  const { periodReturn } = await import('../src/lib/xirr');
+  // 1 Ocak 10.000 al, 1 Temmuz (181. gün) 6.000'e yarısını sat, 31 Aralık kalan 6.000 ediyor
+  const r = periodReturn(
+    [
+      { date: '2025-01-01', amount: -10_000 },
+      { date: '2025-07-01', amount: 6_000 },
+    ],
+    6_000,
+    '2025-12-31',
+  )!;
+  // kâr 2.000; ortalama sermaye 10.000 − 6.000 × 183/364 ≈ 6.984
+  assert.equal(r.days, 364);
+  assert.ok(Math.abs(r.rate - 2_000 / (10_000 - (6_000 * 183) / 364)) < 1e-9);
+});
+
+test('periodReturn: tek alış, satış yok → basit getiri', async () => {
+  const { periodReturn } = await import('../src/lib/xirr');
+  const r = periodReturn([{ date: '2025-01-01', amount: -1_000 }], 1_100, '2025-03-01')!;
+  assert.ok(Math.abs(r.rate - 0.1) < 1e-12);
+});
+
+test('periodReturn: kapanmış pozisyon son satışta biter', async () => {
+  const { periodReturn } = await import('../src/lib/xirr');
+  const r = periodReturn(
+    [
+      { date: '2025-01-01', amount: -1_000 },
+      { date: '2025-02-01', amount: 1_200 },
+    ],
+    0,
+    '2025-12-31',
+  )!;
+  assert.equal(r.days, 31);
+  assert.ok(Math.abs(r.rate - 0.2) < 1e-12);
+});
