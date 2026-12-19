@@ -397,6 +397,12 @@ function CurrencyBreakdown({ holding: h }: { holding: Holding }) {
     <>
       <SectionTitle>{L('Para birimine göre', 'In US dollars')}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
+        <View style={[styles.totalHead, { borderBottomColor: c.border }]}>
+          <Text style={[styles.fxLabel, { color: c.text }]}>{L('Toplam K/Z', 'Total P/L')}</Text>
+          <Text style={[styles.fxSub, { color: c.textSecondary, fontStyle: 'italic' }]}>
+            {L('açık poz. + satışlar + temettüler', 'open position + sales + dividends')}
+          </Text>
+        </View>
         {rows.map((cur, i) => {
           const v = h.views[cur]!;
           return (
@@ -590,6 +596,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
+  },
+  totalHead: {
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   fxLabel: {
     fontSize: 15,
