@@ -28,7 +28,7 @@ const PortfolioWidget = (props: PortfolioWidgetProps, env: WidgetEnvironment) =>
   const red = dark ? '#EE8274' : '#B0302A';
   const white = dark ? '#EEE9DF' : '#1C1A17';
   const dim = dark ? '#A39C8F' : '#6B655B';
-  const bg = containerBackground(dark ? '#1D1C19' : '#F4F1EA', 'widget');
+  const bg = containerBackground(dark ? '#141414' : '#FFFFFF', 'widget');
   const family = env.widgetFamily ?? 'systemSmall';
 
   if (family === 'accessoryRectangular' || family === 'accessoryInline') {

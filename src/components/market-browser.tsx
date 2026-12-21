@@ -127,10 +127,50 @@ interface MarketSection {
 }
 
 type SectionDef = { subtitle: string; group: string } & (
-  | { key: string; title: string; kind: AssetKind; market: MarketKey; overview?: undefined; links?: undefined }
-  | { key: OverviewKey; title: string; overview: OverviewKey; kind?: undefined; market?: undefined; links?: undefined }
-  | { key: 'compare'; title: string; links: true; kind?: undefined; market?: undefined; overview?: undefined }
+  | {
+      key: string;
+      title: string;
+      kind: AssetKind;
+      market: MarketKey;
+      overview?: undefined;
+      links?: undefined;
+      route?: undefined;
+    }
+  | {
+      key: OverviewKey;
+      title: string;
+      overview: OverviewKey;
+      kind?: undefined;
+      market?: undefined;
+      links?: undefined;
+      route?: undefined;
+    }
+  | {
+      key: 'compare';
+      title: string;
+      links: true;
+      kind?: undefined;
+      market?: undefined;
+      overview?: undefined;
+      route?: undefined;
+    }
+  | {
+      key: 'rebalance';
+      title: string;
+      route: '/rebalance';
+      links?: undefined;
+      kind?: undefined;
+      market?: undefined;
+      overview?: undefined;
+    }
 );
+
+/** "Ne alayım?" aramada bu kelimelerle de bulunur. */
+const REBALANCE_WORDS = ['ne alayım', 'ne alayim', 'dengele', 'hedef', 'what to buy', 'rebalance'];
+const rebalanceMatches = (q: string) => {
+  const t = q.trim().toLocaleLowerCase('tr');
+  return t.length > 0 && REBALANCE_WORDS.some((w) => w.includes(t) || t.includes(w));
+};
 
 const SECTION_DEFS: SectionDef[] = [
   {
@@ -142,6 +182,19 @@ const SECTION_DEFS: SectionDef[] = [
     },
     get subtitle() {
       return COMPARE_LINKS.items[0].name;
+    },
+  },
+  {
+    key: 'rebalance',
+    route: '/rebalance',
+    get title() {
+      return L('Ne alayım?', 'What to buy?');
+    },
+    get group() {
+      return L('Araçlar', 'Tools');
+    },
+    get subtitle() {
+      return L('Hedef oranlarına göre ne alacağını söyler', 'Suggests buys based on your target weights');
     },
   },
   {
@@ -337,11 +390,13 @@ export function MarketBrowser() {
     overviewResults != null &&
     overviewResults.cash.length === 0 &&
     linkResults != null &&
-    linkResults.length === 0;
+    linkResults.length === 0 &&
+    !rebalanceMatches(query);
 
   const sections: MarketSection[] = SECTION_DEFS.filter((d) => {
     if (!results || !overviewResults || !linkResults) return true;
     if (d.links) return linkResults.length > 0;
+    if (d.route) return rebalanceMatches(query);
     return d.market ? results[d.market].length > 0 : overviewResults[d.overview].length > 0;
   }).map((d) => {
     const base = {
@@ -351,6 +406,17 @@ export function MarketBrowser() {
       group: d.group,
       expanded: searching || expanded === d.key,
     };
+    if (d.route) {
+      const route = d.route;
+      return {
+        ...base,
+        available: true,
+        icon: <RebalanceMark size={34} />,
+        expanded: false,
+        open: () => router.replace(route),
+        data: [],
+      };
+    }
     if (d.links) {
       return {
         ...base,
@@ -666,6 +732,34 @@ function PriceCell({ value, change, note }: { value?: string; change?: number; n
 function openLink(item: LinkItem) {
   if (item.url.startsWith(GRAFIK_URL)) openGrafik(item.url, item.code, true);
   else void WebBrowser.openBrowserAsync(item.url);
+}
+
+/** "Ne alayım?" simgesi: terazi, Grafik simgesiyle aynı yuvarlak zemin. */
+function RebalanceMark({ size }: { size: number }) {
+  const c = useColors();
+  const icon = Math.round(size * 0.5);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: c.tintSoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Svg width={icon} height={icon} viewBox="0 0 24 24">
+        <Path
+          d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"
+          stroke={c.accent}
+          strokeWidth={2}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    </View>
+  );
 }
 
 /** Grafik simgesi: ana sayfadaki "Portföyümü karşılaştır" düğmesiyle aynı, uygulamanın renklerinde. */

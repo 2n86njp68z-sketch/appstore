@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Easing,
   Platform,
@@ -123,6 +124,32 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
     }
   }, [openKind, anim]);
 
+  // Açılışta halka saat yönünde dolarak çizilir (bir kez; "hareketi azalt" açıksa hiç).
+  const [intro, setIntro] = useState(0);
+  useEffect(() => {
+    const v = new Animated.Value(0);
+    const id = v.addListener(({ value }) => setIntro(value));
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (cancelled) return;
+        if (reduce) return setIntro(1);
+        Animated.timing(v, {
+          toValue: 1,
+          duration: 900,
+          delay: 120,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start(() => setIntro(1));
+      });
+    return () => {
+      cancelled = true;
+      v.removeListener(id);
+      v.stopAnimation();
+    };
+  }, []);
+
   const kind = openKind ?? shownKind;
   // Başka bir türe geçilirken ilk karede yeni tür kapalı başlasın.
   const p = openKind && openKind !== shownKind ? 0 : Math.max(0, progress);
@@ -162,8 +189,15 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
         style={{ width, height }}>
         <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
           <Svg width={width} height={height}>
-            {slices.map((s) => {
+            {slices.map((s0) => {
+              // Açılış çizimi: açılar halkanın başından itibaren intro oranında
+              const base = slices[0]?.start ?? 0;
+              const s =
+                intro >= 1
+                  ? s0
+                  : { ...s0, start: base + (s0.start - base) * intro, end: base + (s0.end - base) * intro };
               const span = s.end - s.start;
+              if (span <= 1e-4) return null;
               const full = span >= TAU - 1e-6;
               const gap = Math.min(s.expanded ? baseGap + 0.035 * p : baseGap, span * 0.3);
               let ox = cx;
@@ -193,7 +227,8 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
         {labels.map((l) => {
           const s = sliceById.get(l.id)!;
           const pos = labelCenter(s, l.width, { ...labelOpts, push: (x) => pushFor(x, p) });
-          const opacity = kind ? (s.expanded ? Math.min(1, p) : 0) : 1;
+          const fadeIn = Math.max(0, (intro - 0.6) / 0.4);
+          const opacity = (kind ? (s.expanded ? Math.min(1, p) : 0) : 1) * fadeIn;
           return (
             <Text
               key={l.id}

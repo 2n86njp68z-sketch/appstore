@@ -281,33 +281,6 @@ export default function PortfolioScreen() {
                 <PriceOnlyInfo />
               </View>
 
-              {!openCat && (
-                <Pressable
-                  onPress={() => router.push('/rebalance')}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.actionPill,
-                    { backgroundColor: c.tintSoft, opacity: pressed ? 0.7 : 1 },
-                  ]}>
-                  <Svg width={16} height={16} viewBox="0 0 24 24">
-                    <Path
-                      d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"
-                      stroke={c.tint}
-                      strokeWidth={2}
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                  <Text style={[Type.bodyStrong, { color: c.tint, fontSize: 14 }]}>
-                    {L('Ne alayım?', 'What to buy?')}
-                  </Text>
-                  <Text style={[Type.subhead, { color: c.textSecondary, fontSize: 12 }]}>
-                    {L('Hedef oranlarına göre', 'Based on your targets')}
-                  </Text>
-                </Pressable>
-              )}
-
               <View style={styles.listHeader}>
                 <Text style={[Type.title, { color: c.text }]}>
                   {openCat ? kindInfo(openCat.kind).label : L('Dağılım', 'Allocation')}
@@ -855,16 +828,6 @@ const styles = StyleSheet.create({
   },
   tabular: {
     fontVariant: ['tabular-nums'],
-  },
-  actionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    alignSelf: 'flex-start',
-    borderRadius: Radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    marginTop: 12,
   },
   headerButtons: {
     flexDirection: 'row',
