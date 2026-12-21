@@ -1,56 +1,56 @@
 import { useColorScheme, type TextStyle } from 'react-native';
 
 /**
- * Renkler: sıcak kâğıt tonu zemin, mürekkep siyahı yazı, tek imza rengi olarak pirinç (accent). Dolgulu
- * düğmeler mürekkep renginde; kâr/zarar için doygunluğu düşük yeşil ve kırmızı. Gece modu saf siyah değil,
- * sıcak kömür tonu.
+ * Renkler: nötr açık gri zemin, beyaz kartlar, mürekkep siyahı yazı. İmza rengi (accent) yalnız logoda ve
+ * birkaç küçük simgede; dolgulu düğmeler mürekkep renginde; kâr/zarar için doygunluğu düşük yeşil ve kırmızı.
+ * Gece modu nötr koyu gri.
  * - tint: dolgulu düğmeler (mürekkep), accent: imza rengi (seçili durumlar, logo), link: yazı bağlantıları
  * - positive/negative: kâr/zarar yazıları; *Soft: arka plan rozetleri; buy/sell: düğme dolguları
  */
 export const Colors = {
   light: {
-    background: '#F4F1EA',
+    background: '#F2F2EF',
     card: '#FFFFFF',
-    chip: '#ECE7DD',
-    border: '#E3DDD1',
-    text: '#1C1A17',
-    textSecondary: '#6B655B',
-    textTertiary: '#A19A8E',
-    tint: '#1C1A17',
-    tintText: '#F7F4EE',
-    tintSoft: '#ECE7DD',
+    chip: '#E9E9E5',
+    border: '#E2E2DD',
+    text: '#161616',
+    textSecondary: '#62625C',
+    textTertiary: '#9C9C95',
+    tint: '#161616',
+    tintText: '#FFFFFF',
+    tintSoft: '#E9E9E5',
     accent: '#A8671E',
     link: '#8C5517',
-    positive: '#1F6A45',
-    positiveSoft: '#E4EEE6',
-    negative: '#B0302A',
-    negativeSoft: '#F5E4E1',
-    buy: '#1F6A45',
-    sell: '#B0302A',
+    positive: '#1B7046',
+    positiveSoft: '#E3F0E8',
+    negative: '#BE3328',
+    negativeSoft: '#F8E5E2',
+    buy: '#1B7046',
+    sell: '#BE3328',
     warning: '#85580A',
-    warningBg: '#F4E8CC',
+    warningBg: '#F5EBD3',
   },
   dark: {
-    background: '#141311',
-    card: '#1D1C19',
-    chip: '#282621',
-    border: '#302D28',
-    text: '#EEE9DF',
-    textSecondary: '#A39C8F',
-    textTertiary: '#6E685E',
-    tint: '#EEE9DF',
-    tintText: '#141311',
-    tintSoft: '#282621',
+    background: '#0E0E0E',
+    card: '#191919',
+    chip: '#262626',
+    border: '#2A2A2A',
+    text: '#F1F1EE',
+    textSecondary: '#A1A19B',
+    textTertiary: '#6B6B66',
+    tint: '#F1F1EE',
+    tintText: '#0E0E0E',
+    tintSoft: '#262626',
     accent: '#D9A25B',
     link: '#E0B06E',
-    positive: '#6CC193',
-    positiveSoft: '#18291F',
-    negative: '#EE8274',
-    negativeSoft: '#341C1A',
-    buy: '#2E8558',
-    sell: '#C24434',
+    positive: '#62C08D',
+    positiveSoft: '#16271D',
+    negative: '#EF7F70',
+    negativeSoft: '#331B19',
+    buy: '#2A8456',
+    sell: '#C4402F',
     warning: '#E2B65C',
-    warningBg: '#2E2616',
+    warningBg: '#2C2517',
   },
 } as const;
 
@@ -74,8 +74,8 @@ export function pnlSoft(colors: ThemeColors, value: number | undefined): string 
 }
 
 /**
- * Yazı tipleri: arayüz IBM Plex Sans, büyük rakamlar ve başlıklar IBM Plex Serif (ikisi de ₺, Türkçe
- * harfler ve hizalı rakamlar içerir).
+ * Yazı tipi: her yerde IBM Plex Sans (₺, Türkçe harfler ve hizalı rakamlar içerir). "serif" anahtarları
+ * eskiden IBM Plex Serif'ti; büyük rakam ve başlıklarda kullanılan kalınlıkları gösterir.
  */
 export const Font = {
   regular: 'IBMPlexSans_400Regular',
@@ -83,25 +83,25 @@ export const Font = {
   semibold: 'IBMPlexSans_600SemiBold',
   bold: 'IBMPlexSans_700Bold',
   extrabold: 'IBMPlexSans_700Bold',
-  serif: 'IBMPlexSerif_500Medium',
-  serifRegular: 'IBMPlexSerif_400Regular',
-  serifSemibold: 'IBMPlexSerif_600SemiBold',
+  serif: 'IBMPlexSans_600SemiBold',
+  serifRegular: 'IBMPlexSans_500Medium',
+  serifSemibold: 'IBMPlexSans_600SemiBold',
 } as const;
 
 const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
 
 /** Yazı stilleri. Özel yazı tipinde kalınlık fontFamily ile seçilir (fontWeight kullanılmaz). */
 export const Type = {
-  display: { fontFamily: Font.serif, fontSize: 32, letterSpacing: -0.6, fontVariant: tabular },
-  title: { fontFamily: Font.serif, fontSize: 21, letterSpacing: -0.2 },
+  display: { fontFamily: Font.serif, fontSize: 31, letterSpacing: -1, fontVariant: tabular },
+  title: { fontFamily: Font.serif, fontSize: 20, letterSpacing: -0.4 },
   headline: { fontFamily: Font.semibold, fontSize: 16, letterSpacing: -0.1 },
   body: { fontFamily: Font.regular, fontSize: 15 },
   bodyStrong: { fontFamily: Font.medium, fontSize: 15 },
   subhead: { fontFamily: Font.regular, fontSize: 13 },
   caption: { fontFamily: Font.medium, fontSize: 12 },
-  overline: { fontFamily: Font.medium, fontSize: 10.5, letterSpacing: 1.4 },
+  overline: { fontFamily: Font.semibold, fontSize: 11, letterSpacing: 0.3 },
   number: { fontFamily: Font.medium, fontVariant: tabular },
 } satisfies Record<string, TextStyle>;
 
-/** Köşeler: küçük ve tutarlı (kartlar 12, alanlar 8). */
-export const Radius = { sm: 6, md: 8, lg: 12, pill: 999 } as const;
+/** Köşeler: küçük ve tutarlı (kartlar 10, alanlar 8). */
+export const Radius = { sm: 6, md: 8, lg: 10, pill: 999 } as const;

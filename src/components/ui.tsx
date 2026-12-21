@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Radius, Type, useColors } from '@/constants/theme';
-import { trUpper } from '@/lib/format';
+import { Font, Radius, Type, useColors } from '@/constants/theme';
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
@@ -13,9 +12,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   const c = useColors();
   return (
     <View style={styles.sectionRow}>
-      <Text style={[Type.overline, { color: c.textSecondary }]}>
-        {typeof children === 'string' ? trUpper(children) : children}
-      </Text>
+      <Text style={[styles.sectionText, { color: c.textSecondary }]}>{children}</Text>
       {right}
     </View>
   );
@@ -116,6 +113,10 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginBottom: 8,
     paddingHorizontal: 4,
+  },
+  sectionText: {
+    fontFamily: Font.semibold,
+    fontSize: 13.5,
   },
   chip: {
     paddingHorizontal: 14,
