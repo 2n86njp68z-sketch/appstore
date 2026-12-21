@@ -1,18 +1,19 @@
 # Genius: Portfolio Tracker · App Store bilgileri
 
-App Store Connect → **Genius: Portfolio Tracker** → solda **iOS App** yanındaki **+** ile açılan **1.0.1 Prepare for Submission** sayfasındaki alanlar.
+App Store Connect → **Genius: Portfolio Tracker** → solda **iOS App** yanındaki **+** ile açılan **1.0.2 Prepare for Submission** sayfasındaki alanlar.
 Kopyala-yapıştır için hazır. Ekran görüntüleri: `store/ekran-goruntuleri/` (1206×2622, "iPhone with Dynamic Island (medium display)" kutusu).
 
 ---
 
-## Sürüm sayfası (1.0.1)
+## Sürüm sayfası (1.0.2)
 
 **What's New in This Version (Bu sürümdeki yenilikler)**
 
 ```
-• Yatan temettüler artık hisse sayfasındaki işlem geçmişinde görünüyor.
-• Yıllık getiri kutusu portföy değeri grafiğinin yanına taşındı.
-• Bugün ve Toplam kâr/zararın neyi gösterdiğini anlatan küçük bir not eklendi.
+• Yeni, daha sade bir görünüm.
+• Hisse sayfasında satışlar ve temettüler dahil toplam kâr/zarar ve gerçek getiri yüzdesi.
+• "Ne alayım?" artık Ekle ekranında, Araçlar bölümünde.
+• Küçük düzeltmeler artık uygulamayı güncellemeden de gelebilecek.
 ```
 
 **Promotional Text (Tanıtım metni, en çok 170 karakter)**
@@ -69,9 +70,9 @@ https://2n86njp68z-sketch.github.io/appstore/support.html
 https://2n86njp68z-sketch.github.io/appstore/
 ```
 
-**Version:** `1.0.1` (derlemeden gelir) · **Copyright:** `2026 <adın soyadın>`
+**Version:** `1.0.2` (derlemeden gelir) · **Copyright:** `2026 <adın soyadın>`
 
-**Build:** "Add Build" → **1.0.1 (4)**
+**Build:** "Add Build" → **1.0.2** (en yüksek numaralı derleme)
 
 **App Review Information**
 - Sign-in required: **kapalı** (giriş yok)
