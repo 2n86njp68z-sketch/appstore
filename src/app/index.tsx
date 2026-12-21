@@ -401,7 +401,7 @@ export default function PortfolioScreen() {
 
 /**
  * Halkanın ortasındaki tek parça gösterge: "₺ $" (seçili olan vurgulanır; ortaya dokunmak para birimini
- * değiştirir) ve aynı kapsülün sonunda "***" (tutarları gizler/gösterir, yüzdeler görünür kalır).
+ * değiştirir) ve aynı kapsülün sonunda "*" (tutarları gizler/gösterir, yüzdeler görünür kalır).
  */
 function CenterSwitch({ active, showCurrency }: { active: DisplayCurrency; showCurrency: boolean }) {
   const c = useColors();
@@ -426,7 +426,7 @@ function CenterSwitch({ active, showCurrency }: { active: DisplayCurrency; showC
         accessibilityState={{ checked: masked }}
         accessibilityLabel={L('Tutarları gizle', 'Hide amounts')}
         style={({ pressed }) => [styles.maskItem, masked && { backgroundColor: c.tint }, pressed && { opacity: 0.7 }]}>
-        <Text style={[Type.caption, styles.maskText, { color: masked ? c.tintText : c.textSecondary }]}>***</Text>
+        <Text style={[Type.caption, styles.maskText, { color: masked ? c.tintText : c.textSecondary }]}>*</Text>
       </Pressable>
     </View>
   );
@@ -915,18 +915,16 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   maskItem: {
-    minWidth: 32,
+    width: 28,
     height: 20,
-    paddingHorizontal: 6,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   maskText: {
-    fontSize: 13,
-    lineHeight: 16,
-    letterSpacing: 1,
-    marginTop: 3,
+    fontSize: 15,
+    lineHeight: 18,
+    marginTop: 4,
   },
   switchItem: {
     width: 28,
