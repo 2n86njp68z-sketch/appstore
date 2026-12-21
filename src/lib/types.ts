@@ -114,6 +114,8 @@ export interface MoneyView {
   realized: number;
   /** Alınan net temettüler (her biri kendi günündeki kurla). */
   dividends: number;
+  /** Alınan net temettüler tek tek (hak kullanım günü, o günün kuruyla bu para biriminde). */
+  dividendFlows: CashFlow[];
   dayChange?: number;
   /** Para akışları (alış −, satış/temettü/bugünkü değer +), bu para biriminde. */
   flows: CashFlow[];

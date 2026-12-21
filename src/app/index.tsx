@@ -19,6 +19,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AssetIcon, CategoryIcon } from '@/components/asset-icon';
 import { BenchmarkCard } from '@/components/benchmark-card';
 import { CompareButton } from '@/components/compare-button';
+import { DividendCard } from '@/components/dividend-card';
 import { DonutChart } from '@/components/donut-chart';
 import { EmptyPortfolio } from '@/components/empty-portfolio';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
@@ -349,6 +350,8 @@ export default function PortfolioScreen() {
               {!openCat && <CompareButton />}
 
               {!openCat && <BenchmarkCard results={benchmarks} />}
+
+              {!openCat && <DividendCard holdings={holdings} currency={cur} />}
 
               {!openCat && valueChart && valueChart.dates.length > 1 && (
                 <ValueChartCard

@@ -316,10 +316,12 @@ export function computeHoldings(
       }
       // Temettüler alındıkları günün kuruyla
       let dividends = 0;
+      const dividendFlows: CashFlow[] = [];
       for (const d of events.dividends) {
         const conv = native === cur ? d.amount : convert(d.amount, fx.on(native, d.date), fx.on(cur, d.date));
         if (conv != null) {
           dividends += conv;
+          dividendFlows.push({ date: d.date, amount: conv });
           flows.push({ date: d.date, amount: conv });
         }
       }
@@ -334,6 +336,7 @@ export function computeHoldings(
         pnlPct: ledger.cost > 0 ? (pnl / ledger.cost) * 100 : 0,
         realized: ledger.realized,
         dividends,
+        dividendFlows,
         dayChange: viewDayChange,
         flows,
         xirr: xirr(flows),
