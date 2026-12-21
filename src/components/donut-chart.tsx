@@ -78,7 +78,7 @@ export function DonutChart({ categories, openKind, selectedAsset, width, onTap, 
   const cy = height / 2;
   const c = useColors();
   const r1 = r1Raw;
-  const r0 = r1 * 0.78;
+  const r0 = r1 * 0.86;
 
   // Kapanma animasyonu bitene kadar açık türü göstermeye devam et.
   const [shownKind, setShownKind] = useState(openKind);

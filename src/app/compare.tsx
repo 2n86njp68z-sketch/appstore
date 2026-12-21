@@ -431,7 +431,7 @@ export default function CompareScreen() {
         </View>
 
         <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
-          {L('PORTFÖYÜN BİLEŞİMİ', 'PORTFOLIO MIX')}
+          {L('Portföyün bileşimi', 'Portfolio mix')}
         </Text>
         <View style={[styles.card, { backgroundColor: c.card }]}>
           {loaded.parts.map((p, i) => (

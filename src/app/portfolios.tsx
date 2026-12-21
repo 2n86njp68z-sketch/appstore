@@ -185,7 +185,7 @@ export default function PortfoliosScreen() {
         </View>
 
         <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
-          {L('YENİ PORTFÖY', 'NEW PORTFOLIO')}
+          {L('Yeni portföy', 'New portfolio')}
         </Text>
         <View style={[styles.addBox, { backgroundColor: c.card }]}>
           <TextInput

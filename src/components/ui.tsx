@@ -12,7 +12,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   const c = useColors();
   return (
     <View style={styles.sectionRow}>
-      <Text style={[styles.sectionText, { color: c.textSecondary }]}>{children}</Text>
+      <Text style={[styles.sectionText, { color: c.text }]}>{children}</Text>
       {right}
     </View>
   );
@@ -115,8 +115,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sectionText: {
-    fontFamily: Font.semibold,
-    fontSize: 13.5,
+    fontFamily: Font.bold,
+    fontSize: 16,
+    letterSpacing: -0.2,
   },
   chip: {
     paddingHorizontal: 14,

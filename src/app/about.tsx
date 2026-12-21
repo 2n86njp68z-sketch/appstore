@@ -29,7 +29,7 @@ export default function AboutScreen() {
 
         <View style={[styles.warn, { backgroundColor: c.card, borderColor: c.border }]}>
           <Text style={[Type.overline, { color: c.textSecondary }]}>
-            {L('YATIRIM TAVSİYESİ DEĞİLDİR', 'NOT INVESTMENT ADVICE')}
+            {L('Yatırım tavsiyesi değildir', 'Not investment advice')}
           </Text>
           <Text style={[Type.subhead, styles.warnText, { color: c.text }]}>{disclaimerText()}</Text>
         </View>
@@ -57,7 +57,7 @@ export default function AboutScreen() {
         </View>
 
         <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
-          {L('VERİ KAYNAKLARI', 'DATA SOURCES')}
+          {L('Veri kaynakları', 'Data sources')}
         </Text>
         <View style={[styles.card, { backgroundColor: c.card }]}>
           {DATA_SOURCES.map((s, i) => (

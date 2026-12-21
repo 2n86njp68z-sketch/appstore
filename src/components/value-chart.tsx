@@ -200,7 +200,7 @@ export function ValueChartCard({
   return (
     <View style={[styles.card, { backgroundColor: c.card }]}>
       <View style={styles.head}>
-        <Text style={[Type.overline, { color: c.textSecondary }]}>{L('PORTFÖY DEĞERİ', 'PORTFOLIO VALUE')}</Text>
+        <Text style={[Type.overline, { color: c.textSecondary }]}>{L('Portföy değeri', 'Portfolio value')}</Text>
         <View style={styles.ranges}>
           {RANGES.map((r) => {
             const sel = r.label === range;

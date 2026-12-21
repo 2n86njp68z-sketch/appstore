@@ -21,7 +21,7 @@ import { pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { usePortfolio } from '@/context/portfolio-context';
 import { commodityInfo, displaySymbol, unitLabel } from '@/lib/assets';
 import { paletteFor } from '@/lib/donut';
-import { formatAssetPrice, formatNumber, formatPct, formatPrice, trUpper } from '@/lib/format';
+import { formatAssetPrice, formatNumber, formatPct, formatPrice } from '@/lib/format';
 import { GRAFIK_URL } from '@/lib/grafik';
 import { MARKETS, searchStocks, type MarketKey, type MarketStock } from '@/lib/markets';
 import {
@@ -596,7 +596,7 @@ function SectionHeader({ section, onPress }: { section: MarketSection; onPress: 
   return (
     <View style={[styles.sectionWrap, { backgroundColor: c.background, paddingTop: section.showGroup ? 18 : 8 }]}>
       {section.showGroup && (
-        <Text style={[Type.overline, styles.groupLabel, { color: c.textTertiary }]}>{trUpper(section.group)}</Text>
+        <Text style={[Type.overline, styles.groupLabel, { color: c.textTertiary }]}>{section.group}</Text>
       )}
       <Pressable
         onPress={onPress}

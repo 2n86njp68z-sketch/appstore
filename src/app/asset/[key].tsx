@@ -27,7 +27,6 @@ import {
   parseDecimal,
   priceDecimals,
   toInputString,
-  trUpper,
 } from '@/lib/format';
 import { DISPLAY_CURRENCIES } from '@/lib/portfolio';
 import type { AssetKind, Currency, DisplayCurrency, Holding, Transaction } from '@/lib/types';
@@ -102,7 +101,7 @@ export default function AssetScreen() {
           <View style={styles.headRow}>
             <AssetIcon kind={h.kind} symbol={h.symbol} label={title} color={info.color} size={36} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.kind, { color: c.textSecondary }]}>{trUpper(info.label)}</Text>
+              <Text style={[styles.kind, { color: c.textSecondary }]}>{info.label}</Text>
               <Text style={[styles.name, { color: c.text }]} numberOfLines={1}>
                 {h.name !== h.symbol && h.name !== title ? h.name : title}
               </Text>
@@ -623,9 +622,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   kind: {
-    fontSize: 11,
-    fontFamily: Font.bold,
-    letterSpacing: 1.1,
+    fontSize: 12.5,
+    fontFamily: Font.medium,
   },
   name: {
     fontFamily: Font.semibold,

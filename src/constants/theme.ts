@@ -1,24 +1,24 @@
 import { useColorScheme, type TextStyle } from 'react-native';
 
 /**
- * Renkler: nötr açık gri zemin, beyaz kartlar, mürekkep siyahı yazı. İmza rengi (accent) yalnız logoda ve
+ * Renkler: beyaz zemin, mürekkep siyahı yazı. İmza rengi (accent) yalnız logoda ve
  * birkaç küçük simgede; dolgulu düğmeler mürekkep renginde; kâr/zarar için doygunluğu düşük yeşil ve kırmızı.
- * Gece modu nötr koyu gri.
+ * Zemin beyaz, kartlar açık gri blok; gece modu siyah zemin, koyu gri bloklar.
  * - tint: dolgulu düğmeler (mürekkep), accent: imza rengi (seçili durumlar, logo), link: yazı bağlantıları
  * - positive/negative: kâr/zarar yazıları; *Soft: arka plan rozetleri; buy/sell: düğme dolguları
  */
 export const Colors = {
   light: {
-    background: '#F2F2EF',
-    card: '#FFFFFF',
-    chip: '#E9E9E5',
+    background: '#FFFFFF',
+    card: '#F4F4F1',
+    chip: '#EAEAE6',
     border: '#E2E2DD',
     text: '#161616',
     textSecondary: '#62625C',
     textTertiary: '#9C9C95',
     tint: '#161616',
     tintText: '#FFFFFF',
-    tintSoft: '#E9E9E5',
+    tintSoft: '#EAEAE6',
     accent: '#A8671E',
     link: '#8C5517',
     positive: '#1B7046',
@@ -31,16 +31,16 @@ export const Colors = {
     warningBg: '#F5EBD3',
   },
   dark: {
-    background: '#0E0E0E',
-    card: '#191919',
-    chip: '#262626',
+    background: '#000000',
+    card: '#141414',
+    chip: '#232323',
     border: '#2A2A2A',
     text: '#F1F1EE',
     textSecondary: '#A1A19B',
     textTertiary: '#6B6B66',
     tint: '#F1F1EE',
-    tintText: '#0E0E0E',
-    tintSoft: '#262626',
+    tintText: '#000000',
+    tintSoft: '#232323',
     accent: '#D9A25B',
     link: '#E0B06E',
     positive: '#62C08D',
@@ -92,14 +92,14 @@ const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
 
 /** Yazı stilleri. Özel yazı tipinde kalınlık fontFamily ile seçilir (fontWeight kullanılmaz). */
 export const Type = {
-  display: { fontFamily: Font.serif, fontSize: 31, letterSpacing: -1, fontVariant: tabular },
-  title: { fontFamily: Font.serif, fontSize: 20, letterSpacing: -0.4 },
+  display: { fontFamily: Font.serif, fontSize: 34, letterSpacing: -1.2, fontVariant: tabular },
+  title: { fontFamily: Font.bold, fontSize: 22, letterSpacing: -0.5 },
   headline: { fontFamily: Font.semibold, fontSize: 16, letterSpacing: -0.1 },
   body: { fontFamily: Font.regular, fontSize: 15 },
   bodyStrong: { fontFamily: Font.medium, fontSize: 15 },
   subhead: { fontFamily: Font.regular, fontSize: 13 },
   caption: { fontFamily: Font.medium, fontSize: 12 },
-  overline: { fontFamily: Font.semibold, fontSize: 11, letterSpacing: 0.3 },
+  overline: { fontFamily: Font.medium, fontSize: 12.5, letterSpacing: 0 },
   number: { fontFamily: Font.medium, fontVariant: tabular },
 } satisfies Record<string, TextStyle>;
 

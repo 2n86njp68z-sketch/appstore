@@ -108,7 +108,7 @@ export function EmptyPortfolio() {
             />
           </Svg>
           <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('TOPLAM DEĞER', 'TOTAL VALUE')}</Text>
+            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('Toplam değer', 'Total value')}</Text>
             <Text style={[Type.display, styles.zero, { color: c.text }]}>{L('₺0', '$0')}</Text>
             <View style={[styles.emptyPill, { backgroundColor: c.chip }]}>
               <Text style={[Type.caption, { color: c.textSecondary }]}>
@@ -130,7 +130,7 @@ export function EmptyPortfolio() {
 
       <Animated.View style={[styles.quick, { opacity: anim, transform: [{ translateY: rise }] }]}>
         <View style={styles.quickHeader}>
-          <Text style={[Type.overline, { color: c.textSecondary }]}>{L('HIZLI BAŞLA', 'QUICK START')}</Text>
+          <Text style={[Type.overline, { color: c.textSecondary }]}>{L('Hızlı başla', 'Quick start')}</Text>
           <Pressable onPress={() => router.push('/markets')} hitSlop={8} accessibilityRole="button">
             <Text style={[Type.subhead, styles.link, { color: c.link }]}>
               {L('Piyasalara göz at ›', 'Browse markets ›')}

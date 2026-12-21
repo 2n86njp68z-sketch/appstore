@@ -106,7 +106,7 @@ export default function AlertsScreen() {
         {open.length > 0 && (
           <>
             <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>
-              {L('ALARM KUR', 'SET ALERT')}
+              {L('Alarm kur', 'Set alert')}
             </Text>
             <View style={styles.chips}>
               {open.map((h) => (

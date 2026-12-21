@@ -82,7 +82,7 @@ export default function SettingsScreen() {
         style={{ backgroundColor: c.background }}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic">
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('ARAÇLAR', 'TOOLS')}</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('Araçlar', 'Tools')}</Text>
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.folder} />}
@@ -123,7 +123,7 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('YEDEKLEME', 'BACKUP')}</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('Yedekleme', 'Backup')}</Text>
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.upload} />}
@@ -161,7 +161,7 @@ export default function SettingsScreen() {
           )}
         </Text>
 
-        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('HAKKINDA', 'ABOUT')}</Text>
+        <Text style={[Type.overline, styles.section, { color: c.textSecondary }]}>{L('Hakkında', 'About')}</Text>
         <View style={[settingsStyles.card, { backgroundColor: c.card }]}>
           <SettingsRow
             icon={<LineIcon d={ICONS.info} />}

@@ -155,7 +155,7 @@ export default function ImportScriptableScreen() {
 
         {data && (
           <View style={[styles.preview, { backgroundColor: c.card }]}>
-            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('AKTARILACAKLAR', 'TO IMPORT')}</Text>
+            <Text style={[Type.overline, { color: c.textSecondary }]}>{L('Aktarılacaklar', 'To import')}</Text>
             <Text style={[Type.title, { color: c.text, marginTop: 6 }]}>
               {L(`${data.transactions.length} işlem`, `${data.transactions.length} transactions`)}
             </Text>
@@ -168,7 +168,7 @@ export default function ImportScriptableScreen() {
             {targetEntries.length > 0 && (
               <>
                 <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>
-                  {L('HEDEF ORANLAR', 'TARGET WEIGHTS')}
+                  {L('Hedef oranlar', 'Target weights')}
                 </Text>
                 <View style={styles.chips}>
                   {targetEntries.map(([k, v]) => (
@@ -194,7 +194,7 @@ export default function ImportScriptableScreen() {
                 </View>
               </>
             )}
-            <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>{L('OKUNAN', 'READ')}</Text>
+            <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>{L('Okunan', 'Read')}</Text>
             {data.sources.map((s) => (
               <Text key={s} style={[Type.subhead, styles.line, { color: c.textSecondary }]}>
                 • {s}
@@ -203,7 +203,7 @@ export default function ImportScriptableScreen() {
             {data.notes.length > 0 && (
               <>
                 <Text style={[Type.overline, styles.previewHead, { color: c.textSecondary }]}>
-                  {L('NOTLAR', 'NOTES')}
+                  {L('Notlar', 'Notes')}
                 </Text>
                 {data.notes.map((s) => (
                   <Text key={s} style={[Type.subhead, styles.line, { color: c.textSecondary }]}>
@@ -263,7 +263,7 @@ function BridgeSection() {
   return (
     <View style={[styles.preview, { backgroundColor: c.card, marginTop: 28, gap: 6 }]}>
       <Text style={[Type.overline, { color: c.textSecondary }]}>
-        {L('NE ALAYIM, USD GETİRİ VE GENIUS ARASINDA EŞİTLE', 'SYNC NE ALAYIM, USD GETIRI AND GENIUS')}
+        {L('Ne Alayım, USD Getiri ve GENIUS arasında eşitle', 'Sync Ne Alayım, USD Getiri and GENIUS')}
       </Text>
       <BridgeNote
         text={L(

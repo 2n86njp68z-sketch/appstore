@@ -37,7 +37,6 @@ import {
   formatQuantity,
   formatTime,
   todayIso,
-  trUpper,
 } from '@/lib/format';
 import { notify } from '@/lib/dialog';
 import { L } from '@/lib/i18n';
@@ -155,7 +154,7 @@ export default function PortfolioScreen() {
   } else {
     // Üstteki kâr/zarar aracı kurumlardaki gibi: yalnız eldeki lotlar (satış kârı ve temettüler grafikte)
     center = {
-      title: L('Toplam Değer', 'Total Value'),
+      title: L('Toplam değer', 'Total value'),
       value: totals.value,
       pnl: positionPnl(totals)?.amount,
       pnlPct: positionPnl(totals)?.pct,
@@ -226,7 +225,7 @@ export default function PortfolioScreen() {
                     <View style={styles.centerTitleRow}>
                       {center.icon}
                       <Text style={[Type.overline, styles.centerTitle, { color: c.textSecondary }]} numberOfLines={1}>
-                        {trUpper(center.title)}
+                        {center.title}
                       </Text>
                     </View>
                     <Text
@@ -487,7 +486,7 @@ function PnlCell({ label, value, pct, tone }: { label: string; value: string; pc
   return (
     <View style={styles.pnlCell}>
       <View style={styles.pnlLine}>
-        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>{trUpper(label)}</Text>
+        <Text style={[Type.overline, { color: c.textSecondary }]}>{label}</Text>
         <Text style={[Type.caption, styles.tabular, { color }]}>{pct}</Text>
       </View>
       <Text style={[Type.headline, styles.tabular, styles.pnlValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -584,8 +583,8 @@ function YearlyCell({
       }
       style={({ pressed }) => [styles.yearBox, { backgroundColor: c.chip, opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.pnlLine}>
-        <Text style={[Type.overline, { color: c.textSecondary, fontSize: 10 }]}>
-          {mode === 'ytd' ? L('BU YIL', 'THIS YEAR') : 'XIRR'}
+        <Text style={[Type.overline, { color: c.textSecondary }]}>
+          {mode === 'ytd' ? L('Bu yıl', 'This year') : 'XIRR'}
         </Text>
         {/* Köşedeki (i): kaç günlük olduğu ve açıklama */}
         <Pressable
