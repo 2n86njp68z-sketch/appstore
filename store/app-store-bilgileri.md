@@ -1,7 +1,7 @@
 # Genius: Portfolio Tracker · App Store bilgileri
 
 App Store Connect → **Genius: Portfolio Tracker** → solda **iOS App** yanındaki **+** ile açılan **1.0.2 Prepare for Submission** sayfasındaki alanlar.
-Kopyala-yapıştır için hazır. Ekran görüntüleri: `store/ekran-goruntuleri/` (1206×2622, "iPhone with Dynamic Island (medium display)" kutusu).
+Kopyala-yapıştır için hazır. Ekran görüntüleri: `store/ekran-goruntuleri/` (9 adet, 1206×2622, "iPhone with Dynamic Island (medium display)" kutusu).
 
 ---
 
