@@ -8,6 +8,7 @@ import { refreshPriceHistory } from '../src/lib/history';
 import {
   buildBistActions,
   buildTefasHistory,
+  keepFresherSeries,
   mergeSeries,
   missingWeeks,
   REFRESH_MS,
@@ -119,4 +120,19 @@ test('eksik haftalar: hiçbir fonda o haftadan gün yoksa eksik sayılır', () =
   const missing = missingWeeks(series, NOW);
   assert.ok(!missing.includes('2026-11-27'));
   assert.equal(missing.length, 26 - 1);
+});
+
+test('karşılaştırma serileri: alınamayan ya da daha erken biten seri önceki yayındakiyle korunur', () => {
+  const s = (last: string) => ({ dates: ['2020-01-01', last], rates: [100, 200], fetchedAt: 0 });
+  const prev = { CPI: s('2026-11-01'), XU100TR: s('2026-12-23') };
+  // TCMB çökük, OECD Aralık 2025'te bitiyor: eski seri korunur; BIST 100 yeni gün aldı: yenisi kalır
+  const series: Record<string, ReturnType<typeof s>> = { CPI: s('2025-12-01'), XU100TR: s('2026-12-24') };
+  assert.deepEqual(keepFresherSeries(series, prev, ['XU100TR', 'CPI']), ['CPI']);
+  assert.equal(series.CPI.dates[1], '2026-11-01');
+  assert.equal(series.XU100TR.dates[1], '2026-12-24');
+  // Hiç alınamayan seri de korunur; önceki yayın yoksa dokunulmaz
+  const empty: Record<string, ReturnType<typeof s>> = {};
+  assert.deepEqual(keepFresherSeries(empty, prev, ['CPI']), ['CPI']);
+  assert.deepEqual(keepFresherSeries(empty, undefined, ['XU100TR']), []);
+  assert.equal(empty.XU100TR, undefined);
 });

@@ -243,3 +243,29 @@ export async function buildBistActions(outDir: string, prevDir: string | undefin
   writeJson(join(outDir, file), { generatedAt: now, actions } satisfies WebActionsFile);
   return { fetched, kept };
 }
+
+// ---------------------------------------------------------------------------
+// Karşılaştırma serileri (BIST 100 getiri, TÜFE)
+
+/**
+ * Bu turda alınan serilerle önceki yayındakileri birleştirir: alınamayan seri ya da önceki yayındakinden
+ * daha erken biten seri (ör. TCMB çökükken OECD'ye düşülürse: OECD TÜFE'si bir yıl geriden geliyor)
+ * önceki yayındakiyle korunur. Korunan anahtarlar döner.
+ */
+export function keepFresherSeries(
+  series: Record<string, FxSeries>,
+  prev: Record<string, FxSeries> | undefined,
+  keys: string[],
+): string[] {
+  const kept: string[] = [];
+  for (const k of keys) {
+    const old = prev?.[k];
+    if (!old?.dates?.length) continue;
+    const cur = series[k];
+    if (!cur?.dates?.length || cur.dates[cur.dates.length - 1] < old.dates[old.dates.length - 1]) {
+      series[k] = old;
+      kept.push(k);
+    }
+  }
+  return kept;
+}

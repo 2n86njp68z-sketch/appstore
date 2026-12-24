@@ -201,7 +201,14 @@ async function refreshBenchSeries(transactions: Transaction[], current: BenchSer
   let changed = false;
   for (const r of results) {
     if (r.status === 'fulfilled') {
-      next[r.value[0]] = r.value[1];
+      const [key, fresh] = r.value;
+      // TCMB çökükken yedek kaynağa (OECD, bir yıl geriden geliyor) düşülürse eldeki daha güncel TÜFE korunur
+      const old = current[key];
+      if (key === 'CPI' && old?.dates.length && fresh?.dates.length) {
+        const oldLast = old.dates[old.dates.length - 1];
+        if (fresh.dates[fresh.dates.length - 1] < oldLast && old.dates[0] <= fresh.dates[0]) continue;
+      }
+      next[key] = fresh;
       changed = true;
     }
   }

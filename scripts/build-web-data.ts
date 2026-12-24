@@ -35,7 +35,7 @@ import {
   type WebQuotesFile,
 } from '../src/lib/prices';
 import type { FxSeries, RawQuote } from '../src/lib/types';
-import { buildBistActions, buildBistHistory, buildTefasHistory, readJson } from './web-history';
+import { buildBistActions, buildBistHistory, buildTefasHistory, keepFresherSeries, readJson } from './web-history';
 
 const outDir = process.argv[2] ?? 'dist/data';
 const previousUrl = process.argv[3];
@@ -160,16 +160,11 @@ async function main() {
   } catch (e) {
     console.warn('TÜFE alınamadı', e);
   }
-  // Bu turda alınamayan seri (kaynak geçici olarak çökmüş olabilir) önceki yayındakiyle korunur
-  const missing = [BIST100_TR_CODE, 'CPI'].filter((k) => !series[k]?.dates?.length);
-  if (missing.length) {
-    const prev = await previousBench();
-    for (const k of missing) {
-      if (prev?.series?.[k]?.dates?.length) {
-        series[k] = prev.series[k];
-        console.warn(`${k}: önceki yayındaki seri korundu`);
-      }
-    }
+  // Bu turda alınamayan ya da önceki yayındakinden daha erken biten seri (kaynak geçici olarak çökmüş,
+  // yedek kaynak geriden geliyor olabilir) önceki yayındakiyle korunur
+  const prevBench = await previousBench();
+  for (const k of keepFresherSeries(series, prevBench?.series, [BIST100_TR_CODE, 'CPI'])) {
+    console.warn(`${k}: önceki yayındaki seri korundu`);
   }
   write('bench.json', { generatedAt: started, series } satisfies WebBenchFile);
 
