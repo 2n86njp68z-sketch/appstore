@@ -319,6 +319,10 @@ test('calendarYearReturns: her takvim yılı ayrı (1 Ocak – 31 Aralık), bu y
   close(r[1].pct, 25);
   // 2024: ilk alıştan yıl sonuna → ~%20
   close(r[2].gain, 200);
+  // Başlangıç günü yalnız portföyün başladığı yılda
+  assert.equal(r[2].from, '2024-06-01');
+  assert.equal(r[1].from, undefined);
+  assert.equal(r[0].from, undefined);
   assert.ok(r[2].pct > 19.9 && r[2].pct < 20.2);
   // 2026: 2000 − 1500 − 500 = 0
   close(r[0].gain, 0);

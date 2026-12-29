@@ -252,6 +252,8 @@ export interface PeriodGain {
   gain: number;
   pct: number;
   days: number;
+  /** Portföy bu dönemin içinde başladıysa ilk günü (getiri o günden sayılır). */
+  from?: string;
 }
 
 /**
@@ -282,7 +284,7 @@ function dietz(chart: ValueChart, startKey: string, endKey: string): PeriodGain 
   const gain = value[e] - v0 - (invested[e] - inv0);
   const base = v0 + weighted;
   if (!(base > 0)) return null;
-  return { gain, pct: (gain / base) * 100, days: Math.round(endDay - startDay) };
+  return { gain, pct: (gain / base) * 100, days: Math.round(endDay - startDay), ...(s < 0 ? { from: dates[0] } : {}) };
 }
 
 /**

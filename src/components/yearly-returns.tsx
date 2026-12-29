@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Font, pnlColor, Radius, Type, useColors } from '@/constants/theme';
 import { notify } from '@/lib/dialog';
 import { formatMoney, formatPct, todayIso } from '@/lib/format';
-import { L } from '@/lib/i18n';
+import { L, shortDateLabel } from '@/lib/i18n';
 import type { DisplayCurrency } from '@/lib/types';
 import { calendarYearReturns, type ValueChart } from '@/lib/value-chart';
 
@@ -51,11 +51,17 @@ export function YearlyReturnsCard({ chart, currency }: { chart: ValueChart; curr
               key={r.year}
               style={styles.row}
               accessible
-              accessibilityLabel={`${r.year}${r.current ? `, ${L('devam ediyor', 'in progress')}` : ''}: ${formatPct(r.pct, { signed: true, decimals: 1 })}`}>
+              accessibilityLabel={`${r.year}${r.current ? `, ${L('devam ediyor', 'in progress')}` : ''}${r.from ? `, ${L('başlangıç', 'from')} ${shortDateLabel(r.from)}` : ''}: ${formatPct(r.pct, { signed: true, decimals: 1 })}`}>
               <View style={styles.yearCol}>
                 <Text style={[Type.body, styles.tabular, { color: c.text, fontFamily: Font.semibold }]}>{r.year}</Text>
                 {r.current && (
                   <Text style={[Type.caption, { color: c.textTertiary }]}>{L('devam ediyor', 'in progress')}</Text>
+                )}
+                {/* Portföy bu yıl başladıysa: yüzde 1 Ocak'tan değil, ilk alıştan sayılır */}
+                {r.from && (
+                  <Text style={[Type.caption, { color: c.textTertiary }]} numberOfLines={1}>
+                    {L(`başlangıç ${shortDateLabel(r.from, false)}`, `from ${shortDateLabel(r.from, false)}`)}
+                  </Text>
                 )}
               </View>
               <View style={[styles.track, { backgroundColor: c.chip }]}>
@@ -87,7 +93,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   list: { marginTop: 12, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  yearCol: { width: 92 },
+  yearCol: { width: 104 },
   valueCol: { width: 96, alignItems: 'flex-end' },
   track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
