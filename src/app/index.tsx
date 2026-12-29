@@ -24,6 +24,7 @@ import { DonutChart } from '@/components/donut-chart';
 import { EmptyPortfolio } from '@/components/empty-portfolio';
 import { PortfolioSwitcher } from '@/components/portfolio-switcher';
 import { ValueChartCard } from '@/components/value-chart';
+import { YearlyReturnsCard } from '@/components/yearly-returns';
 import { Font, pnlColor, pnlSoft, Radius, Type, useColors } from '@/constants/theme';
 import { useLang } from '@/context/lang-context';
 import { usePrivacy } from '@/context/privacy-context';
@@ -359,6 +360,10 @@ export default function PortfolioScreen() {
                   currency={cur}
                   aside={<YearlyCell result={totals.xirr} ytd={yearToDate(valueChart, todayIso())} cur={cur} />}
                 />
+              )}
+
+              {!openCat && valueChart && valueChart.dates.length > 1 && (
+                <YearlyReturnsCard chart={valueChart} currency={cur} />
               )}
 
               {closed.length > 0 && !openCat && (

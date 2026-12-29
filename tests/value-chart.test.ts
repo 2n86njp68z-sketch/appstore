@@ -295,3 +295,37 @@ test('chartDates: geçen yılın son günü hep var (yılbaşı getirisi için)'
   const d = chartDates([tx({ date: '2024-01-01' })], '2026-03-10', 50);
   assert.ok(d.includes('2025-12-31'));
 });
+
+test('calendarYearReturns: her takvim yılı ayrı (1 Ocak – 31 Aralık), bu yıl başta ve işaretli', async () => {
+  const { calendarYearReturns } = await import('../src/lib/value-chart');
+  const chart = {
+    dates: ['2024-06-01', '2024-12-31', '2025-12-31', '2026-03-01', '2026-12-29'],
+    value: [1000, 1200, 1500, 2100, 2000],
+    invested: [1000, 1000, 1000, 1500, 1500],
+    bench: {},
+    approximated: [],
+  };
+  const r = calendarYearReturns(chart, '2026-12-29');
+  assert.deepEqual(
+    r.map((x) => [x.year, x.current]),
+    [
+      [2026, true],
+      [2025, false],
+      [2024, false],
+    ],
+  );
+  // 2025: yıl içinde para girişi yok → 1500 / 1200 − 1 = %25
+  close(r[1].gain, 300);
+  close(r[1].pct, 25);
+  // 2024: ilk alıştan yıl sonuna → ~%20
+  close(r[2].gain, 200);
+  assert.ok(r[2].pct > 19.9 && r[2].pct < 20.2);
+  // 2026: 2000 − 1500 − 500 = 0
+  close(r[0].gain, 0);
+});
+
+test('chartDates: her yılın son günü hep var (yıllık getiriler için)', () => {
+  const d = chartDates([tx({ date: '2022-05-10' })], '2026-03-10', 50);
+  for (const y of [2022, 2023, 2024, 2025]) assert.ok(d.includes(`${y}-12-31`), `${y}-12-31 yok`);
+  assert.ok(!d.includes('2026-12-31'));
+});

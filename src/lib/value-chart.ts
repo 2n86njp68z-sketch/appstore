@@ -41,9 +41,11 @@ export function chartDates(transactions: Transaction[], today: string, maxPoints
   const set = new Set<number>();
   for (let d = first; d <= last; d += step) set.add(d);
   for (const t of transactions) set.add(toDay(t.date));
-  // Yılbaşı getirisi için geçen yılın son günü hep var
-  const yearEnd = toDay(`${Number(today.slice(0, 4)) - 1}-12-31`);
-  if (yearEnd > first) set.add(yearEnd);
+  // Yıllık getiriler (ve bu yılın getirisi) için her yılın son günü hep var
+  for (let y = Number(fromDay(first).slice(0, 4)); y < Number(today.slice(0, 4)); y++) {
+    const yearEnd = toDay(`${y}-12-31`);
+    if (yearEnd > first) set.add(yearEnd);
+  }
   set.add(last);
   return [...set]
     .filter((d) => d <= last)
@@ -246,37 +248,66 @@ export function sliceFrom(chart: ValueChart, days: number | null): number {
   return Math.max(0, i);
 }
 
+export interface PeriodGain {
+  gain: number;
+  pct: number;
+  days: number;
+}
+
 /**
- * Bu yılın getirisi (yılbaşından bugüne; her 1 Ocak'ta sıfırlanır), grafik serilerinden: kazanç = değerdeki
- * artış − bu yıl yatırılan net para (değer alınan temettüleri de içerir). Yüzde, Modified Dietz yöntemiyle:
- * yıl başındaki değer + yıl içindeki para giriş-çıkışları, yılda kaldıkları süreyle ağırlıklandırılarak.
- * Portföy bu yıl başladıysa ilk işlem gününden sayılır.
+ * Bir dönemin getirisi, grafik serilerinden: kazanç = değerdeki artış − dönemde yatırılan net para (değer alınan
+ * temettüleri de içerir). Yüzde, Modified Dietz yöntemiyle: dönem başındaki değer + dönem içindeki para
+ * giriş-çıkışları, dönemde kaldıkları süreyle ağırlıklandırılarak. Başlangıç `startKey`'den önceki son nokta
+ * (yoksa portföy bu dönemde başlamıştır: ilk işlem gününden sayılır), bitiş `endKey`'e kadarki son nokta.
  */
-export function yearToDate(
-  chart: ValueChart | null,
-  today: string,
-): { gain: number; pct: number; days: number } | null {
-  if (!chart || chart.dates.length < 2) return null;
+function dietz(chart: ValueChart, startKey: string, endKey: string): PeriodGain | null {
   const { dates, value, invested } = chart;
-  const n = dates.length;
-  const yearStart = `${today.slice(0, 4)}-01-01`;
-  // Başlangıç: yılbaşından önceki son nokta; yoksa (bu yıl başlayan portföy) sıfır değerle ilk günden önce
+  let e = -1;
+  for (let i = 0; i < dates.length; i++) if (dates[i] <= endKey) e = i;
   let s = -1;
-  for (let i = 0; i < n; i++) if (dates[i] < yearStart) s = i;
+  for (let i = 0; i < dates.length; i++) if (dates[i] < startKey) s = i;
+  if (e < 0 || s >= e) return null;
   const v0 = s >= 0 ? value[s] : 0;
   const inv0 = s >= 0 ? invested[s] : 0;
   const startDay = s >= 0 ? toDay(dates[s]) : toDay(dates[0]) - 1;
-  const endDay = toDay(dates[n - 1]);
+  const endDay = toDay(dates[e]);
   const span = Math.max(1, endDay - startDay);
   let weighted = 0;
   let prev = inv0;
-  for (let i = s + 1; i < n; i++) {
+  for (let i = s + 1; i <= e; i++) {
     const flow = invested[i] - prev;
     prev = invested[i];
     if (flow !== 0) weighted += flow * ((endDay - toDay(dates[i])) / span);
   }
-  const gain = value[n - 1] - v0 - (invested[n - 1] - inv0);
+  const gain = value[e] - v0 - (invested[e] - inv0);
   const base = v0 + weighted;
   if (!(base > 0)) return null;
   return { gain, pct: (gain / base) * 100, days: Math.round(endDay - startDay) };
+}
+
+/**
+ * Bu yılın getirisi (yılbaşından bugüne; her 1 Ocak'ta sıfırlanır). Portföy bu yıl başladıysa ilk işlem
+ * gününden sayılır.
+ */
+export function yearToDate(chart: ValueChart | null, today: string): PeriodGain | null {
+  if (!chart || chart.dates.length < 2) return null;
+  return dietz(chart, `${today.slice(0, 4)}-01-01`, chart.dates[chart.dates.length - 1]);
+}
+
+/**
+ * Takvim yılı getirileri (1 Ocak – 31 Aralık), yeniden eskiye. Bu yıl da (bugüne kadar) `current` işaretiyle
+ * başta yer alır; biten yıllar o yılın son günündeki değerlerle sabittir.
+ */
+export function calendarYearReturns(
+  chart: ValueChart | null,
+  today: string,
+): (PeriodGain & { year: number; current: boolean })[] {
+  if (!chart || chart.dates.length < 2) return [];
+  const thisYear = Number(today.slice(0, 4));
+  const out: (PeriodGain & { year: number; current: boolean })[] = [];
+  for (let y = Number(chart.dates[0].slice(0, 4)); y <= thisYear; y++) {
+    const r = y === thisYear ? yearToDate(chart, today) : dietz(chart, `${y}-01-01`, `${y}-12-31`);
+    if (r) out.push({ ...r, year: y, current: y === thisYear });
+  }
+  return out.reverse();
 }
