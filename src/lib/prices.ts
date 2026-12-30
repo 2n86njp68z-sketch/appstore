@@ -57,7 +57,7 @@ export interface WebQuotesFile {
 
 export interface WebBenchFile {
   generatedAt: number;
-  /** "XU100_CFNNTLTL" (BIST 100 getiri endeksi) ve "CPI" (TÜFE endeksi). */
+  /** "XU100_CFNNTLTL" (BIST 100 getiri endeksi), "CPI" (TÜFE endeksi) ve "POLICY" (TCMB politika faizi, %). */
   series: Record<string, FxSeries>;
 }
 
@@ -531,6 +531,55 @@ async function fetchTcmbCpi(fetchFn: FetchLike): Promise<FxSeries> {
   if (!res.ok || !res.text) throw new Error(`HTTP ${res.status}`);
   const series = cpiFromMonthlyChanges(parseTcmbCpiHtml(await res.text()));
   if (!series) throw new Error('TCMB enflasyon tablosu okunamadı');
+  return series;
+}
+
+// ---------------------------------------------------------------------------
+// Politika faizi: TCMB'nin bir hafta vadeli repo ihale faizi (anahtarsız; 2010'dan bu yana her karar, yüzde).
+// Seri adım adım: her tarih bir kararın yürürlüğe girdiği gün, değer o günden itibaren geçerli yıllık faiz.
+
+const TCMB_POLICY =
+  'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Temel+Faaliyetler/Para+Politikasi/Merkez+Bankasi+Faiz+Oranlari/1+Hafta+Repo';
+
+/** TCMB politika faizi tablosundan karar günü → yıllık faiz (%), eskiden yeniye. */
+export function parseTcmbPolicyHtml(html: string, now: number = Date.now()): FxSeries | null {
+  const out = new Map<string, number>();
+  const cell = (c: string) =>
+    c
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+  for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
+    const cells = (row.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) ?? []).map(cell);
+    const m = cells[0]?.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if (!m) continue;
+    // Son dolu sütun "Borç Verme" (politika faizi); "-" boş sayılır
+    const rate = Number(
+      (
+        cells
+          .slice(1)
+          .reverse()
+          .find((c) => /\d/.test(c)) ?? ''
+      ).replace(',', '.'),
+    );
+    if (!Number.isFinite(rate) || rate <= 0 || rate > 200) continue;
+    out.set(`${m[3]}-${m[2]}-${m[1]}`, rate);
+  }
+  if (out.size === 0) return null;
+  const dates = [...out.keys()].sort();
+  return { dates, rates: dates.map((d) => out.get(d)!), fetchedAt: now };
+}
+
+/**
+ * TCMB politika faizi geçmişi. TCMB sitesi tarayıcıdan erişime (CORS) izin vermediği için web sürümü yalnız
+ * GitHub'ın hazırladığı veri dosyasından alır.
+ */
+export async function fetchTurkeyPolicyRate(fetchFn: FetchLike = fetch as unknown as FetchLike): Promise<FxSeries> {
+  if (WEB_DATA_BASE) return webBench('POLICY', fetchFn);
+  const res = await fetchWithTimeout(fetchFn, TCMB_POLICY, 20_000, 'text/html');
+  if (!res.ok || !res.text) throw new Error(`HTTP ${res.status}`);
+  const series = parseTcmbPolicyHtml(await res.text());
+  if (!series) throw new Error('TCMB politika faizi tablosu okunamadı');
   return series;
 }
 

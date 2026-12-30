@@ -40,6 +40,7 @@ import {
   fetchBistIndex,
   fetchHistory,
   fetchTurkeyCpi,
+  fetchTurkeyPolicyRate,
   fetchWebBistActions,
   fetchYahooActions,
   historyRange,
@@ -194,6 +195,10 @@ async function refreshBenchSeries(transactions: Transaction[], current: BenchSer
         tcmb: Platform.OS !== 'web' || WEB_DATA_BASE != null,
       }).then((s) => ['CPI', s]),
     );
+  }
+  // TCMB politika faizi: günde bir (TCMB sitesi tarayıcıya kapalı; web sürümü yalnız GitHub'ın veri dosyasından)
+  if ((Platform.OS !== 'web' || WEB_DATA_BASE) && stale(current.POLICY, 24 * 60 * 60 * 1000, earliest)) {
+    jobs.push(fetchTurkeyPolicyRate().then((s) => ['POLICY', s]));
   }
   if (jobs.length === 0) return null;
   const results = await Promise.allSettled(jobs);
@@ -783,7 +788,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ),
         displayCurrency,
         new FxRates(quotes, fxHistory).now(displayCurrency) ?? undefined,
-      ).filter((r) => lang !== 'en' || r.key !== 'cpi'),
+      ).filter((r) => lang !== 'en' || (r.key !== 'cpi' && r.key !== 'rate')),
     [transactions, summary, quotes, fxHistory, benchSeries, displayCurrency, lang],
   );
 

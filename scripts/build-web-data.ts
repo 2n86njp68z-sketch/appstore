@@ -30,6 +30,7 @@ import {
   fetchHistory,
   fetchQuotesBatched,
   fetchTurkeyCpi,
+  fetchTurkeyPolicyRate,
   webDataFileName,
   type WebBenchFile,
   type WebQuotesFile,
@@ -160,10 +161,15 @@ async function main() {
   } catch (e) {
     console.warn('TÜFE alınamadı', e);
   }
+  try {
+    series.POLICY = await fetchTurkeyPolicyRate();
+  } catch (e) {
+    console.warn('Politika faizi alınamadı', e);
+  }
   // Bu turda alınamayan ya da önceki yayındakinden daha erken biten seri (kaynak geçici olarak çökmüş,
   // yedek kaynak geriden geliyor olabilir) önceki yayındakiyle korunur
   const prevBench = await previousBench();
-  for (const k of keepFresherSeries(series, prevBench?.series, [BIST100_TR_CODE, 'CPI'])) {
+  for (const k of keepFresherSeries(series, prevBench?.series, [BIST100_TR_CODE, 'CPI', 'POLICY'])) {
     console.warn(`${k}: önceki yayındaki seri korundu`);
   }
   write('bench.json', { generatedAt: started, series } satisfies WebBenchFile);

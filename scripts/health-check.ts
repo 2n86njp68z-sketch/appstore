@@ -16,6 +16,7 @@ import {
   fetchHistory,
   fetchQuotesBatched,
   fetchTurkeyCpi,
+  fetchTurkeyPolicyRate,
   fetchYahooActions,
   PUBLIC_WEB_DATA,
   type WebBenchFile,
@@ -164,6 +165,12 @@ const otherChecks: Promise<Result>[] = [
       (ist.getUTCFullYear() - Number(last.slice(0, 4))) * 12 + ist.getUTCMonth() + 1 - Number(last.slice(5, 7));
     return { status: months > 2 ? 'warn' : 'ok', detail: `son ay ${last.slice(0, 7)}` };
   }),
+  check('TCMB: politika faizi', async () => {
+    const s = await fetchTurkeyPolicyRate();
+    const i = s.dates.length - 1;
+    if (i < 0) return { status: 'fail', detail: 'boş seri' };
+    return { status: 'ok', detail: `${s.dates.length} karar, son: %${s.rates[i]} (${s.dates[i]})` };
+  }),
   check('İş Yatırım: BIST temettü ve sermaye artırımları', async () => {
     const a = await fetchBistActions('THYAO');
     return a.length
@@ -180,14 +187,15 @@ const otherChecks: Promise<Result>[] = [
       detail: `${Object.keys(q.quotes).length} fiyat, ${eb} eurobond · ${age.toFixed(1)} saat önce güncellendi`,
     };
   }),
-  check('GENIUS web verisi: endeksler (BIST 100 getiri, TÜFE)', async () => {
+  check('GENIUS web verisi: endeksler (BIST 100 getiri, TÜFE, politika faizi)', async () => {
     const b = await getJson<WebBenchFile>(`${PUBLIC_WEB_DATA}/bench.json`);
     const tr = lastDate(b.series.XU100_CFNNTLTL);
     const cpi = lastDate(b.series.CPI);
-    const ok = tr && cpi;
+    const pol = b.series.POLICY;
+    const ok = tr && cpi && pol?.rates.length;
     return {
       status: ok ? 'ok' : 'warn',
-      detail: `BIST 100 getiri son gün ${tr ?? '—'}, TÜFE son ay ${cpi?.slice(0, 7) ?? '—'}`,
+      detail: `BIST 100 getiri son gün ${tr ?? '—'}, TÜFE son ay ${cpi?.slice(0, 7) ?? '—'}, politika faizi ${pol?.rates.length ? `%${pol.rates[pol.rates.length - 1]}` : 'henüz yok'}`,
     };
   }),
   check('Grafik sitesi: katalog ve fiyat geçmişi', async () => {

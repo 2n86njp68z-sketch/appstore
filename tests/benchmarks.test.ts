@@ -305,3 +305,38 @@ test('benchmarksIn: tutarlar bugünkü kurla dolara çevrilir, yüzde aynı kal�
   assert.equal(benchmarksIn(tl, 'TRY', 40), tl);
   assert.equal(benchmarksIn(tl, 'USD', undefined), tl);
 });
+
+test('rateIndex: politika faizi kararlarından brüt, aylık bileşik faiz endeksi', async () => {
+  const { rateIndex } = await import('../src/lib/benchmarks');
+  const on = rateIndex({ dates: ['2025-01-01', '2026-01-01'], rates: [36, 24], fetchedAt: 0 })!;
+  assert.equal(on('2024-12-31'), undefined);
+  close(on('2025-01-01')!, 100);
+  // 2025 boyunca %36: bir yılda (1 + 0,03)^12 kat
+  close(on('2026-01-01')!, 100 * 1.03 ** 12, 1e-9);
+  // 2026'da %24 ile yarım yıl (181 gün)
+  close(on('2026-07-01')!, 100 * 1.03 ** 12 * 1.02 ** ((12 * 181) / 365), 1e-9);
+  assert.equal(rateIndex(undefined), undefined);
+});
+
+test('computeBenchmarks: politika faizi ölçütü (alış günündeki tutar bugüne faizle büyür)', () => {
+  const policy = { dates: ['2025-01-01'], rates: [36], fetchedAt: 0 };
+  const res = computeBenchmarks(
+    [tx({ quantity: 10, price: 100, date: '2025-01-01' })],
+    1500,
+    raw,
+    fxHistory,
+    {
+      ...bench,
+      POLICY: policy,
+    },
+    '2026-01-01',
+  );
+  const rate = res.find((r) => r.key === 'rate')!;
+  close(rate.value, 1000 * 1.03 ** 12, 1e-6);
+  close(rate.diffPct, (1500 / (1000 * 1.03 ** 12) - 1) * 100, 1e-6);
+  // Seri yoksa ölçüt de yok
+  assert.equal(
+    computeBenchmarks([tx({})], 100, raw, fxHistory, bench).find((r) => r.key === 'rate'),
+    undefined,
+  );
+});
