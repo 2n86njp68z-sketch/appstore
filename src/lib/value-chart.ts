@@ -1,5 +1,5 @@
 import { assetCurrency, assetKey, commodityInfo, isTryCash, priceFactor, TROY_OUNCE_GRAMS } from './assets';
-import { BENCH_SYMBOLS, type BenchKey, type BenchSeries, rateIndex, txAmountTry } from './benchmarks';
+import { BENCH_SYMBOLS, type BenchKey, type BenchSeries, txAmountTry } from './benchmarks';
 import { applySplits, corporateEvents } from './corporate';
 import { historySymbolFor, type PriceHistory } from './history';
 import { FxRates, rateOn, resolveAssetQuote, sortTransactions } from './portfolio';
@@ -111,9 +111,11 @@ function benchFns(
     // Son açıklanan aydan sonrası için enflasyon bilinmiyor: son değerde kalır
     out.push({ key: 'cpi', on: (d) => rateOn(cpi, `${d.slice(0, 7)}-01`), now: cpiLast.value });
   }
-  const rateOnDay = rateIndex(bench.POLICY);
-  const rateNow = rateOnDay?.(today);
-  if (rateOnDay && rateNow) out.push({ key: 'rate', on: rateOnDay, now: rateNow });
+  const mmf = bench.MMF;
+  const mmfLast = lastPoint(mmf);
+  if (mmf && mmfLast && mmf.dates[0] <= earliest) {
+    out.push({ key: 'mmf', on: (d) => rateOn(mmf, d), now: mmfLast.value });
+  }
   return out;
 }
 

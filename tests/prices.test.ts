@@ -172,17 +172,3 @@ test('toplu fiyat: 20li gruplar, gelmeyenler tek tek', async () => {
   assert.equal(calls.filter((u) => u.includes('/spark?')).length, 3);
   assert.equal(calls.filter((u) => u.includes('/chart/')).length, 1);
 });
-
-test('parseTcmbPolicyHtml: TCMB 1 hafta repo tablosu (karar günü → yıllık %)', async () => {
-  const { parseTcmbPolicyHtml } = await import('../src/lib/prices');
-  const html = `<table><tr><th>Tarih</th><th>Borç Alma</th><th>Borç Verme</th></tr>
-    <tr><td>20.05.2010</td><td>-</td><td>7.00</td></tr>
-    <tr><td>23.10.2026</td><td>-</td><td>36,00</td></tr>
-    <tr><td>12.12.2025</td><td>&nbsp;-</td><td><p>38.00</p></td></tr>
-    <tr><td>Not</td><td>-</td><td>1</td></tr></table>`;
-  const s = parseTcmbPolicyHtml(html, 5)!;
-  assert.deepEqual(s.dates, ['2010-05-20', '2025-12-12', '2026-10-23']);
-  assert.deepEqual(s.rates, [7, 38, 36]);
-  assert.equal(s.fetchedAt, 5);
-  assert.equal(parseTcmbPolicyHtml('<table></table>'), null);
-});

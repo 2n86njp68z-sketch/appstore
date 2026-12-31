@@ -39,10 +39,11 @@ const INFO = (): Record<BenchKey, BenchInfo> => ({
       ),
     worth: L('Enflasyon kadar artsaydı', 'Had it grown with inflation'),
   },
-  rate: {
-    title: L('Politika faizi', 'Policy rate (Turkey)'),
-    sub: () => L('TCMB · brüt, aylık bileşik · mevduata yakın', 'CBRT · gross, compounded monthly · close to deposits'),
-    worth: L('Faizde dursaydı', 'Had it earned the policy rate'),
+  mmf: {
+    title: L('Para piyasası fonu', 'Money market fund'),
+    sub: () =>
+      L('İş Portföy TI1 · masraflar düşülmüş · faize yakın', 'İş Portföy TI1 · net of fees · close to deposits'),
+    worth: L("TI1'de dursaydı", 'Had it stayed in TI1'),
   },
 });
 
@@ -50,9 +51,9 @@ function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
   if (k === 'bist100') return <FlagIcon code="TR" size={size} />;
   if (k === 'sp500tr') return <FlagIcon code="USD" size={size} />;
   if (k === 'gold') return <CommodityIcon look="gold" size={size} />;
-  if (k === 'rate')
+  if (k === 'mmf')
     return (
-      <View style={[styles.cpiIcon, styles.rateIcon, { width: size, height: size, borderRadius: size / 2 }]}>
+      <View style={[styles.cpiIcon, styles.mmfIcon, { width: size, height: size, borderRadius: size / 2 }]}>
         <Text style={[Type.caption, { color: '#FFFFFF', fontSize: size * 0.46 }]}>₺</Text>
       </View>
     );
@@ -64,7 +65,7 @@ function BenchIcon({ k, size }: { k: BenchKey; size: number }) {
 }
 
 /**
- * Portföyün BIST 100, S&P 500 (temettüler dahil), altın, TÜFE ve TCMB politika faiziyle karşılaştırması.
+ * Portföyün BIST 100, S&P 500 (temettüler dahil), altın, TÜFE ve para piyasası fonuyla karşılaştırması.
  * Her alışta aynı tutar o gün ölçüte yatırılmış gibi hesaplanır; tutarlar seçili para biriminde.
  */
 export function BenchmarkCard({ results }: { results: BenchmarkResult[] }) {
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   tabular: {
     fontVariant: ['tabular-nums'],
   },
-  rateIcon: { backgroundColor: '#2F7F86' },
+  mmfIcon: { backgroundColor: '#2F7F86' },
   cpiIcon: {
     backgroundColor: '#B39342',
     alignItems: 'center',

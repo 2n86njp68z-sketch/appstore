@@ -10,47 +10,22 @@ import type { DisplayCurrency, FxHistory, FxSeries, RawQuote, Transaction } from
  * - Altın (ons altın vadeli kontratı GC=F, TL'ye günlük kurla; altın getiri dağıtmadığı için fiyat getirisi
  *   toplam getiriye eşittir)
  * - TÜİK TÜFE (aylık endeks; paranın satın alma gücü)
- * - TCMB politika faizi (mevduata yakın bir ölçü: para o günlerin politika faiziyle, brüt ve aylık bileşik
- *   değerlenseydi)
+ * - Para piyasası fonu: İş Portföy Para Piyasası (TL) Fonu (TEFAS: TI1; günlük fiyat, masraflar düşülmüş;
+ *   "parayı faizde tutsaydım" ölçüsü)
  */
-export type BenchKey = 'bist100' | 'sp500tr' | 'gold' | 'cpi' | 'rate';
+export type BenchKey = 'bist100' | 'sp500tr' | 'gold' | 'cpi' | 'mmf';
 
 export const BENCH_SYMBOLS = { bist100: 'XU100.IS', sp500tr: '^SP500TR', gold: 'GC=F' } as const;
-export const BENCH_KEYS: BenchKey[] = ['bist100', 'sp500tr', 'gold', 'cpi', 'rate'];
+export const BENCH_KEYS: BenchKey[] = ['bist100', 'sp500tr', 'gold', 'cpi', 'mmf'];
+
+/** Para piyasası ölçütünün fonu (Grafik sitesindeki sembolü). */
+export const MMF_FUND = { code: 'TI1', grafikSymbol: 'TI1.TEFAS' } as const;
 
 /**
  * Endeks geçmişleri: "XU100TR" (BIST 100 getiri endeksi, son nokta anlık değer), "XU100.IS", "^SP500TR"
- * "GC=F" (günlük), "CPI" (aylık, tarih = ayın 1'i) ve "POLICY" (politika faizi kararları: tarih = yürürlük günü,
- * değer = yıllık %).
+ * "GC=F" (günlük), "CPI" (aylık, tarih = ayın 1'i) ve "MMF" (para piyasası fonunun günlük fiyatı).
  */
-export type BenchSeries = Partial<Record<'XU100TR' | 'XU100.IS' | '^SP500TR' | 'GC=F' | 'CPI' | 'POLICY', FxSeries>>;
-
-const DAY_MS = 86_400_000;
-const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
-
-/**
- * Politika faizi kararlarından faiz endeksi: ilk karar günü 100; her gün o gün geçerli yıllık faizle büyür
- * (brüt, aylık bileşik: yıllık %r'de bir yılda (1 + r/1200)^12 kat). İlk karardan önceki günler için undefined.
- */
-export function rateIndex(steps: FxSeries | undefined): ((date: string) => number | undefined) | undefined {
-  if (!steps || steps.dates.length === 0) return undefined;
-  const days = steps.dates.map(dayOf);
-  const lnDaily = steps.rates.map((r) => (12 / 365) * Math.log(1 + r / 1200));
-  const cum = [0];
-  for (let i = 1; i < days.length; i++) cum.push(cum[i - 1] + (days[i] - days[i - 1]) * lnDaily[i - 1]);
-  return (date: string) => {
-    const d = dayOf(date);
-    if (!(d >= days[0])) return undefined;
-    let lo = 0;
-    let hi = days.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (days[mid] <= d) lo = mid;
-      else hi = mid - 1;
-    }
-    return 100 * Math.exp(cum[lo] + (d - days[lo]) * lnDaily[lo]);
-  };
-}
+export type BenchSeries = Partial<Record<'XU100TR' | 'XU100.IS' | '^SP500TR' | 'GC=F' | 'CPI' | 'MMF', FxSeries>>;
 
 /** Getiri endeksi serisi bu kadar gündür güncellenmediyse fiyat endeksine düşülür (uzun bayram tatili payı). */
 const STALE_DAYS = 10;
@@ -224,9 +199,15 @@ export function computeBenchmarks(
     }
   }
 
-  // TCMB politika faizi (brüt, aylık bileşik): her alış o günden bugüne o günlerin faiziyle büyür
-  const rateOnDay = rateIndex(bench.POLICY);
-  const rateNow = rateOnDay?.(today);
-  if (rateOnDay && rateNow) push('rate', simulate(transactions, fx, rateOnDay, rateNow));
+  // Para piyasası fonu (TI1): fon geçmişi işlemlerin ilk gününü kapsıyorsa (fiyat yoksa ölçüt gösterilmez)
+  const mmf = bench.MMF;
+  const mmfNow = last(mmf);
+  if (mmf && mmfNow && mmf.dates[0] <= earliest) {
+    push(
+      'mmf',
+      simulate(transactions, fx, (d) => rateOn(mmf, d), mmfNow.value),
+      { asOf: mmfNow.date },
+    );
+  }
   return out;
 }

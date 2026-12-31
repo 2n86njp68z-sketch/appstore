@@ -9,7 +9,7 @@ import { isMasked, MASK } from '@/lib/privacy';
 import type { DisplayCurrency } from '@/lib/types';
 import { sliceFrom, type ValueChart } from '@/lib/value-chart';
 
-type SeriesKey = 'value' | 'invested' | 'bist100' | 'sp500tr' | 'gold' | 'cpi' | 'rate';
+type SeriesKey = 'value' | 'invested' | 'bist100' | 'sp500tr' | 'gold' | 'cpi' | 'mmf';
 
 /**
  * Seri renkleri: portföy mürekkep renginde, ölçütler kiremit / lacivert / hardal (altın) / mürdüm (enflasyon) (açıklık ve ton olarak
@@ -22,7 +22,7 @@ const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
     sp500tr: '#2E5A87',
     gold: '#B07F22',
     cpi: '#8A4F6E',
-    rate: '#2F7F86',
+    mmf: '#2F7F86',
     invested: '#A19A8E',
   },
   dark: {
@@ -31,7 +31,7 @@ const SERIES_COLORS: Record<'light' | 'dark', Record<SeriesKey, string>> = {
     sp500tr: '#7FA6D1',
     gold: '#D9A25B',
     cpi: '#C98DAE',
-    rate: '#6FB8BE',
+    mmf: '#6FB8BE',
     invested: '#7A7368',
   },
 };
@@ -51,8 +51,8 @@ const LABELS: Record<SeriesKey, string> = {
   get cpi() {
     return L('Enflasyon', 'Inflation');
   },
-  get rate() {
-    return L('Politika faizi', 'Policy rate');
+  get mmf() {
+    return L('Para piyasası', 'Money market');
   },
 };
 
@@ -133,7 +133,7 @@ export function ValueChartCard({
     sp500tr: true,
     gold: true,
     cpi: true,
-    rate: true,
+    mmf: true,
   });
   const [active, setActive] = useState<number | null>(null);
 
@@ -143,7 +143,7 @@ export function ValueChartCard({
 
   const all: { key: SeriesKey; data: number[] }[] = [
     { key: 'invested', data: chart.invested.slice(start) },
-    ...(['bist100', 'sp500tr', 'gold', 'cpi', 'rate'] as const)
+    ...(['bist100', 'sp500tr', 'gold', 'cpi', 'mmf'] as const)
       .filter((k) => chart.bench[k])
       .map((k) => ({ key: k as SeriesKey, data: chart.bench[k]!.slice(start) })),
     { key: 'value', data: chart.value.slice(start) },
@@ -359,7 +359,7 @@ export function ValueChartCard({
       </View>
       <Text style={[styles.note, { color: c.textTertiary }]}>
         {L(
-          "Alınan temettüler çizgiye dahil (ödendiği gün nakit olarak eklenir). Ölçütler: aynı paralar aynı günlerde BIST 100'e, S&P 500'e (ikisi de temettüler dahil toplam getiri), altına yatırılsaydı, enflasyon kadar artsaydı ya da TCMB politika faiziyle (brüt, aylık bileşik; mevduata yakın bir ölçü) değerlenseydi.",
+          "Alınan temettüler çizgiye dahil (ödendiği gün nakit olarak eklenir). Ölçütler: aynı paralar aynı günlerde BIST 100'e, S&P 500'e (ikisi de temettüler dahil toplam getiri), altına ya da para piyasası fonuna (İş Portföy TI1; faizde tutmaya yakın bir ölçü) yatırılsaydı veya enflasyon kadar artsaydı.",
           'Dividends received are included in the line (added as cash on the payment day). Benchmarks: had the same amounts been invested in BIST 100 or the S&P 500 (both total return, dividends included) or gold on the same days.',
         )}
         {chart.approximated.length

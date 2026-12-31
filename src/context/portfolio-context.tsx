@@ -7,6 +7,7 @@ import { assetKey, isManualPriced, quoteSymbolFor } from '@/lib/assets';
 import { makeBackup, mergeTransactions, type BackupData } from '@/lib/backup';
 import {
   BENCH_SYMBOLS,
+  MMF_FUND,
   benchmarksIn,
   computeBenchmarks,
   type BenchmarkResult,
@@ -15,6 +16,7 @@ import {
 import { sendAlertNotifications, syncAlertTask } from '@/lib/alert-task';
 import { alertQuoteSymbols, checkAlerts, markFired, validAlerts, type PriceAlert } from '@/lib/alerts';
 import { todayIso } from '@/lib/format';
+import { fetchGrafikDaily } from '@/lib/grafik-data';
 import {
   ALL_PORTFOLIOS,
   DEFAULT_PORTFOLIOS,
@@ -40,7 +42,6 @@ import {
   fetchBistIndex,
   fetchHistory,
   fetchTurkeyCpi,
-  fetchTurkeyPolicyRate,
   fetchWebBistActions,
   fetchYahooActions,
   historyRange,
@@ -196,9 +197,13 @@ async function refreshBenchSeries(transactions: Transaction[], current: BenchSer
       }).then((s) => ['CPI', s]),
     );
   }
-  // TCMB politika faizi: günde bir (TCMB sitesi tarayıcıya kapalı; web sürümü yalnız GitHub'ın veri dosyasından)
-  if ((Platform.OS !== 'web' || WEB_DATA_BASE) && stale(current.POLICY, 24 * 60 * 60 * 1000, earliest)) {
-    jobs.push(fetchTurkeyPolicyRate().then((s) => ['POLICY', s]));
+  // Para piyasası fonu (TI1): Grafik sitesinin hazır fon geçmişinden, 12 saatte bir
+  // (fon geçmişi Grafik'te Aralık 2021'den başlıyor: daha eski portföylerde ölçüt gösterilmez, yeniden de istenmez)
+  const mmf = current.MMF;
+  if (!mmf?.dates.length || Date.now() - mmf.fetchedAt > HISTORY_TTL_MS) {
+    jobs.push(
+      fetchGrafikDaily(MMF_FUND.grafikSymbol).then((d) => ['MMF', { dates: d.k, rates: d.v, fetchedAt: Date.now() }]),
+    );
   }
   if (jobs.length === 0) return null;
   const results = await Promise.allSettled(jobs);
@@ -788,7 +793,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ),
         displayCurrency,
         new FxRates(quotes, fxHistory).now(displayCurrency) ?? undefined,
-      ).filter((r) => lang !== 'en' || (r.key !== 'cpi' && r.key !== 'rate')),
+      ).filter((r) => lang !== 'en' || (r.key !== 'cpi' && r.key !== 'mmf')),
     [transactions, summary, quotes, fxHistory, benchSeries, displayCurrency, lang],
   );
 
