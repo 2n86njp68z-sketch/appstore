@@ -22,6 +22,7 @@ import {
   type WebQuotesFile,
 } from '../src/lib/prices';
 import type { FxSeries } from '../src/lib/types';
+import { hasBayramDates, isClosedDay, trHoliday } from './tr-holidays';
 
 type Status = 'ok' | 'warn' | 'fail';
 interface Result {
@@ -38,18 +39,21 @@ const ist = new Date(now.getTime() + 3 * 3600_000);
 const istDay = ist.getUTCDay();
 const weekend = istDay === 0 || istDay === 6;
 const istHour = ist.getUTCHours();
-// Borsa İstanbul ve Ziraat eurobond tablosu hafta içi gün içinde canlı
-const marketHours = !weekend && istHour >= 10 && istHour < 18;
+const istDate = ist.toISOString().slice(0, 10);
+// Resmi tatil (tam gün: piyasalar ve bankalar kapalı; yarım gün: öğleden sonra kapalı)
+const holiday = trHoliday(istDate);
+const closedToday = isClosedDay(istDate);
+// Borsa İstanbul ve Ziraat eurobond tablosu iş günlerinde gün içinde canlı (yarım günlerde öğlene kadar)
+const marketHours = !closedToday && istHour >= 10 && istHour < (holiday?.half ? 12 : 18);
 
-/** Son iş günü sayısına göre gecikme (hafta sonu atlanır). */
+/** Son iş günü sayısına göre gecikme (hafta sonu ve resmi tatiller atlanır). */
 function businessDaysSince(date: string): number {
   let d = new Date(`${date}T12:00:00Z`);
   const today = new Date(`${ist.toISOString().slice(0, 10)}T12:00:00Z`);
   let n = 0;
   while (d < today) {
     d = new Date(d.getTime() + DAY);
-    const w = d.getUTCDay();
-    if (w !== 0 && w !== 6) n++;
+    if (!isClosedDay(d.toISOString().slice(0, 10))) n++;
   }
   return n;
 }
@@ -134,10 +138,13 @@ const otherChecks: Promise<Result>[] = [
     );
     const n = Object.keys(q).length;
     if (n > 0) return { status: 'ok', detail: `${n}/${keys.length} eurobond fiyatı` };
-    // Gece ve hafta sonu tablo sıfırlanır: uygulama kaydedilen son fiyatları kullanır
-    return marketHours
-      ? { status: 'warn', detail: 'mesai saatinde fiyat yok (uygulama kaydedilen son fiyatlara düşüyor)' }
-      : { status: 'ok', detail: 'mesai dışı: tablo sıfır (beklenen; kaydedilen son fiyatlar kullanılıyor)' };
+    // Gece, hafta sonu ve resmi tatilde tablo sıfırlanır: uygulama kaydedilen son fiyatları kullanır
+    if (marketHours)
+      return { status: 'warn', detail: 'mesai saatinde fiyat yok (uygulama kaydedilen son fiyatlara düşüyor)' };
+    return {
+      status: 'ok',
+      detail: `${holiday && !weekend ? `resmi tatil (${holiday.name})` : 'mesai dışı'}: tablo sıfır (beklenen; kaydedilen son fiyatlar kullanılıyor)`,
+    };
   }),
   check('TEFAS: yatırım fonları', async () => {
     const q = await fetchAllTefasQuotes('YAT', 'AFT');
@@ -174,6 +181,7 @@ const otherChecks: Promise<Result>[] = [
     const q = await getJson<WebQuotesFile>(`${PUBLIC_WEB_DATA}/quotes.json`);
     const age = hoursAgo(q.generatedAt);
     const eb = Object.keys(q.quotes).filter((k) => k.startsWith('EB:')).length;
+    // Hafta sonu ve tatilde günde bir güncellenir (hafta sonu bilerek; tatilde hafta içi düzeni sürer)
     const limit = weekend ? 30 : 3;
     return {
       status: age > limit ? 'warn' : 'ok',
@@ -220,7 +228,13 @@ async function main() {
   const results = [...yahoo, ...(await Promise.all(otherChecks))];
   const fails = results.filter((r) => r.status === 'fail').length;
   const warns = results.filter((r) => r.status === 'warn').length;
-  const stamp = `${ist.toISOString().slice(0, 16).replace('T', ' ')} (İstanbul)${weekend ? ' · hafta sonu' : ''}`;
+  const dayNote = [
+    weekend && 'hafta sonu',
+    holiday && `resmi tatil: ${holiday.name}${holiday.half ? ' (yarım gün)' : ''}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const stamp = `${ist.toISOString().slice(0, 16).replace('T', ' ')} (İstanbul)${dayNote ? ` · ${dayNote}` : ''}`;
 
   console.log(`## GENIUS veri kaynakları · ${stamp}\n`);
   console.log(
@@ -230,6 +244,10 @@ async function main() {
   );
   console.log('| | Kaynak | Sonuç |\n|---|---|---|');
   for (const r of results) console.log(`| ${ICON[r.status]} | ${r.name} | ${r.detail.replace(/\|/g, '/')} |`);
+  if (!hasBayramDates(ist.getUTCFullYear()))
+    console.log(
+      `\nNot: ${ist.getUTCFullYear()} yılının Ramazan ve Kurban bayramı tarihleri scripts/tr-holidays.ts'e eklenmemiş (Borsa İstanbul'un tatil duyurusundan eklenmeli).`,
+    );
   process.exit(fails ? 1 : 0);
 }
 
